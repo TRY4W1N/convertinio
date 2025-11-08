@@ -1,1 +1,9 @@
-# convertinio
+# Convertinio
+
+## Setup
+
+```bash
+poetry env use 3.12
+poetry install
+pre-commit install
+```

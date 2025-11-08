@@ -1,0 +1,68 @@
+[tool.poetry]
+name = "convertinio"
+version = "0.1.0"
+description = ""
+authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
+readme = "README.md"
+package-mode = false
+packages = [
+    { include = "worker/src"},
+]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+
+[tool.poetry.group.dev.dependencies]
+mypy = "*"
+ruff = "*"
+pre-commit = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 89
+target-version = "py312"
+
+[tool.ruff.lint]
+extend-select = [
+    "E",
+    "W",
+    "I", # isort
+    "F", # isort
+    "N", # pep8-naming
+    "UP",  # pyupgrade
+    "ASYNC", # flake8-async
+    "B", # flake8-bugbear
+    "COM", # flake8-commas
+    "C4", # flake8-comprehensions
+    "ANN", # flake8-annotations
+    "G004", # logging-f-string
+]
+fixable = [
+    "I", # isort
+    "UP006", # Use {} instead of {} for type annotation
+    "UP007", # Use `X | Y` for type annotations
+    "UP015", # Unnecessary open mode parameters
+    "C403", # Unnecessary `list` comprehension (rewrite as a `set` comprehension)
+    "C408", # Unnecessary `dict` call (rewrite as a literal)
+    "W292", # No newline at end of file
+    "W291", # Trailing whitespace
+    "F401", # imported but unused
+]
+ignore = [
+    "COM812",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = false
+docstring-code-line-length = "dynamic"
