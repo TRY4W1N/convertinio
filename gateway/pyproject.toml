@@ -1,0 +1,37 @@
+[tool.poetry]
+name = "gateway"
+version = "0.1.0"
+description = ""
+authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
+readme = "README.md"
+packages = [{include = "gateway", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+faststream = "^0.6.3"
+rmq = {path="../common/rmq"}
+uvloop = "^0.22.1"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-asyncio = "*"
+pytest-env = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+extend = "../pyproject.toml"
+src = ["src"]
+include = ["src/**.py", "tests/**.py"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.pytest_env]
+RMQ_HOST = {value = "127.0.0.1", skip_if_set = true}
+RMQ_USERNAME = "default"
+RMQ_PASS = "default"
+RMQ_USE_SSL = "False"
+RMQ_PORT = "5672"
