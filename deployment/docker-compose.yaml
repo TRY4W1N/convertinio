@@ -1,0 +1,16 @@
+services:
+  worker:
+    image: convertinio/worker
+    container_name: convertinio-worker
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: "worker#1"
+      SERVICE_VERSION: "1.0.0-simple"
+
+  gateway:
+    image: convertinio/gateway
+    container_name: convertinio-gateway
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: "gateway"
+      SERVICE_VERSION: "1.0.0-simple"
