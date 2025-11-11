@@ -8,14 +8,18 @@ packages = [{include = "worker", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.12"
-faststream = "^0.6.3"
 rmq = {path="../common/rmq"}
+logs = {path="../common/logs"}
+faststream = "^0.6.3"
 uvloop = "^0.22.1"
+pydantic = "^2.12.4"
+pydantic-settings = "^2.12.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"
 pytest-asyncio = "*"
 pytest-env = "*"
+pyclean = "*"
 
 [build-system]
 requires = ["poetry-core"]

@@ -7,6 +7,7 @@ readme = "README.md"
 package-mode = false
 packages = [
     { include = "worker/src"},
+    { include = "gateway/src"},
 ]
 
 [tool.poetry.dependencies]
@@ -16,6 +17,7 @@ python = "^3.12"
 mypy = "*"
 ruff = "*"
 pre-commit = "*"
+pydantic = "^2.12.4"
 
 [build-system]
 requires = ["poetry-core"]
@@ -23,7 +25,17 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.mypy]
 python_version = "3.12"
+follow_imports = "silent"
+disallow_untyped_defs = true
 ignore_missing_imports = true
+plugins = [
+  "pydantic.mypy"
+]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
 
 [tool.ruff]
 line-length = 89
