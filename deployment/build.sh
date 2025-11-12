@@ -2,5 +2,5 @@
 
 echo "Build worker.."
 docker build -f worker/Dockerfile -t convertinio/worker:latest .
-echo "\n\nBuild gateway.."
-docker build -f gateway/Dockerfile -t convertinio/gateway:latest .
+echo "\n\nBuild manager.."
+docker build -f manager/Dockerfile -t convertinio/manager:latest .

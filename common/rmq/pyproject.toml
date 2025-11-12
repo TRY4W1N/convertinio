@@ -17,6 +17,7 @@ faststream = {extras = ["rabbit"], version = "^0.6.3"}
 pytest = "*"
 pytest-env = "*"
 pytest-asyncio = "*"
+pyclean = "*"
 
 [build-system]
 requires = ["poetry-core"]

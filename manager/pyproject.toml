@@ -1,10 +1,10 @@
 [tool.poetry]
-name = "gateway"
+name = "manager"
 version = "0.1.0"
 description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
-packages = [{include = "gateway", from = "src"}]
+packages = [{include = "manager", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.12"

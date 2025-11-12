@@ -1,5 +1,5 @@
 ARG DST=/src
-ARG SERVICE_NAME=gateway
+ARG SERVICE_NAME=manager
 ARG DST_APP=${DST}/app
 
 FROM python:3.12-slim AS build_stage
@@ -35,4 +35,4 @@ COPY --from=build_stage ${VIRTUAL_ENV} ${VIRTUAL_ENV}
 WORKDIR ${DST_APP}
 
 COPY ./${SERVICE_NAME}/src ./
-CMD ["python3", "-m", "gateway.main"]
+CMD ["python3", "-m", "manager.main"]

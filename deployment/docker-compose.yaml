@@ -7,10 +7,10 @@ services:
       SERVICE_NAME: "worker#1"
       SERVICE_VERSION: "1.0.0-simple"
 
-  gateway:
-    image: convertinio/gateway
-    container_name: convertinio-gateway
+  manager:
+    image: convertinio/manager
+    container_name: convertinio-manager
     restart: unless-stopped
     environment:
-      SERVICE_NAME: "gateway"
+      SERVICE_NAME: "manager"
       SERVICE_VERSION: "1.0.0-simple"

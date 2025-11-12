@@ -4,7 +4,7 @@ import uvloop
 from logs import configure_logging
 from structlog import get_logger
 
-from gateway.config import ApplicationConfig
+from manager.config import ApplicationConfig
 
 logger = get_logger()
 
