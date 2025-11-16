@@ -1,16 +1,15 @@
 import os
-import tempfile
 import ffmpeg
 import pytest
 import magic
 import random
 
-from src.enum.enum import VideoPreset
-from tests.const import mime_to_ext
-from src.usecase.worker import WorkerUseCase
-from tests.fixture.video_fixture import test_video, test_video_list
-from src.dto.task import SubtitleLineDTO, TaskCompressParamsDTO, TaskCuttingParamsDTO, TaskDTO, TaskConvertParamsDTO, TaskJoiningParamsDTO, TaskSubtitlesParamsDTO
-from tests.worker.utils import bytes_to_file
+from worker.src.enum.enum import VideoPreset
+from worker.tests.const import mime_to_ext
+from worker.src.usecase.worker import WorkerUseCase
+from worker.tests.fixture.video_fixture import test_video, test_video_list
+from worker.src.dto.task import SubtitleLineDTO, TaskCompressParamsDTO, TaskCuttingParamsDTO, TaskDTO, TaskConvertParamsDTO, TaskJoiningParamsDTO, TaskSubtitlesParamsDTO
+from worker.tests.worker.utils import bytes_to_file
 
 
 # pytest tests/worker/test_worker.py::test_convertation_ok -v -s

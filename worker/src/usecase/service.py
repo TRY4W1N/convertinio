@@ -1,7 +1,7 @@
 import ffmpeg
 import magic
 
-from src.const.const import allowed_video_formats
+from worker.src.const.const import allowed_video_formats
 
 
 

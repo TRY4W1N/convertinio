@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from typing import Any, Union
-from src.enum.enum import VideoPreset, WorkerTask
+from worker.src.enum.enum import VideoPreset, WorkerTask
 
 
 @dataclass

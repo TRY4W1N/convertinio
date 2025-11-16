@@ -3,11 +3,11 @@ import uuid
 import ffmpeg
 import tempfile
 
-from src.dto.task import TaskCompressParamsDTO, TaskConvertParamsDTO, TaskCuttingParamsDTO, TaskJoiningParamsDTO, TaskDTO, TaskSubtitlesParamsDTO
+from worker.src.dto.task import TaskCompressParamsDTO, TaskConvertParamsDTO, TaskCuttingParamsDTO, TaskJoiningParamsDTO, TaskDTO, TaskSubtitlesParamsDTO
 from typing import Callable
-from src.usecase.service import format_srt_time, transcode, check_video_type
-from src.usecase.utils import record_bytes_to_file
-from src.const.const import allowed_video_formats
+from worker.src.usecase.service import format_srt_time, transcode, check_video_type
+from worker.src.usecase.utils import record_bytes_to_file
+from worker.src.const.const import allowed_video_formats
 
 
 class WorkerUseCase:
