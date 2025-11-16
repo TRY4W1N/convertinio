@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "logs"
+version = "0.1.0"
+description = ""
+authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
+readme = "README.md"
+packages = [{ include = "logs" }]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+structlog = "^25.5.0"
+orjson = "^3.11.4"
+pydantic-settings = "^2.12.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-env = "*"
+pyclean = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+extend = "../../pyproject.toml"

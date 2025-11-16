@@ -1,0 +1,41 @@
+[tool.poetry]
+name = "manager"
+version = "0.1.0"
+description = ""
+authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
+readme = "README.md"
+packages = [{include = "manager", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+rmq = {path="../common/rmq"}
+logs = {path="../common/logs"}
+faststream = "^0.6.3"
+uvloop = "^0.22.1"
+pydantic = "^2.12.4"
+pydantic-settings = "^2.12.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-asyncio = "*"
+pytest-env = "*"
+pyclean = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+extend = "../pyproject.toml"
+src = ["src"]
+include = ["src/**.py", "tests/**.py"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.pytest_env]
+RMQ_HOST = {value = "127.0.0.1", skip_if_set = true}
+RMQ_USERNAME = "default"
+RMQ_PASS = "default"
+RMQ_USE_SSL = "False"
+RMQ_PORT = "5672"
