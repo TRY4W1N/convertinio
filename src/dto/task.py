@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from typing import Union
-from src.enum.enum import WorkerTask
+from typing import Any, Union
+from src.enum.enum import VideoPreset, WorkerTask
 
 
 @dataclass
@@ -15,7 +15,8 @@ class TaskConvertParamsDTO:
 
 @dataclass
 class TaskCuttingParamsDTO:
-    intervals: list[tuple[float, float]] 
+    cut_from: float
+    cut_to: float
 
     @property
     def task(self) -> WorkerTask:
@@ -26,7 +27,7 @@ class TaskCuttingParamsDTO:
 class TaskCompressParamsDTO:
     crf: int | None = None          # 0–51
     bitrate: str | None = None      # "1000k"
-    preset: str | None = None       # "fast", "slow"
+    preset: VideoPreset | None = None       # "ultrafast" - "veryslow"
 
     @property
     def task(self) -> WorkerTask:
@@ -49,8 +50,7 @@ class TaskSubtitlesParamsDTO:
 
 @dataclass
 class TaskJoiningParamsDTO:
-    order: int      
-    video_id: str 
+    video_bytes: bytes
 
     @property
     def task(self) -> WorkerTask:
@@ -58,5 +58,5 @@ class TaskJoiningParamsDTO:
 
 
 @dataclass
-class TaskListDTO:
-    tasks: list[Union[TaskJoiningParamsDTO, TaskSubtitlesParamsDTO, TaskCompressParamsDTO, TaskCuttingParamsDTO, TaskConvertParamsDTO]]
+class TaskDTO:
+    task: Union[TaskJoiningParamsDTO, TaskSubtitlesParamsDTO, TaskCompressParamsDTO, TaskCuttingParamsDTO, TaskConvertParamsDTO]
