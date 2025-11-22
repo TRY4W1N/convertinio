@@ -5,6 +5,9 @@ description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
 packages = [{ include = "logs" }]
+include = [
+    "logs/py.typed"
+]
 
 [tool.poetry.dependencies]
 python = "^3.12"

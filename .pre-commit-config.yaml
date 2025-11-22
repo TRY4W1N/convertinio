@@ -23,17 +23,22 @@ repos:
         entry: poetry run mypy
         language: system
         types: [ python ]
-        files: worker/src
-        args: [ --config-file=pyproject.toml ]
+        args: ["--config-file", "pyproject.toml", "worker/src/"]
         require_serial: true
+        pass_filenames: false
 
       - <<: *mypy
         name: "mypy: manager"
-        files: manager/src
+        args: ["--config-file", "pyproject.toml", "manager/src/"]
 
       - <<: *mypy
-        name: "mypy: common"
-        files: common/
+        name: "mypy: common logs"
+        args: ["--config-file", "pyproject.toml", "common/logs/logs/"]
+
+      - <<: *mypy
+        name: "mypy: common rmq"
+        args: [ "--config-file", "pyproject.toml", "common/rmq/rmq/" ]
+
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0
       hooks:

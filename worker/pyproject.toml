@@ -20,6 +20,7 @@ pytest = "*"
 pytest-asyncio = "*"
 pytest-env = "*"
 pyclean = "*"
+mypy = "*"
 
 [build-system]
 requires = ["poetry-core"]

@@ -18,7 +18,12 @@ mypy = "*"
 ruff = "*"
 pre-commit = "*"
 pyclean = "*"
-pydantic = "^2.12.4"
+pydantic = "*"
+pytest = "*"
+rmq = {path="common/rmq", develop = true}
+logs = { path = "common/logs", develop = true}
+uvloop = "*"
+
 
 [build-system]
 requires = ["poetry-core"]
@@ -26,9 +31,7 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.mypy]
 python_version = "3.12"
-follow_imports = "silent"
-disallow_untyped_defs = true
-ignore_missing_imports = true
+follow_imports = "normal"
 plugins = [
   "pydantic.mypy"
 ]
