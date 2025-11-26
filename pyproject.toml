@@ -4,7 +4,6 @@ version = "0.1.0"
 description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
-package-mode = false
 packages = [
     { include = "worker/src"},
     { include = "manager/src"},
@@ -12,6 +11,17 @@ packages = [
 
 [tool.poetry.dependencies]
 python = "^3.12"
+ffmpeg = "^1.4"
+python-magic = "^0.4.27"
+pytest = "^9.0.1"
+ffmpeg-python = "^0.2.0"
+opencv-python = "^4.12.0.88"
+faststream = {extras = ["rabbit"], version = "^0.6.3"}
+pydantic-settings = "^2.12.0"
+orjson = "^3.11.4"
+structlog = "^25.5.0"
+yarl = "^1.22.0"
+uvloop = "^0.22.1"
 
 [tool.poetry.group.dev.dependencies]
 mypy = "*"
