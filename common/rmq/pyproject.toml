@@ -6,7 +6,7 @@ authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
 packages = [{ include = "rmq" }]
 include = [
-    "logs/py.typed"
+    "rmq/py.typed"
 ]
 
 [tool.poetry.dependencies]

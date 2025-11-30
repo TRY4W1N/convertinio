@@ -39,6 +39,10 @@ repos:
         name: "mypy: common rmq"
         args: [ "--config-file", "pyproject.toml", "common/rmq/rmq/" ]
 
+      - <<: *mypy
+        name: "mypy: common minio"
+        args: [ "--config-file", "pyproject.toml", "common/minio/minio/" ]
+
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0
       hooks:

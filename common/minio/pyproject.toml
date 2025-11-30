@@ -1,0 +1,39 @@
+[tool.poetry]
+name = "minio"
+version = "0.1.0"
+description = ""
+authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
+readme = "README.md"
+include = [
+    "minio/py.typed"
+]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+aiobotocore = "^2.26.0"
+pydantic-settings = "^2.12.0"
+types-aiobotocore-s3 = "^2.26.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-env = "*"
+pyclean = "*"
+pytest-asyncio = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+extend = "../../pyproject.toml"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.pytest_env]
+MINIO_HOST = "127.0.0.1"
+MINIO_ACCESS_KEY= "defaultUser"
+MINIO_SECRET_KEY= "defaultPassword"
+MINIO_DEFAULT_REGION= "us-east-1"
+MINIO_PORT="9000"
+MINIO_BUCKET_NAME="bucket-common-test"
