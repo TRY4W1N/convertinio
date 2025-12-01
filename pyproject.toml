@@ -23,6 +23,7 @@ pytest = "*"
 rmq = {path="common/rmq", develop = true}
 logs = { path = "common/logs", develop = true}
 minio = { path = "common/minio", develop = true}
+pgconn = { path = "common/pgconn", develop = true}
 uvloop = "*"
 
 

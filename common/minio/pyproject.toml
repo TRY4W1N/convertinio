@@ -4,6 +4,7 @@ version = "0.1.0"
 description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
+packages = [{ include = "minio" }]
 include = [
     "minio/py.typed"
 ]

@@ -11,5 +11,8 @@ __pycache__/
 .venv/
 .env
 
+# Tools
+deployment/dbmate
+
 # Any
 *.log
