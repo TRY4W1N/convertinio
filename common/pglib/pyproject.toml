@@ -1,12 +1,12 @@
 [tool.poetry]
-name = "pgconn"
+name = "pglib"
 version = "0.1.0"
 description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
-packages = [{ include = "pgconn" }]
+packages = [{ include = "pglib" }]
 include = [
-    "pgconn/py.typed"
+    "pglib/py.typed"
 ]
 
 [tool.poetry.dependencies]
@@ -29,3 +29,9 @@ extend = "../../pyproject.toml"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+
+[tool.pytest_env]
+PG_DATABASE = "test_db"
+PG_USER = "postgres"
+PG_PASS = "postgres"
+PG_HOST = "127.0.0.1"

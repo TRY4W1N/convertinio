@@ -44,8 +44,8 @@ repos:
         args: [ "--config-file", "pyproject.toml", "common/minio/minio/" ]
 
       - <<: *mypy
-        name: "mypy: common pgconn"
-        args: [ "--config-file", "pyproject.toml", "common/pgconn/pgconn/" ]
+        name: "mypy: common pglib"
+        args: [ "--config-file", "pyproject.toml", "common/pglib/pglib/" ]
 
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0

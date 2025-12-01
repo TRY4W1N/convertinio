@@ -11,3 +11,4 @@ class PostgresConfig(BaseSettings):
 
     min_size: int = Field(alias="PG_POOL_MIN_SIZE", default=1)
     max_size: int = Field(alias="PG_POOL_MAX_SIZE", default=10)
+    timeout: int = Field(alias="PG_POOL_TIMEOUT", default=10)

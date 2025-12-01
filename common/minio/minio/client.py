@@ -21,7 +21,7 @@ class MinioClient:
         self.file_default_ttl = config.file_default_ttl
 
     def _client(self) -> S3Client:
-        return self.session.create_client(
+        return self.session.create_client(  # type: ignore[no-any-return]
             "s3",
             endpoint_url=self.endpoint,
             region_name=self.region,
@@ -63,7 +63,7 @@ class MinioClient:
         """Download file without TTL validation."""
         async with self._client() as client:
             resp = await client.get_object(Bucket=self.bucket, Key=name)
-            return await resp["Body"].read()
+            return await resp["Body"].read()  # type: ignore[no-any-return]
 
     async def is_expired(self, name: str) -> bool:
         """Check TTL without performing download."""

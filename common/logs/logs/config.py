@@ -55,7 +55,7 @@ def get_render_processor(
 
 
 def configure_logging() -> structlog.BoundLogger:
-    config = LogConfig()  # type: ignore
+    config = LogConfig()
     common_processors = (
         structlog.processors.format_exc_info,
         structlog.stdlib.add_log_level,
@@ -128,4 +128,4 @@ def configure_logging() -> structlog.BoundLogger:
         wrapper_class=structlog.stdlib.BoundLogger,
         cache_logger_on_first_use=True,
     )
-    return structlog.get_logger()
+    return structlog.get_logger()  # type: ignore[no-any-return]
