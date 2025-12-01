@@ -13,7 +13,14 @@ async def main() -> None:
     logger = configure_logging()
     config = ApplicationConfig()
     logger.info("Starting %s-%s service", config.SERVICE_NAME, config.SERVICE_VERSION)
-
+    # Saved just for next work, will be removed!
+    # from manager.application.dto.user import UserRegisterDTO
+    # from manager.application.usecases.user_register import UserRegisterUsecase
+    # from manager.container import build_container
+    # container = build_container()
+    # usecase = await container.get(UserRegisterUsecase)
+    # result = await usecase.execute(UserRegisterDTO(username="shrek", telegram_id=1337))
+    # print(result)
     try:
         # Just emit work
         while True:

@@ -1,7 +1,6 @@
 import pytest
 
-from pglib.txmanager import TransactionError, TransactionManager
-from pglib.txmanager.manager import TransactionClosedError
+from pglib.txmanager import TransactionClosedError, TransactionError, TransactionManager
 
 
 async def test_begin_rollback_ok(txmanager: TransactionManager) -> None:
