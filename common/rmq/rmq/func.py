@@ -6,10 +6,8 @@ from faststream.rabbit.publisher import RabbitPublisher
 from rmq.config import RMQConfig
 from rmq.exchange import ROOT_EXCHANGE
 
-logger = logging.getLogger(__name__)
 
-
-def make_broker(config: RMQConfig) -> RabbitBroker:
+def make_broker(logger: logging.Logger, config: RMQConfig) -> RabbitBroker:
     return RabbitBroker(
         config.connection_url,
         reconnect_interval=config.broker_reconnect_timeout,

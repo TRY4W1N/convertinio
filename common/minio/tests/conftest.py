@@ -1,7 +1,6 @@
 import pytest
 
-from minio.client import MinioClient
-from minio.config import MinioConfig
+from minio import MinioClient, MinioConfig
 
 
 @pytest.fixture(scope="session")

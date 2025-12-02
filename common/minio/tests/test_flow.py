@@ -1,9 +1,21 @@
 import asyncio
+import os
 
-from minio.client import MinioClient
+from minio import FileAsyncIterable, MinioClient
+from minio.const import MB5
 
 
-async def test_upload_file(client: MinioClient) -> None:
+class FileStub:
+    def __init__(self, size: int) -> None:
+        self.content = os.urandom(size)
+
+    async def read(self, size: int) -> bytes:
+        chunk = self.content[:size]
+        self.content = self.content[size:]
+        return chunk
+
+
+async def test_upload_bytes_file(client: MinioClient) -> None:
     # Arrange
     name = "file.txt"
     content = b"hello world"
@@ -14,6 +26,22 @@ async def test_upload_file(client: MinioClient) -> None:
     # Assert
     downloaded = await client.download(name)
     assert downloaded == content
+    await client.delete(name=name)
+
+
+async def test_upload_file_async_iterable(client: MinioClient) -> None:
+    # Arrange
+    name = "file_async.bin"
+    file = FileStub(size=MB5)
+    start_content = file.content
+    content = FileAsyncIterable(file=file)
+
+    # Act
+    await client.upload(name=name, content=content)
+
+    # Assert
+    downloaded = await client.download(name)
+    assert downloaded == start_content
     await client.delete(name=name)
 
 

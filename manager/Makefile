@@ -9,4 +9,4 @@ clean:
 	pyclean . --debris
 
 run:
-	python -m manager.main
+	granian --interface asgi --factory manager.main:create_app

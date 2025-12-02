@@ -4,7 +4,7 @@ import pytest
 
 from rmq.config import QueueArguments, RMQConfig
 
-CONFIG = RMQConfig()  # type: ignore
+CONFIG = RMQConfig()
 QUEUE_ARGS = QueueArguments().arguments
 
 

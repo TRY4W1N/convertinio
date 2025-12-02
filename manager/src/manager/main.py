@@ -1,43 +1,44 @@
-import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-import uvloop
+from fastapi import FastAPI
 from logs import configure_logging
+from rmq.config import RMQConfig
+from rmq.exchange import ROOT_EXCHANGE
+from rmq.func import setup_queues
 from structlog import get_logger
 
 from manager.config import ApplicationConfig
+from manager.container import build_container
+from manager.presentation import create_broker, create_fastapi
+from manager.presentation.broker.queue import QUEUE_TASK_NOTIFY
 
 logger = get_logger()
 
 
-async def main() -> None:
+def create_app() -> FastAPI:
     logger = configure_logging()
-    config = ApplicationConfig()
-    logger.info("Starting %s-%s service", config.SERVICE_NAME, config.SERVICE_VERSION)
-    # Saved just for next work, will be removed!
-    # from manager.application.dto.user import UserRegisterDTO
-    # from manager.application.usecases.user_register import UserRegisterUsecase
-    # from manager.container import build_container
-    # container = build_container()
-    # usecase = await container.get(UserRegisterUsecase)
-    # result = await usecase.execute(UserRegisterDTO(username="shrek", telegram_id=1337))
-    # print(result)
-    try:
-        # Just emit work
-        while True:
-            logger.info("In work...", custom_var=1337)
-            await asyncio.sleep(5)
-    except asyncio.CancelledError:
-        logger.info("Stop by cancelled error (Ctrl+C)")
-    except RuntimeError as error:
-        logger.exception("Runtime error. %s", error)
-    except Exception as error:
-        logger.exception("Undefined error. %s", error)
-    finally:
-        logger.info(
-            "Shutdown %s-%s service", config.SERVICE_NAME, config.SERVICE_VERSION
-        )
+    application_config = ApplicationConfig()
+    logger.info(
+        "Starting %s-%s service",
+        application_config.SERVICE_NAME,
+        application_config.SERVICE_VERSION,
+    )
 
+    container = build_container()
 
-if __name__ == "__main__":
-    uvloop.install()
-    asyncio.run(main())
+    broker_config = RMQConfig()
+    broker = create_broker(config=broker_config, container=container)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        await broker.start()
+        await broker.declare_exchange(ROOT_EXCHANGE)
+        await setup_queues(QUEUE_TASK_NOTIFY, broker=broker)
+        yield
+        await broker.stop()
+
+    app = create_fastapi(
+        config=application_config, container=container, lifespan=lifespan
+    )
+    return app
