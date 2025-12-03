@@ -3,9 +3,10 @@ from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
 from rmq.exchange import ROOT_EXCHANGE
 
+from manager.application.ports.task_publisher import TaskPublisherProto
 from manager.application.usecases import TaskNotifyHandleUsecase
-from manager.presentation.broker.controllers.notify.schemas import NotifySchema
-from manager.presentation.broker.queue import QUEUE_TASK_NOTIFY
+from manager.infrastructure.broker.queue import QUEUE_TASK_NOTIFY
+from manager.presentation.broker.schemas import NotifySchema
 
 notify_router = RabbitRouter()
 
@@ -15,7 +16,10 @@ notify_router = RabbitRouter()
 )
 @inject
 async def task_notify_handler(
-    payload: NotifySchema, uc: FromDishka[TaskNotifyHandleUsecase]
+    payload: NotifySchema,
+    uc: FromDishka[TaskNotifyHandleUsecase],
+    publisher: FromDishka[TaskPublisherProto],
 ) -> None:
     result = await uc.execute(obj=payload.to_dto())
     print(result)
+    await publisher.publish(result)  # TODO JUST FOR TEST
