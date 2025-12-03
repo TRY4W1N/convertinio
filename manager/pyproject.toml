@@ -8,7 +8,7 @@ packages = [{include = "manager", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.12"
-rmq = {path="../common/rmq"}
+rmqlib = {path="../common/rmqlib"}
 logs = {path="../common/logs"}
 pglib = {path="../common/pglib"}
 minio = {path="../common/minio"}

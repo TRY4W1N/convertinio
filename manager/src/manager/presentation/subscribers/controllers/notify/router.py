@@ -1,12 +1,11 @@
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
-from rmq.exchange import ROOT_EXCHANGE
+from rmqlib import RMQPublisher
 
-from manager.application.ports.task_publisher import TaskPublisherProto
 from manager.application.usecases import TaskNotifyHandleUsecase
-from manager.infrastructure.broker.queue import QUEUE_TASK_NOTIFY
-from manager.presentation.broker.schemas import NotifySchema
+from manager.infrastructure.broker.const import QUEUE_TASK_NOTIFY, ROOT_EXCHANGE
+from manager.presentation.subscribers.controllers.notify.schemas import NotifySchema
 
 notify_router = RabbitRouter()
 
@@ -18,7 +17,7 @@ notify_router = RabbitRouter()
 async def task_notify_handler(
     payload: NotifySchema,
     uc: FromDishka[TaskNotifyHandleUsecase],
-    publisher: FromDishka[TaskPublisherProto],
+    publisher: FromDishka[RMQPublisher],
 ) -> None:
     result = await uc.execute(obj=payload.to_dto())
     print(result)

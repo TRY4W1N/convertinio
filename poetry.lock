@@ -1708,7 +1708,7 @@ files = [
 ]
 
 [[package]]
-name = "rmq"
+name = "rmqlib"
 version = "0.1.0"
 description = ""
 optional = false
@@ -1723,7 +1723,7 @@ pydantic-settings = "^2.11.0"
 
 [package.source]
 type = "directory"
-url = "common/rmq"
+url = "common/rmqlib"
 
 [[package]]
 name = "ruff"
@@ -2177,4 +2177,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.12"
-content-hash = "99879685a73f6147da3500cdbcb243c79ec9863ce2ff950a9b1150147baf87eb"
+content-hash = "8a544d73eeaf94e713305265b85644efab77c614444dd3d6cd0835201b6dfdd8"

@@ -1,20 +1,41 @@
 from dishka import Provider, Scope, provide
-from faststream.rabbit import RabbitBroker
-from rmq.exchange import ROOT_EXCHANGE
+from rmqlib import RMQBroker, RMQConfig, RMQPublisher
+from structlog import get_logger
 
 from manager.application import ports
-from manager.infrastructure.broker.queue import QUEUE_TASK_ABOBA
+from manager.infrastructure.broker.const import (
+    QUEUE_TASK_ABOBA,
+    QUEUE_TASK_NOTIFY,
+    ROOT_EXCHANGE,
+)
 from manager.infrastructure.repository import (
     TaskRepositoryPostgres,
     UserRepositoryPostgres,
 )
 
+logger = get_logger()
+
 
 class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
-    def publisher_aboba(self, broker: RabbitBroker) -> ports.TaskPublisherProto:
-        # TODO JUST FOR TEST
-        return broker.publisher(queue=QUEUE_TASK_ABOBA, exchange=ROOT_EXCHANGE)  # type: ignore[return-value]
+    def broker_config(self) -> RMQConfig:
+        return RMQConfig()
+
+    @provide(scope=Scope.APP)
+    def broker(self, broker_config: RMQConfig) -> RMQBroker:
+        return RMQBroker(
+            logger=logger,
+            config=broker_config,
+            exchange=ROOT_EXCHANGE,
+            queues=[
+                QUEUE_TASK_NOTIFY,
+                QUEUE_TASK_ABOBA,
+            ],
+        )
+
+    @provide(scope=Scope.APP)
+    def publisher_aboba(self, broker: RMQBroker) -> RMQPublisher:
+        return broker.get_publisher(queue=QUEUE_TASK_ABOBA)
 
     @provide(scope=Scope.APP)
     def user_repository(self) -> ports.UserRepositoryProto:

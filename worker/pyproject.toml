@@ -8,7 +8,7 @@ packages = [{include = "worker", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.12"
-rmq = {path="../common/rmq"}
+rmqlib = {path="../common/rmqlib"}
 logs = {path="../common/logs"}
 faststream = "^0.6.3"
 uvloop = "^0.22.1"

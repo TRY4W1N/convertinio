@@ -36,8 +36,8 @@ repos:
         args: ["--config-file", "pyproject.toml", "common/logs/logs/"]
 
       - <<: *mypy
-        name: "mypy: common rmq"
-        args: [ "--config-file", "pyproject.toml", "common/rmq/rmq/" ]
+        name: "mypy: common rmqlib"
+        args: [ "--config-file", "pyproject.toml", "common/rmqlib/rmqlib/" ]
 
       - <<: *mypy
         name: "mypy: common minio"

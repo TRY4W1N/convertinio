@@ -1,12 +1,12 @@
 [tool.poetry]
-name = "rmq"
+name = "rmqlib"
 version = "0.1.0"
 description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
-packages = [{ include = "rmq" }]
+packages = [{ include = "rmqlib" }]
 include = [
-    "rmq/py.typed"
+    "rmqlib/py.typed"
 ]
 
 [tool.poetry.dependencies]

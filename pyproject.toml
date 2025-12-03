@@ -21,7 +21,7 @@ pyclean = "*"
 pydantic = "*"
 pytest = "*"
 fastapi = "^0.123.5"
-rmq = {path="common/rmq", develop = true}
+rmqlib = {path="common/rmqlib", develop = true}
 logs = { path = "common/logs", develop = true}
 minio = { path = "common/minio", develop = true}
 pglib = { path = "common/pglib", develop = true}
