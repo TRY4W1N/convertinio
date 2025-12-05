@@ -1,12 +1,12 @@
 [tool.poetry]
-name = "minio"
+name = "s3lib"
 version = "0.1.0"
 description = ""
 authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
 readme = "README.md"
-packages = [{ include = "minio" }]
+packages = [{ include = "s3lib" }]
 include = [
-    "minio/py.typed"
+    "s3lib/py.typed"
 ]
 
 [tool.poetry.dependencies]
@@ -32,9 +32,9 @@ extend = "../../pyproject.toml"
 asyncio_mode = "auto"
 
 [tool.pytest_env]
-MINIO_HOST = "127.0.0.1"
-MINIO_ACCESS_KEY= "defaultUser"
-MINIO_SECRET_KEY= "defaultPassword"
-MINIO_DEFAULT_REGION= "us-east-1"
-MINIO_PORT="9000"
-MINIO_BUCKET_NAME="bucket-common-test"
+S3_HOST = "127.0.0.1"
+S3_ACCESS_KEY= "defaultUser"
+S3_SECRET_KEY= "defaultPassword"
+S3_DEFAULT_REGION= "us-east-1"
+S3_PORT="9000"
+S3_BUCKET_NAME="bucket-common-test"

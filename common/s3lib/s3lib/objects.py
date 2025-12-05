@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, Protocol, Self
 
-from minio.const import MB5
+from s3lib.const import MB5
 
 
 class FileProto(Protocol):

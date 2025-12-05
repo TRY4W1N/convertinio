@@ -40,8 +40,8 @@ repos:
         args: [ "--config-file", "pyproject.toml", "common/rmqlib/rmqlib/" ]
 
       - <<: *mypy
-        name: "mypy: common minio"
-        args: [ "--config-file", "pyproject.toml", "common/minio/minio/" ]
+        name: "mypy: common s3lib"
+        args: [ "--config-file", "pyproject.toml", "common/s3lib/s3lib/" ]
 
       - <<: *mypy
         name: "mypy: common pglib"

@@ -4,14 +4,14 @@ from datetime import UTC, datetime
 from aiobotocore.session import get_session  # type: ignore
 from types_aiobotocore_s3.client import S3Client
 
-from minio.config import MinioConfig
-from minio.const import DEFAULT_CONTENT_TYPE
-from minio.objects import FileAsyncIterable, UploadPartResponse
+from s3lib.config import S3Config
+from s3lib.const import DEFAULT_CONTENT_TYPE
+from s3lib.objects import FileAsyncIterable, UploadPartResponse
 
 
 # https://youtype.github.io/types_aiobotocore_docs/types_aiobotocore_s3/client/
 class MinioClient:
-    def __init__(self, config: MinioConfig) -> None:
+    def __init__(self, config: S3Config) -> None:
         self.session = get_session()
         self.config = config
 

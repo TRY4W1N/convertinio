@@ -11,7 +11,7 @@ python = "^3.12"
 rmqlib = {path="../common/rmqlib"}
 logs = {path="../common/logs"}
 pglib = {path="../common/pglib"}
-minio = {path="../common/minio"}
+s3lib = {path="../common/s3lib"}
 faststream = "^0.6.3"
 pydantic = "^2.12.4"
 pydantic-settings = "^2.12.0"

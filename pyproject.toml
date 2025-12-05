@@ -23,7 +23,7 @@ pytest = "*"
 fastapi = "^0.123.5"
 rmqlib = {path="common/rmqlib", develop = true}
 logs = { path = "common/logs", develop = true}
-minio = { path = "common/minio", develop = true}
+s3lib = { path = "common/s3lib", develop = true}
 pglib = { path = "common/pglib", develop = true}
 uvloop = "*"
 uuid7 = "^0.1.0"
