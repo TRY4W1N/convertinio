@@ -9,4 +9,4 @@ clean:
 	pyclean . --debris
 
 run:
-	granian --interface asgi --factory manager.main:create_app
+	granian --interface asgi --factory manager.main:create_app --host 127.0.0.1 --port 8000

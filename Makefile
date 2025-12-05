@@ -5,6 +5,9 @@ run:
 	docker compose -f deployment/docker-compose.yaml stop
 	docker compose -f deployment/docker-compose.yaml up
 
+update:
+	./deployment/poetry_update.sh
+
 lint:
 	pre-commit run --all-files
 

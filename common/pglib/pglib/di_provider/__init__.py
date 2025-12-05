@@ -1,3 +1,3 @@
-from pglib.di_provider.di_provider import PGLibProvider
+from pglib.di_provider.di_provider import PostgresProvider
 
-__all__ = ["PGLibProvider"]
+__all__ = ["PostgresProvider"]

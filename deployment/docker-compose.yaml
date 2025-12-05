@@ -6,6 +6,8 @@ services:
     environment:
       SERVICE_NAME: "worker#1"
       SERVICE_VERSION: "1.0.0-simple"
+    ports:
+      - "8200:8000"
     depends_on:
       rabbit:
         condition: service_healthy
@@ -17,6 +19,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env.manager
+    ports:
+      - "8100:8000"
     depends_on:
       rabbit:
         condition: service_healthy

@@ -8,7 +8,7 @@ from pglib.txmanager import TransactionManager
 from pglib.txmanager.proto import TransactionManagerProto
 
 
-class PGLibProvider(Provider):
+class PostgresProvider(Provider):
     @provide(scope=Scope.APP)
     def pg_config(self) -> PostgresConfig:
         """Get Postgres config."""

@@ -1,14 +1,14 @@
 import asyncpg
 from dishka import AsyncContainer, make_async_container
 
-from pglib.di_provider import PGLibProvider
+from pglib.di_provider import PostgresProvider
 from pglib.pool import PostgresConfig
 from pglib.txmanager import TransactionManager
 from pglib.txmanager.proto import TransactionManagerProto
 
 
 def build_container() -> AsyncContainer:
-    return make_async_container(PGLibProvider())
+    return make_async_container(PostgresProvider())
 
 
 async def test_get_simple_depends() -> None:
