@@ -7,6 +7,7 @@ from types_aiobotocore_s3.client import S3Client
 from s3lib.config import S3Config
 from s3lib.const import DEFAULT_CONTENT_TYPE
 from s3lib.objects import FileAsyncIterable, UploadPartResponse
+from s3lib.proto.proto import FileStream
 
 
 # https://youtype.github.io/types_aiobotocore_docs/types_aiobotocore_s3/client/
@@ -37,12 +38,12 @@ class MinioClient:
         client: S3Client,
         upload_id: str,
         part_number: int,
-        name: str,
+        path: str,
         content: bytes,
     ) -> UploadPartResponse:
         resp = await client.upload_part(
             Bucket=self.config.bucket,
-            Key=name,
+            Key=path,
             PartNumber=part_number,
             UploadId=upload_id,
             Body=content,
@@ -51,13 +52,13 @@ class MinioClient:
 
     async def upload(
         self,
-        name: str | uuid.UUID,
-        content: bytes | FileAsyncIterable,
+        path: str | uuid.UUID,
+        content: bytes | FileStream,
         content_type: str | None = None,
         ttl_seconds: int | None = None,
     ) -> None:
         """Upload file and store TTL in metadata if provided."""
-        name = str(name)
+        path = str(path)
         expires_at = int(datetime.now(UTC).timestamp()) + (
             ttl_seconds or self.config.file_default_ttl
         )
@@ -65,7 +66,7 @@ class MinioClient:
         async with self._client() as client:
             mpu = await client.create_multipart_upload(
                 Bucket=self.config.bucket,
-                Key=name,
+                Key=path,
                 Metadata=metadata or {},
                 ContentType=content_type or DEFAULT_CONTENT_TYPE,
             )
@@ -78,7 +79,7 @@ class MinioClient:
                     client=client,
                     upload_id=upload_id,
                     part_number=part_number,
-                    name=name,
+                    path=path,
                     content=content,
                 )
                 parts.append(part_result.to_dict())
@@ -88,7 +89,7 @@ class MinioClient:
                         client=client,
                         upload_id=upload_id,
                         part_number=part_number,
-                        name=name,
+                        path=path,
                         content=chunk,
                     )
                     parts.append(part_result.to_dict())
@@ -97,53 +98,53 @@ class MinioClient:
                 raise NotImplementedError(f"Unknown content type: {type(content)}")
             await client.complete_multipart_upload(
                 Bucket=self.config.bucket,
-                Key=name,
+                Key=path,
                 UploadId=upload_id,
                 MultipartUpload={"Parts": parts},  # type: ignore[typeddict-item]
             )
 
-    async def download(self, name: str) -> bytes:
+    async def download(self, path: str) -> bytes:
         """Download file without TTL validation."""
         async with self._client() as client:
-            resp = await client.get_object(Bucket=self.config.bucket, Key=name)
+            resp = await client.get_object(Bucket=self.config.bucket, Key=path)
             return await resp["Body"].read()  # type: ignore[no-any-return]
 
-    async def is_expired(self, name: str) -> bool:
+    async def is_expired(self, path: str) -> bool:
         """Check TTL without performing download."""
         async with self._client() as client:
-            head = await client.head_object(Bucket=self.config.bucket, Key=name)
+            head = await client.head_object(Bucket=self.config.bucket, Key=path)
         expires_at = head.get("Metadata", {}).get("expires_at")
         return expires_at is not None and int(expires_at) < int(
             datetime.now(UTC).timestamp()
         )
 
-    async def get_metadata(self, name: str) -> dict[str, str]:
+    async def get_metadata(self, path: str) -> dict[str, str]:
         async with self._client() as client:
-            head = await client.head_object(Bucket=self.config.bucket, Key=name)
+            head = await client.head_object(Bucket=self.config.bucket, Key=path)
         return head.get("Metadata", {})
 
-    async def delete(self, name: str) -> None:
+    async def delete(self, path: str) -> None:
         async with self._client() as client:
             await client.delete_object(
                 Bucket=self.config.bucket,
-                Key=name,
+                Key=path,
             )
 
     # async def presigned_download_url(
     #     self,
-    #     name: str,
+    #     path: str,
     #     ttl_seconds: int | None = None,
     # ) -> str:
     #     """Generate a presigned URL for temporary secure download."""
     #     async with self._client() as client:
     #         return await client.generate_presigned_url(
     #             "get_object",
-    #             Params={"Bucket": self.config.bucket, "Key": name},
+    #             Params={"Bucket": self.config.bucket, "Key": path},
     #             ExpiresIn=ttl_seconds or self.config.url_default_ttl,
     #         )
 
     # async def presigned_upload_url(
-    #     self, name: str, ttl_seconds: int | None = None
+    #     self, path: str, ttl_seconds: int | None = None
     # ) -> str:
     #     """
     #     Generate a presigned URL for temporary *client-side* upload (browser/mobile).
@@ -151,6 +152,6 @@ class MinioClient:
     #     async with self._client() as client:
     #         return await client.generate_presigned_url(
     #             "put_object",
-    #             Params={"Bucket": self.bucket, "Key": name},
+    #             Params={"Bucket": self.bucket, "Key": path},
     #             ExpiresIn=ttl_seconds or self.url_default_ttl,
     #         )

@@ -1,3 +1,4 @@
+import uuid
 from typing import Protocol
 
 from pglib.txmanager.proto import TransactionProto
@@ -11,6 +12,8 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, obj: dto.TaskCreateDTO
     ) -> models.Task: ...
 
+    async def get(self, tx: TransactionProto, id: uuid.UUID) -> models.Task: ...
+
     async def add_file(
-        self, tx: TransactionProto, obj: dto.TaskFileCreateDTO
+        self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile: ...

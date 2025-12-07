@@ -4,30 +4,52 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from manager.application import dto, types
-from manager.domain import models
+from manager.domain import enums, models
 
 
-class TaskSchema(BaseModel):
+class TaskCreateResponseSchema(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
-    params: types.ParamMap
     created_at: datetime
-    updated_at: datetime
 
     @classmethod
-    def from_model(cls, model: models.Task) -> "TaskSchema":
-        return TaskSchema(
+    def from_model(cls, model: models.Task) -> "TaskCreateResponseSchema":
+        return TaskCreateResponseSchema(
             id=model.id,
             user_id=model.user_id,
-            params=model.params,
             created_at=model.created_at,
-            updated_at=model.updated_at,
         )
 
 
-class TaskCreateSchema(BaseModel):
-    type: str
+class TaskCreateRequestSchema(BaseModel):
+    type: enums.TaskType
     params: types.ParamMap
 
     def to_dto(self, user_id: uuid.UUID) -> dto.TaskCreateDTO:
         return dto.TaskCreateDTO(user_id=user_id, type=self.type, params=self.params)
+
+
+class TaskGetResponseSchema(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    type: enums.TaskType
+    params: types.ParamMap
+    status: enums.TaskStatus
+    error: str | None
+    msg: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def from_model(cls, model: models.Task) -> "TaskGetResponseSchema":
+        return TaskGetResponseSchema(
+            id=model.id,
+            user_id=model.user_id,
+            type=model.type,
+            params=model.params,
+            status=model.status,
+            error=model.error,
+            msg=model.msg,
+            created_at=model.created_at,
+            updated_at=model.updated_at,
+        )

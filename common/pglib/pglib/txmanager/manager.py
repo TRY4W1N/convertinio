@@ -2,6 +2,7 @@ from contextlib import AbstractAsyncContextManager
 from typing import Any, Self
 
 import asyncpg
+import orjson
 from asyncpg import Connection as AsyncpgConnection
 from asyncpg import InterfaceError
 from asyncpg.transaction import Transaction as AsyncpgTransaction
@@ -13,6 +14,12 @@ class TransactionError(Exception): ...
 class TransactionClosedError(TransactionError): ...
 
 
+class TransactionNoReturnError(TransactionError): ...
+
+
+class TransactionManyRowsError(TransactionError): ...
+
+
 _ALREADY_COMMITTED_MSG = "transaction is already committed"
 _ALREADY_ROLLEDBACK_MSG = "transaction is already rolled back"
 
@@ -22,11 +29,35 @@ class Transaction:
         self._conn = conn
         self._tx = tx
 
-    async def fetchval(self, query: str, *args: Any) -> Any | None:  # noqa: ANN401
+    async def fetch_value(self, query: str, *args: Any) -> Any | None:  # noqa: ANN401
         try:
             return await self._conn.fetchval(query, *args)
         except Exception as e:
-            raise TransactionError("Fetchval query failed") from e
+            raise TransactionError(f"Fetchval query failed: {e}") from e
+
+    async def fetch_row(self, query: str, *args: Any) -> Any | None:  # noqa: ANN401
+        # TODO TEST INSERT WITH RETURNING
+        try:
+            return await self._conn.fetchrow(query, *args)
+        except Exception as e:
+            raise TransactionError(f"Fetchrow query failed: {e}") from e
+
+    async def fetch_row_one(self, query: str, *args: Any) -> Any | None:  # noqa: ANN401
+        # TODO TEST INSERT WITH RETURNING
+        try:
+            result = await self._conn.fetchrow(query, *args)
+        except Exception as e:
+            raise TransactionError(f"Fetchrow query failed: {e}") from e
+        if result is None:
+            raise TransactionNoReturnError("No return")
+        return result
+
+    async def execute(self, query: str, *args: Any) -> None:  # noqa: ANN401
+        # TODO TEST INSERT
+        try:
+            await self._conn.execute(query, *args)
+        except Exception as e:
+            raise TransactionError(f"Execute query failed: {e}") from e
 
     async def commit(self) -> None:
         try:
@@ -54,6 +85,12 @@ class TransactionContext:
 
     async def __aenter__(self) -> Transaction:
         self._conn = await self._pool.acquire()
+        await self._conn.set_type_codec(
+            "jsonb",
+            encoder=lambda x: orjson.dumps(x).decode(),
+            decoder=orjson.loads,
+            schema="pg_catalog",
+        )
         self._tx = self._conn.transaction()
         await self._tx.start()
         return Transaction(conn=self._conn, tx=self._tx)

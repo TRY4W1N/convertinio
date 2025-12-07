@@ -2,12 +2,13 @@ import uuid
 from dataclasses import dataclass
 
 from manager.application import types
+from manager.domain.enums.task_type import TaskType
 
 
 @dataclass(slots=True, frozen=True)
 class TaskCreateDTO:
     user_id: uuid.UUID
-    type: str  # TODO USAGE COMMON ENUM
+    type: TaskType
     params: types.ParamMap
 
 

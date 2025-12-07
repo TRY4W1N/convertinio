@@ -1,11 +1,8 @@
 from dataclasses import dataclass
-from typing import Any, Protocol, Self
+from typing import Any, Self
 
 from s3lib.const import MB5
-
-
-class FileProto(Protocol):
-    async def read(self, size: int) -> bytes: ...
+from s3lib.proto import FileProto
 
 
 class FileAsyncIterable:

@@ -69,7 +69,7 @@ mkdir -p *service*/data/postgres
 
 # Применяем миграцию
 ./deployment/dbmate \
-    -u "postgres://postgres:postgres@127.0.0.1:5432/lib_test?sslmode=disable" \
+    -u "postgres://postgres:postgres@127.0.0.1:5432/convertinio_manager?sslmode=disable" \
     -d "manager/data/postgres" up
 
 # Проверяем выполнение миграции..

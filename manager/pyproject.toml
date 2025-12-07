@@ -41,6 +41,7 @@ include = ["src/**.py", "tests/**.py"]
 asyncio_mode = "auto"
 
 [tool.pytest_env]
+PG_DATABASE= "test_db"
 RMQ_HOST = {value = "127.0.0.1", skip_if_set = true}
 RMQ_USERNAME = "default"
 RMQ_PASS = "default"
