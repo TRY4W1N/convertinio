@@ -17,30 +17,29 @@ class TaskFileUploadUsecase:
         tm: TransactionManagerProto,
         file_storage: S3StorageProto,
         task_repository: ports.TaskRepositoryProto,
-        file_dir_prefix: str,
-        file_ttl_seconds: int,
+        upload_dir_name: str,
+        upload_file_ttl: int,
     ) -> None:
         self.tm = tm
         self.task_repository = task_repository
         self.file_storage = file_storage
-        self.file_dir_prefix = file_dir_prefix
-        self.file_ttl_seconds = file_ttl_seconds
+        self.upload_dir_name = upload_dir_name
+        self.upload_file_ttl = upload_file_ttl
 
     async def execute(
         self, obj: dto.TaskFileCreateDTO, file: FileStream
     ) -> models.TaskFile:
         file_id = uuid7()
-        file_path = f"{self.file_dir_prefix}/{file_id}"
+        file_path = f"{self.upload_dir_name}/{file_id}"
         async with self.tm.begin() as tx:
             try:
                 await self.file_storage.upload(
                     path=file_path,
                     content=file,
-                    content_type=obj.content_type,
-                    ttl_seconds=self.file_ttl_seconds,
+                    ttl_seconds=self.upload_file_ttl,
                 )
             except Exception as e:
-                logger.exception("Error on add file to storage: %s", e)
+                logger.exception("Error on add file to storage: %s", str(e))
                 raise
 
             task_file_obj = dto.TaskFileCreateStorageDTO(

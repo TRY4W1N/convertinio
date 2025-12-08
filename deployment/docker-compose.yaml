@@ -27,7 +27,7 @@ services:
         restart: true
 
   minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: minio/minio:RELEASE.2024-12-13T22-19-12Z
     container_name: convertinio-infra-minio
     restart: unless-stopped
     env_file:
@@ -38,6 +38,7 @@ services:
       - "9001:9001"
     volumes:
       - convertinio_minio_data:/data
+      - convertinio_minio_config:/config
 
   postgres:
     image: postgres:18-alpine
@@ -68,4 +69,5 @@ services:
 
 volumes:
   convertinio_minio_data:
+  convertinio_minio_config:
   convertinio_postgres_data:

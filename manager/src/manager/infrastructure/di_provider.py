@@ -1,5 +1,7 @@
 from dishka import Provider, Scope, provide
 from rmqlib import RMQBroker, RMQConfig, RMQPublisher
+from s3lib import MinioClient, S3Config
+from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
 from manager.application import ports
@@ -20,6 +22,14 @@ class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def broker_config(self) -> RMQConfig:
         return RMQConfig()
+
+    @provide(scope=Scope.APP)
+    def s3_config(self) -> S3Config:
+        return S3Config()
+
+    @provide(scope=Scope.APP)
+    def file_storage(self, s3_config: S3Config) -> S3StorageProto:
+        return MinioClient(config=s3_config)
 
     @provide(scope=Scope.APP)
     def broker(self, broker_config: RMQConfig) -> RMQBroker:

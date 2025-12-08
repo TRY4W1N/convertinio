@@ -1,12 +1,17 @@
+from typing import Annotated
 import uuid
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter
+from fastapi import APIRouter, File, Query, UploadFile
+from s3lib import FileAsyncIterable
 
 from manager.application.usecases import TaskCreateUsecase, TaskGetUsecase
+from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
 from manager.presentation.http.controllers.task.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
+    TaskFileUploadRequestSchema,
+    TaskFileUploadResponseSchema,
     TaskGetResponseSchema,
 )
 
@@ -15,10 +20,10 @@ task_router = APIRouter(prefix="/task", tags=["task"], route_class=DishkaRoute)
 
 @task_router.post("/")
 async def task_create(
-    schema: TaskCreateRequestSchema, uc: FromDishka[TaskCreateUsecase]
+    obj: TaskCreateRequestSchema, uc: FromDishka[TaskCreateUsecase]
 ) -> TaskCreateResponseSchema:
     user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
-    result = await uc.execute(schema.to_dto(user_id=user_id))
+    result = await uc.execute(obj=obj.to_dto(user_id=user_id))
     return TaskCreateResponseSchema.from_model(result)
 
 
@@ -29,3 +34,18 @@ async def task_get(
     user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
     result = await uc.execute(id=task_id, user_id=user_id)
     return TaskGetResponseSchema.from_model(result)
+
+
+@task_router.post("/{task_id}")
+async def task_file_upload(
+    task_id: uuid.UUID,
+    obj: Annotated[TaskFileUploadRequestSchema, Query()],
+    uc: FromDishka[TaskFileUploadUsecase],
+    file: UploadFile = File(...),  # noqa: B008
+) -> TaskFileUploadResponseSchema:
+    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    result = await uc.execute(
+        obj=obj.to_dto(user_id=user_id, task_id=task_id),
+        file=FileAsyncIterable(file=file),
+    )
+    return TaskFileUploadResponseSchema.from_model(result)

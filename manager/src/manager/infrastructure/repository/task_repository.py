@@ -72,11 +72,13 @@ class TaskRepositoryPostgres:
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile:
         # TODO
+        content_type = "aboba"
         return models.TaskFile(
             id=obj.id,
             task_id=obj.task_id,
             typeof=obj.typeof,
             path=obj.path,
+            content_type=content_type,
             created_at=datetime.now(),
             updated_at=datetime.now(),
         )

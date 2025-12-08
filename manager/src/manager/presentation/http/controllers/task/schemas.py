@@ -53,3 +53,28 @@ class TaskGetResponseSchema(BaseModel):
             created_at=model.created_at,
             updated_at=model.updated_at,
         )
+
+
+class TaskFileUploadRequestSchema(BaseModel):
+    typeof: str  # TODO TO ENUM
+
+    def to_dto(self, user_id: uuid.UUID, task_id: uuid.UUID) -> dto.TaskFileCreateDTO:
+        return dto.TaskFileCreateDTO(
+            user_id=user_id, task_id=task_id, typeof=self.typeof
+        )
+
+
+class TaskFileUploadResponseSchema(BaseModel):
+    id: uuid.UUID
+    task_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def from_model(cls, model: models.TaskFile) -> "TaskFileUploadResponseSchema":
+        return TaskFileUploadResponseSchema(
+            id=model.id,
+            task_id=model.task_id,
+            created_at=model.created_at,
+            updated_at=model.updated_at,
+        )
