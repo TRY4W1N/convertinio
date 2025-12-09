@@ -34,7 +34,7 @@ class RMQConfig(BaseSettings):
     password: str = Field(alias="RMQ_PASS")
 
     graceful_timeout: int | float = Field(default=60, alias="RMQ_GRACEFUL_TIMEOUT")
-    broker_reconnect_timeout: int = Field(default=5, alias="RMQ_RECONNECT_TIMEOUT")
+    reconnect_timeout: int = Field(default=5, alias="RMQ_RECONNECT_TIMEOUT")
     prefetch_count: int = Field(default=10, alias="RMQ_PREFETCH_COUNT")
 
     def get_connection_params(self) -> dict[str, Any]:
@@ -57,3 +57,7 @@ class RMQConfig(BaseSettings):
             host=conn_params.get("host"),
             port=conn_params.get("port"),
         )
+
+    @property
+    def connection_url_hidden(self) -> str:
+        return f"http://***:***@{self.host}:{self.port}"

@@ -34,3 +34,17 @@ poetry lock
 poetry install
 cd -
 echo ""
+
+echo "Manager check"
+cd manager
+poetry lock
+poetry install
+cd -
+echo ""
+
+echo "Worker check"
+cd worker
+poetry lock
+poetry install
+cd -
+echo ""

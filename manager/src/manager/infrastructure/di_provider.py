@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterable
+
 from dishka import Provider, Scope, provide
 from rmqlib import RMQBroker, RMQConfig, RMQPublisher
 from s3lib import MinioClient, S3Config
@@ -28,8 +30,12 @@ class InfrastructureProvider(Provider):
         return S3Config()
 
     @provide(scope=Scope.APP)
-    def file_storage(self, s3_config: S3Config) -> S3StorageProto:
-        return MinioClient(config=s3_config)
+    async def file_storage(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
+        client = MinioClient(config=s3_config)
+        try:
+            yield client
+        finally:
+            await client.close()
 
     @provide(scope=Scope.APP)
     def broker(self, broker_config: RMQConfig) -> RMQBroker:

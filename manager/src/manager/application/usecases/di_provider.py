@@ -11,7 +11,6 @@ from manager.application.usecases.task_notify_handler import TaskNotifyHandleUse
 
 
 class UsecaseProvider(Provider):
-
     @provide(scope=Scope.APP)
     def usecase_config(self) -> UsecaseConfig:
         return UsecaseConfig()
@@ -32,9 +31,7 @@ class UsecaseProvider(Provider):
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
     ) -> TaskGetUsecase:
-        return TaskGetUsecase(
-            tm=pg_transaction_manager, task_repository=task_repository
-        )
+        return TaskGetUsecase(tm=pg_transaction_manager, task_repository=task_repository)
 
     @provide(scope=Scope.APP)
     def task_file_upload(

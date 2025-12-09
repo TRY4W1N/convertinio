@@ -16,9 +16,11 @@ orjson = "^3.11.4"
 pydantic-settings = "^2.12.0"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "*"
-pytest-env = "*"
-pyclean = "*"
+pytest = "^9.0.1"
+pytest-asyncio = "^1.3.0"
+pytest-env = "^1.2.0"
+pyclean = "^3.4.0"
+mypy = "^1.19.0"
 
 [build-system]
 requires = ["poetry-core"]

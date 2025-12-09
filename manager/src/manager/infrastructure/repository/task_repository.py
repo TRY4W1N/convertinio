@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime
 
 from pglib.txmanager import TransactionError, TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
@@ -71,14 +70,30 @@ class TaskRepositoryPostgres:
     async def add_file(
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile:
-        # TODO
-        content_type = "aboba"
+        query = """
+        INSERT INTO task_files (
+            id, task_id, typeof, path
+        )
+        VALUES (
+            $1, $2, $3, $4
+        )
+        RETURNING id, task_id, typeof, path, created_at, updated_at
+        """
+        try:
+            result = await tx.fetch_row_one(
+                query,
+                obj.id,
+                obj.task_id,
+                obj.typeof,
+                obj.path,
+            )
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(f"Task file create error: {e}") from e
         return models.TaskFile(
-            id=obj.id,
-            task_id=obj.task_id,
-            typeof=obj.typeof,
-            path=obj.path,
-            content_type=content_type,
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
+            id=result.get("id"),
+            task_id=result.get("task_id"),
+            typeof=result.get("typeof"),
+            path=result.get("path"),
+            created_at=result.get("created_at"),
+            updated_at=result.get("updated_at"),
         )

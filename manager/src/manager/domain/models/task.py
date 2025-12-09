@@ -24,7 +24,6 @@ class Task:
 class TaskFile:
     id: uuid.UUID
     task_id: uuid.UUID
-    content_type: str
     typeof: str  # TODO TO ENUM?
     path: str
     created_at: datetime

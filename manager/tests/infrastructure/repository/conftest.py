@@ -1,12 +1,15 @@
 import os
+import re
 import uuid
 from collections.abc import AsyncGenerator, Iterable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from asyncpg import Pool
 from dishka import AsyncContainer, make_async_container
 from pglib.di_provider import PostgresProvider
+from pglib.pool import PostgresConfig, make_pool
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
@@ -25,13 +28,18 @@ def parse_migration(path: Path) -> tuple[Iterable[str], Iterable[str]]:
     return up_migrations, down_migrations
 
 
+def migration_sort_key(filename: str) -> int:
+    match = re.search(r"^(\d{14})", filename)
+    return int(match.group(1)) if match else 0
+
+
 def parse_migrations(path: str | Path) -> tuple[Iterable[str], Iterable[str]]:
     migration_dir = Path(f"{path}/data/postgres")
     if not os.path.isdir(migration_dir):
         raise RuntimeError("Not found migrations!")
     ups: list[str] = []
     downs: list[str] = []
-    for filename in os.listdir(migration_dir):
+    for filename in sorted(os.listdir(migration_dir), key=migration_sort_key):
         filepath = migration_dir / Path(filename)
         up, down = parse_migration(filepath)
         ups.extend(up)
@@ -41,20 +49,41 @@ def parse_migrations(path: str | Path) -> tuple[Iterable[str], Iterable[str]]:
 
 
 @pytest.fixture()
-async def container() -> AsyncGenerator[AsyncContainer]:  # noqa: ANN401
+async def init_migration() -> AsyncGenerator[None]:
+    config = PostgresConfig()
+    current_database = config.database
+    config.database = "postgres"
+    pool = await make_pool(config)
+    await pool.execute(f"DROP DATABASE IF EXISTS {current_database}")
+    await pool.execute(f"CREATE DATABASE {current_database}")
+    await pool.close()
+    config.database = current_database
+
+    up_list, down_list = parse_migrations(path=os.getcwd())
+    try:
+        pool = await make_pool(config)
+        for migration in up_list:
+            await pool.execute(migration)
+        await pool.close()
+        yield
+    finally:
+        pool = await make_pool(config)
+        for migration in down_list:
+            await pool.execute(migration)
+        await pool.close()
+
+
+@pytest.fixture()
+async def container(
+    init_migration: Any,  # noqa: ANN401
+) -> AsyncGenerator[AsyncContainer]:  # noqa: ANN401
     container = make_async_container(
         PostgresProvider(),
         InfrastructureProvider(),
     )
-    pool = await container.get(Pool)
-    up_list, down_list = parse_migrations(path=os.getcwd())
     try:
-        for migration in up_list:
-            await pool.execute(migration)
         yield container
     finally:
-        for migration in down_list:
-            await pool.execute(migration)
         await container.close()
 
 

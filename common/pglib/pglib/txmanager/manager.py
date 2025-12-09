@@ -1,3 +1,4 @@
+import logging
 from contextlib import AbstractAsyncContextManager
 from typing import Any, Self
 
@@ -6,6 +7,8 @@ import orjson
 from asyncpg import Connection as AsyncpgConnection
 from asyncpg import InterfaceError
 from asyncpg.transaction import Transaction as AsyncpgTransaction
+
+logger = logging.getLogger(__name__)
 
 
 class TransactionError(Exception): ...
@@ -61,6 +64,7 @@ class Transaction:
 
     async def commit(self) -> None:
         try:
+            logger.debug("transaction commit")
             await self._tx.commit()
         except InterfaceError as e:
             if _ALREADY_COMMITTED_MSG in str(e) or _ALREADY_ROLLEDBACK_MSG in str(e):
@@ -69,6 +73,7 @@ class Transaction:
 
     async def rollback(self) -> None:
         try:
+            logger.debug("transaction rollback")
             await self._tx.rollback()
         except InterfaceError as e:
             if _ALREADY_COMMITTED_MSG in str(e) or _ALREADY_ROLLEDBACK_MSG in str(e):
@@ -93,6 +98,7 @@ class TransactionContext:
         )
         self._tx = self._conn.transaction()
         await self._tx.start()
+        logger.debug("transaction open")
         return Transaction(conn=self._conn, tx=self._tx)
 
     async def __aexit__(self, exc_type, exc, tb) -> None:  # type: ignore[no-untyped-def]  # noqa: ANN001
@@ -103,6 +109,7 @@ class TransactionContext:
         await self._pool.release(self._conn)
         self._conn = None
         self._tx = None
+        logger.debug("transaction close")
 
 
 class TransactionManager:

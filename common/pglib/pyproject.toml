@@ -17,10 +17,11 @@ dishka = "^1.7.2"
 orjson = "^3.11.5"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "*"
-pytest-env = "*"
-pyclean = "*"
-pytest-asyncio = "*"
+pytest = "^9.0.1"
+pytest-asyncio = "^1.3.0"
+pytest-env = "^1.2.0"
+pyclean = "^3.4.0"
+mypy = "^1.19.0"
 
 [build-system]
 requires = ["poetry-core"]

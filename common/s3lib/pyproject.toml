@@ -11,15 +11,15 @@ include = [
 
 [tool.poetry.dependencies]
 python = "^3.12"
-aiobotocore = "^2.26.0"
 pydantic-settings = "^2.12.0"
-types-aiobotocore-s3 = "^2.26.0"
+miniopy-async = "^1.23.4"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "*"
-pytest-env = "*"
-pyclean = "*"
-pytest-asyncio = "*"
+pytest = "^9.0.1"
+pytest-asyncio = "^1.3.0"
+pytest-env = "^1.2.0"
+pyclean = "^3.4.0"
+mypy = "^1.19.0"
 
 [build-system]
 requires = ["poetry-core"]
@@ -35,6 +35,5 @@ asyncio_mode = "auto"
 S3_HOST = "127.0.0.1"
 S3_ACCESS_KEY= "defaultUser"
 S3_SECRET_KEY= "defaultPassword"
-S3_DEFAULT_REGION= "us-east-1"
 S3_PORT="9000"
-S3_BUCKET_NAME="bucket-common-test"
+S3_BUCKET_NAME="convertinio"

@@ -14,5 +14,13 @@ class S3Config(BaseSettings):
     file_default_ttl: int = Field(alias="S3_FILE_DEFAULT_TTL", default=3600)
 
     @property
-    def endpoint(self) -> str:
+    def connect_url(self) -> str:
         return f"{self.http_scheme}://{self.host}:{self.port}"
+
+    @property
+    def connect_endpoint(self) -> str:
+        return f"{self.host}:{self.port}"
+
+    @property
+    def secure(self) -> bool:
+        return True if self.http_scheme.lower() == "https" else False

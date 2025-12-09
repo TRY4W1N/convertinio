@@ -30,7 +30,7 @@ class TaskFileUploadUsecase:
         self, obj: dto.TaskFileCreateDTO, file: FileStream
     ) -> models.TaskFile:
         file_id = uuid7()
-        file_path = f"{self.upload_dir_name}/{file_id}"
+        file_path = f"{self.upload_dir_name}/{obj.task_id}/{file_id}"
         async with self.tm.begin() as tx:
             try:
                 await self.file_storage.upload(
@@ -52,6 +52,6 @@ class TaskFileUploadUsecase:
                 await tx.commit()
             except Exception as e:
                 logger.exception("Error on add file to task repository: %s", e)
-                await self.file_storage.delete(path=file_path)
+                await self.file_storage.delete(file_path)
                 raise
         return task_file_model

@@ -1,10 +1,16 @@
+from collections.abc import AsyncIterable
+
 import pytest
 
-from s3lib import MinioClient, S3Config
+from s3lib.config import S3Config
+from s3lib.minio.client import MinioClient
 
 
-@pytest.fixture(scope="session")
-async def client_minio(config: S3Config) -> MinioClient:
+@pytest.fixture
+async def client_minio(config: S3Config) -> AsyncIterable[MinioClient]:
     client = MinioClient(config=config)
     await client.create_bucket()
-    return client
+    try:
+        yield client
+    finally:
+        await client.close()

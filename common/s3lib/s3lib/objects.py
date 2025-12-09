@@ -10,6 +10,10 @@ class FileAsyncIterable:
         self._file = file
         self._chunk_size = chunk_size
 
+    @property
+    def chunk_size(self) -> int:
+        return self._chunk_size
+
     def __aiter__(self) -> Self:
         return self
 

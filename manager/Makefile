@@ -1,6 +1,3 @@
-include .env
-export
-
 lint:
 	mypy . --config-file=../pyproject.toml --strict
 
@@ -12,4 +9,4 @@ test:
 	pytest tests/ -vs
 
 run:
-	granian --interface asgi --factory manager.main:create_app --host 127.0.0.1 --port 8000
+	export $$(grep -v '^#' .env | xargs); granian --interface asgi --factory manager.main:create_app --host 127.0.0.1 --port 8000

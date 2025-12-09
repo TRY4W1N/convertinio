@@ -14,19 +14,20 @@ packages = [
 python = "^3.12"
 
 [tool.poetry.group.dev.dependencies]
-mypy = "*"
-ruff = "*"
-pre-commit = "*"
-pyclean = "*"
-pydantic = "*"
-pytest = "*"
-fastapi = "^0.123.5"
+mypy = "^1.19.0"
+ruff = "^0.14.8"
+pre-commit = "^4.5.0"
+pyclean = "^3.4.0"
+pydantic = "^2.12.5"
+pytest = "^9.0.2"
+fastapi = "^0.123.10"
+miniopy-async = "^1.23.4"
 rmqlib = {path="common/rmqlib", develop = true}
 logs = { path = "common/logs", develop = true}
 s3lib = { path = "common/s3lib", develop = true}
 pglib = { path = "common/pglib", develop = true}
-uvloop = "*"
 uuid7 = "^0.1.0"
+uvloop = "^0.22.1"
 
 
 [build-system]
