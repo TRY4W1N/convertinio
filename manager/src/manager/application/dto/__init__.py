@@ -1,9 +1,21 @@
-from manager.application.dto.file import TaskFileCreateDTO, TaskFileCreateStorageDTO
-from manager.application.dto.task import TaskCreateDTO, TaskNotifyDTO
+from manager.application.dto.task import (
+    FileTransferDTO,
+    TaskCreateDTO,
+    TaskFileCreateDTO,
+    TaskFileCreateStorageDTO,
+    TaskNotifyDTO,
+    TaskStatusDTO,
+    TaskTransferDTO,
+    TaskUpdateStatusManyDTO,
+)
 
 __all__ = [
     "TaskCreateDTO",
+    "TaskStatusDTO",
     "TaskFileCreateDTO",
     "TaskFileCreateStorageDTO",
+    "TaskTransferDTO",
+    "FileTransferDTO",
     "TaskNotifyDTO",
+    "TaskUpdateStatusManyDTO",
 ]

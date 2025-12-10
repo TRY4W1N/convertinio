@@ -3,18 +3,17 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from manager.application import types
-from manager.domain.enums.task_status import TaskStatus
-from manager.domain.enums.task_type import TaskType
+from manager.domain import enums
 
 
 @dataclass(slots=True, frozen=True)
 class Task:
     id: uuid.UUID
     user_id: uuid.UUID
-    type: TaskType
+    type: enums.TaskType
     params: types.ParamMap
-    status: TaskStatus
-    error: str | None
+    status: enums.TaskStatus
+    error: str | None  # TODO TO ENUM?
     msg: str | None
     created_at: datetime
     updated_at: datetime

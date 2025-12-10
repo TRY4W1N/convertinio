@@ -1,4 +1,6 @@
 import uuid
+from collections import defaultdict
+from typing import Any
 
 from pglib.txmanager import TransactionError, TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
@@ -67,7 +69,44 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
-    async def add_file(
+    async def update_status(
+        self, tx: TransactionProto, id: uuid.UUID, status: enums.TaskStatus
+    ) -> dto.TaskStatusDTO:
+        query = """
+        UPDATE tasks
+        SET
+            status = $2,
+            updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, user_id, status
+        """
+        try:
+            result = await tx.fetch_row_one(query, id, status.value)
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(id) from e
+        return dto.TaskStatusDTO(
+            id=result.get("id"),
+            user_id=result.get("user_id"),
+            status=enums.TaskStatus[result.get("status")],
+        )
+
+    async def update_status_many(
+        self, tx: TransactionProto, obj: dto.TaskUpdateStatusManyDTO
+    ) -> None:
+        set_clause, where_clause, arguments = update_status_many_to_stmt(obj=obj)
+        query = f"""
+        UPDATE tasks
+        SET {set_clause}
+        WHERE {where_clause}
+        """
+        try:
+            await tx.execute(query, *arguments)
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Task update status many error: {e}"
+            ) from e
+
+    async def create_file(
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile:
         query = """
@@ -97,3 +136,90 @@ class TaskRepositoryPostgres:
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )
+
+    async def select_transfer(
+        self, tx: TransactionProto, status: enums.TaskStatus
+    ) -> list[dto.TaskTransferDTO]:
+        query_task = """
+        SELECT
+            id, type, params
+        FROM tasks
+        WHERE status = $1
+        FOR UPDATE
+        """
+
+        try:
+            task_records = await tx.fetch_rows(query_task, [status.value])
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Select tasks for transfer error: {e}"
+            ) from e
+
+        task_ids = [record.get("id") for record in task_records]
+        query_files = """
+        SELECT
+            id, task_id, typeof, path
+        FROM task_files
+        WHERE task_id = ANY($1)
+        FOR UPDATE
+        """
+
+        try:
+            files_records = await tx.fetch_rows(query_files, [task_ids])
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Select files for transfer error: {e}"
+            ) from e
+
+        files_map: dict[uuid.UUID, list[dto.FileTransferDTO]] = defaultdict(list)
+        for record in files_records:
+            files_map[record.get("task_id")].append(
+                dto.FileTransferDTO(
+                    id=record.get("id"),
+                    typeof=record.get("typeof"),
+                    path=record.get("path"),
+                )
+            )
+
+        result: list[dto.TaskTransferDTO] = [
+            dto.TaskTransferDTO(
+                id=record.get("id"),
+                type=enums.TaskType[record.get("type")],
+                params=record.get("params"),
+                files=files_map[record.get("id")],
+            )
+            for record in task_records
+        ]
+
+        return result
+
+
+def update_status_many_to_stmt(
+    obj: dto.TaskUpdateStatusManyDTO,
+) -> tuple[str, str, list[Any]]:  # noqa: E501
+    arguments: list[Any] = []
+    position = 1
+
+    # Make where clause
+    where_clauses: list[str] = [f"id = any(${position})"]
+    arguments.append(obj.ids)
+    position += 1
+
+    # Make where clause
+    set_clauses: list[str] = [f"status = ${position}"]
+    arguments.append(obj.status.value)
+    position += 1
+
+    if obj.error is not None:
+        set_clauses.append(f"error = ${position}")
+        arguments.append(obj.error)
+        position += 1
+
+    if obj.msg is not None:
+        set_clauses.append(f"msg = ${position}")
+        arguments.append(obj.msg)
+        position += 1
+
+    set_clauses.append("updated_at = NOW()")
+
+    return ", ".join(set_clauses), " AND ".join(where_clauses), arguments

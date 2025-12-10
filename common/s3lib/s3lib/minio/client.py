@@ -11,7 +11,7 @@ from miniopy_async.deleteobjects import DeleteObject
 
 from s3lib.config import S3Config
 from s3lib.const import DEFAULT_CONTENT_TYPE
-from s3lib.exception import S3DeleteError
+from s3lib.exception import S3DeleteError, S3Error
 from s3lib.proto.proto import FileStream
 
 logger = logging.getLogger(__name__)
@@ -29,10 +29,17 @@ class MinioClient:
         logger.debug("Init minio client session")
 
     async def create_bucket(self) -> None:
-        buckets = await self._client.list_buckets()
+        try:
+            buckets = await self._client.list_buckets()
+        except Exception as e:
+            raise S3Error(f"Error on get list of buckets: {e}") from e
+
         existing = [bucket.name for bucket in buckets]
         if self.config.bucket not in existing:
-            await self._client.make_bucket(self.config.bucket)
+            try:
+                await self._client.make_bucket(self.config.bucket)
+            except Exception as e:
+                raise S3Error(f"Error on make bucket `{self.config.bucket}`: {e}") from e
             logger.debug("Created bucket", extra={"bucket_name": self.config.bucket})
         else:
             logger.debug(
@@ -83,14 +90,17 @@ class MinioClient:
                     "file_size": content_size,
                 },
             )
-            await self._client.put_object(
-                bucket_name=self.config.bucket,
-                object_name=path,
-                data=content,
-                content_type=content_type,
-                length=content_size,
-                metadata=metadata,
-            )
+            try:
+                await self._client.put_object(
+                    bucket_name=self.config.bucket,
+                    object_name=path,
+                    data=content,
+                    content_type=content_type,
+                    length=content_size,
+                    metadata=metadata,
+                )
+            except Exception as e:
+                raise S3Error(f"Error on upload file `{path}`: {e}") from e
             return
 
         async with self._client.multipart_uploader(
@@ -111,40 +121,60 @@ class MinioClient:
                         "file_upload_part_number": part_number,
                     },
                 )
-                await uploader.upload_part(data=chunk, part_number=part_number)
+                try:
+                    await uploader.upload_part(data=chunk, part_number=part_number)
+                except Exception as e:
+                    raise S3Error(f"Error on upload multipart file `{path}`: {e}") from e
                 part_number += 1
             await asyncio.gather(*tasks)
 
     async def delete(self, *paths: str) -> None:
         """Delete files"""
-        errors = await self._client.remove_objects(
-            bucket_name=self.config.bucket,
-            delete_object_list=[DeleteObject(name=item) for item in paths],
-        )
+        try:
+            errors = await self._client.remove_objects(
+                bucket_name=self.config.bucket,
+                delete_object_list=[DeleteObject(name=item) for item in paths],
+            )
+        except Exception as e:
+            raise S3Error(f"Error on delete files: {e}") from e
         if len(errors) != 0:
             message = (
-                f"Error on delete from bucket - {self.config.bucket}"
+                f"Error on delete files from bucket - `{self.config.bucket}`"
                 f", files: {[e.name for e in errors]}"
             )
             raise S3DeleteError(message)
 
     async def download(self, path: str) -> bytes:
         """Download file"""
-        response: ClientResponse = await self._client.get_object(
-            bucket_name=self.config.bucket, object_name=path
-        )
-        return await response.content.read()
+        try:
+            response: ClientResponse = await self._client.get_object(
+                bucket_name=self.config.bucket, object_name=path
+            )
+        except Exception as e:
+            raise S3Error(f"Error on download file `{path}`: {e}") from e
+
+        try:
+            content = await response.content.read()
+        except Exception as e:
+            raise S3Error(f"Error on download file, read content `{path}`: {e}") from e
+        return content
 
     async def is_expired(self, path: str) -> bool:
         """Check TTL file"""
-        stat = await self._client.stat_object(
-            bucket_name=self.config.bucket, object_name=path
-        )
+        try:
+            stat = await self._client.stat_object(
+                bucket_name=self.config.bucket, object_name=path
+            )
+        except Exception as e:
+            raise S3Error(f"Error on check expire file `{path}`: {e}") from e
         expires_at = stat.metadata.get("x-amz-meta-expires_at")
         return expires_at is not None and int(expires_at) < int(
             datetime.now(UTC).timestamp()
         )
 
     async def close(self) -> None:
-        await self._client.close_session()
+        try:
+            await self._client.close_session()
+        except Exception as e:
+            raise S3Error(f"Error on close session: {e}") from e
         logger.debug("Close minio client session")

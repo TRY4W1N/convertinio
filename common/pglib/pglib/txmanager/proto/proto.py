@@ -17,6 +17,9 @@ class TransactionProto(Protocol):
         *args: Any,  # noqa: ANN401
     ) -> Any: ...  # noqa: ANN401
 
+    async def fetch_rows(self, query: str, args: list[Any]) -> list[Any]:  # noqa: ANN401
+        ...
+
     async def execute(self, query: str, *args: Any) -> None: ...  # noqa: ANN401
 
 

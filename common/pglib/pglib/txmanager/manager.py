@@ -55,6 +55,18 @@ class Transaction:
             raise TransactionNoReturnError("No return")
         return result
 
+    async def fetch_rows(
+        self,
+        query: str,
+        args: list[Any],  # noqa: ANN401
+    ) -> list[Any]:  # noqa: ANN401
+        # TODO TEST
+        try:
+            result: list[Any] = await self._conn.fetch(query, *args)
+        except Exception as e:
+            raise TransactionError(f"Fetchrow query failed: {e}") from e
+        return result
+
     async def execute(self, query: str, *args: Any) -> None:  # noqa: ANN401
         # TODO TEST INSERT
         try:
