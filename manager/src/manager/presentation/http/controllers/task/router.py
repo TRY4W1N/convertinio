@@ -5,14 +5,21 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, File, Query, UploadFile
 from s3lib import FileAsyncIterable
 
-from manager.application.usecases import TaskCreateUsecase, TaskGetUsecase
-from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
+from manager.application.usecases import (
+    TaskCreateUsecase,
+    TaskFileUploadUsecase,
+    TaskGetUsecase,
+    TaskMarkReadyUsecase,
+    TaskMarkRejectUsecase,
+)
 from manager.presentation.http.controllers.task.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
     TaskFileUploadRequestSchema,
     TaskFileUploadResponseSchema,
     TaskGetResponseSchema,
+    TaskMarkReadyResponseSchema,
+    TaskMarkRejectResponseSchema,
 )
 
 task_router = APIRouter(prefix="/task", tags=["task"], route_class=DishkaRoute)
@@ -36,7 +43,7 @@ async def task_get(
     return TaskGetResponseSchema.from_model(result)
 
 
-@task_router.post("/{task_id}")
+@task_router.post("/{task_id}/upload")
 async def task_file_upload(
     task_id: uuid.UUID,
     obj: Annotated[TaskFileUploadRequestSchema, Query()],
@@ -49,3 +56,29 @@ async def task_file_upload(
         file=FileAsyncIterable(file=file),
     )
     return TaskFileUploadResponseSchema.from_model(result)
+
+
+@task_router.post("/{task_id}/ready")
+async def task_mark_ready(
+    task_id: uuid.UUID,
+    uc: FromDishka[TaskMarkReadyUsecase],
+) -> TaskMarkReadyResponseSchema:
+    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    result = await uc.execute(
+        user_id=user_id,
+        task_id=task_id,
+    )
+    return TaskMarkReadyResponseSchema.from_dto(result)
+
+
+@task_router.post("/{task_id}/reject")
+async def task_mark_reject(
+    task_id: uuid.UUID,
+    uc: FromDishka[TaskMarkRejectUsecase],
+) -> TaskMarkRejectResponseSchema:
+    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    result = await uc.execute(
+        user_id=user_id,
+        task_id=task_id,
+    )
+    return TaskMarkRejectResponseSchema.from_dto(result)

@@ -12,9 +12,9 @@ QUEUE_TASK_NOTIFY = RabbitQueue(  # type: ignore[call-overload]
     arguments=_QUEUE_TTL,
 )
 
-QUEUE_TASK_ABOBA = RabbitQueue(  # type: ignore[call-overload]
-    name="convertinio.task.aboba",
-    routing_key="manager.aboba",
+QUEUE_TASK_PROCESSING = RabbitQueue(  # type: ignore[call-overload]
+    name="convertinio.task.processing",
+    routing_key="task.processing",
     durable=True,
     arguments=_QUEUE_TTL,
 )

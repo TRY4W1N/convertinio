@@ -1,17 +1,18 @@
 from collections.abc import AsyncIterable
 
 from dishka import Provider, Scope, provide
-from rmqlib import RMQBroker, RMQConfig, RMQPublisher
+from rmqlib import RMQBroker, RMQConfig
 from s3lib import MinioClient, S3Config
 from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
 from manager.application import ports
 from manager.infrastructure.broker.const import (
-    QUEUE_TASK_ABOBA,
     QUEUE_TASK_NOTIFY,
+    QUEUE_TASK_PROCESSING,
     ROOT_EXCHANGE,
 )
+from manager.infrastructure.broker.task_publisher import TaskPublisherRMQ
 from manager.infrastructure.repository import (
     TaskRepositoryPostgres,
     UserRepositoryPostgres,
@@ -30,6 +31,23 @@ class InfrastructureProvider(Provider):
         return S3Config()
 
     @provide(scope=Scope.APP)
+    def broker(self, broker_config: RMQConfig) -> RMQBroker:
+        return RMQBroker(
+            logger=logger,
+            config=broker_config,
+            exchange=ROOT_EXCHANGE,
+            queues=[
+                QUEUE_TASK_NOTIFY,
+                QUEUE_TASK_PROCESSING,
+            ],
+        )
+
+    # WAS EXAMPLE PUBLISHER FOR TEST SUBSCRIBER
+    # @provide(scope=Scope.APP)
+    # def rmq_publisher_processing(self, broker: RMQBroker) -> RMQPublisher:
+    #     return broker.get_publisher(queue=QUEUE_TASK_PROCESSING)
+
+    @provide(scope=Scope.APP)
     async def file_storage(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
         client = MinioClient(config=s3_config)
         try:
@@ -38,25 +56,14 @@ class InfrastructureProvider(Provider):
             await client.close()
 
     @provide(scope=Scope.APP)
-    def broker(self, broker_config: RMQConfig) -> RMQBroker:
-        return RMQBroker(
-            logger=logger,
-            config=broker_config,
-            exchange=ROOT_EXCHANGE,
-            queues=[
-                QUEUE_TASK_NOTIFY,
-                QUEUE_TASK_ABOBA,
-            ],
-        )
-
-    @provide(scope=Scope.APP)
-    def publisher_aboba(self, broker: RMQBroker) -> RMQPublisher:
-        return broker.get_publisher(queue=QUEUE_TASK_ABOBA)
-
-    @provide(scope=Scope.APP)
     def user_repository(self) -> ports.UserRepositoryProto:
         return UserRepositoryPostgres()
 
     @provide(scope=Scope.APP)
     def task_repository(self) -> ports.TaskRepositoryProto:
         return TaskRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def task_publisher(self, broker: RMQBroker) -> ports.TaskPublisherProto:
+        publisher = broker.get_publisher(queue=QUEUE_TASK_PROCESSING)
+        return TaskPublisherRMQ(publisher=publisher)

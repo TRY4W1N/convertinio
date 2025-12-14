@@ -78,3 +78,27 @@ class TaskFileUploadResponseSchema(BaseModel):
             created_at=model.created_at,
             updated_at=model.updated_at,
         )
+
+
+class TaskMarkReadyResponseSchema(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    status: enums.TaskStatus
+
+    @classmethod
+    def from_dto(cls, obj: dto.TaskStatusDTO) -> "TaskMarkReadyResponseSchema":
+        return TaskMarkReadyResponseSchema(
+            id=obj.id, user_id=obj.user_id, status=obj.status
+        )
+
+
+class TaskMarkRejectResponseSchema(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    status: enums.TaskStatus
+
+    @classmethod
+    def from_dto(cls, obj: dto.TaskStatusDTO) -> "TaskMarkRejectResponseSchema":
+        return TaskMarkRejectResponseSchema(
+            id=obj.id, user_id=obj.user_id, status=obj.status
+        )

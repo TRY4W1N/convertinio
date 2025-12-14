@@ -35,4 +35,4 @@ COPY --from=build_stage ${VIRTUAL_ENV} ${VIRTUAL_ENV}
 WORKDIR ${DST_APP}
 
 COPY ./${SERVICE_NAME}/src ./
-CMD ["granian", "--interface", "asgi", "--factory", "manager.main:create_app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "manager.main"]

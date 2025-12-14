@@ -93,12 +93,16 @@ class TaskRepositoryPostgres:
     async def update_status_many(
         self, tx: TransactionProto, obj: dto.TaskUpdateStatusManyDTO
     ) -> None:
+        if len(obj.ids) == 0:
+            return
+
         set_clause, where_clause, arguments = update_status_many_to_stmt(obj=obj)
         query = f"""
         UPDATE tasks
         SET {set_clause}
         WHERE {where_clause}
         """
+
         try:
             await tx.execute(query, *arguments)
         except TransactionError as e:

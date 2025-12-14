@@ -36,6 +36,10 @@ class TaskSendProcessingUsecase:
                 tx=tx.to_type(), status=enums.TaskStatus.READY_TO_QUEUE
             )
 
+            if len(tasks) == 0:
+                logger.debug("Not found tasks for processing")
+                return TaskSendProcessingResult(success_cnt=0, failure_cnt=0)
+
             for task in tasks:
                 try:
                     await self.task_publisher.publish(message=task)
@@ -60,7 +64,7 @@ class TaskSendProcessingUsecase:
                 error="Failure send to worker",
             )
             update_success_obj = dto.TaskUpdateStatusManyDTO(
-                ids=task_failure,
+                ids=task_success,
                 status=enums.TaskStatus.IN_QUEUE,
             )
             try:

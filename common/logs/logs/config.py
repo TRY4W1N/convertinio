@@ -129,3 +129,14 @@ def configure_logging() -> structlog.BoundLogger:
         cache_logger_on_first_use=True,
     )
     return structlog.get_logger()  # type: ignore[no-any-return]
+
+
+GRANIAN_LOG_FORMAT = (
+    '%(addr)s - "%(method)s %(path)s %(protocol)s" %(status)d %(dt_ms).3fms'  # noqa: E501
+)
+
+
+def configure_granian(service_name: str) -> None:
+    getattr(logging.getLogger(), service_name).loggerDict.clear()
+    logging.getLogger("_granian").propagate = True
+    logging.getLogger("granian.access").propagate = True
