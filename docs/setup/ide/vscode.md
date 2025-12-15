@@ -40,7 +40,7 @@ code .vscode/settings.json
 }
 ```
 
-## Common libs settings
+## Libs settings
 
 ```json
 {

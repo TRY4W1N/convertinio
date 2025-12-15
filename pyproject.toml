@@ -22,10 +22,10 @@ pydantic = "^2.12.5"
 pytest = "^9.0.2"
 fastapi = "^0.123.10"
 miniopy-async = "^1.23.4"
-rmqlib = {path="common/rmqlib", develop = true}
-logs = { path = "common/logs", develop = true}
-s3lib = { path = "common/s3lib", develop = true}
-pglib = { path = "common/pglib", develop = true}
+rmqlib = {path="libs/rmqlib", develop = true}
+logs = { path = "libs/logs", develop = true}
+s3lib = { path = "libs/s3lib", develop = true}
+pglib = { path = "libs/pglib", develop = true}
 uuid7 = "^0.1.0"
 uvloop = "^0.22.1"
 

@@ -15,7 +15,7 @@ ENV POETRY_VIRTUALENVS_CREATE=true \
 WORKDIR ${DST}
 
 RUN pip3 install "poetry==$POETRY_VERSION" --no-cache-dir
-COPY ./common/ ${DST}/common/
+COPY ./libs/ ${DST}/libs/
 
 WORKDIR ${DST_APP}
 

@@ -8,28 +8,28 @@ poetry install
 echo ""
 
 echo "Logslib check"
-cd common/logs
+cd libs/logs
 poetry lock
 poetry install
 cd -
 echo ""
 
 echo "Rmqlib check"
-cd common/rmqlib
+cd libs/rmqlib
 poetry lock
 poetry install
 cd -
 echo ""
 
 echo "S3lib check"
-cd common/s3lib
+cd libs/s3lib
 poetry lock
 poetry install
 cd -
 echo ""
 
 echo "PGlib check"
-cd common/pglib
+cd libs/pglib
 poetry lock
 poetry install
 cd -

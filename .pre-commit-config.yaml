@@ -32,20 +32,20 @@ repos:
         args: ["--config-file", "pyproject.toml", "manager/src/"]
 
       - <<: *mypy
-        name: "mypy: common logs"
-        args: ["--config-file", "pyproject.toml", "common/logs/logs/"]
+        name: "mypy: libs logs"
+        args: ["--config-file", "pyproject.toml", "libs/logs/logs/"]
 
       - <<: *mypy
-        name: "mypy: common rmqlib"
-        args: [ "--config-file", "pyproject.toml", "common/rmqlib/rmqlib/" ]
+        name: "mypy: libs rmqlib"
+        args: [ "--config-file", "pyproject.toml", "libs/rmqlib/rmqlib/" ]
 
       - <<: *mypy
-        name: "mypy: common s3lib"
-        args: [ "--config-file", "pyproject.toml", "common/s3lib/s3lib/" ]
+        name: "mypy: libs s3lib"
+        args: [ "--config-file", "pyproject.toml", "libs/s3lib/s3lib/" ]
 
       - <<: *mypy
-        name: "mypy: common pglib"
-        args: [ "--config-file", "pyproject.toml", "common/pglib/pglib/" ]
+        name: "mypy: libs pglib"
+        args: [ "--config-file", "pyproject.toml", "libs/pglib/pglib/" ]
 
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0

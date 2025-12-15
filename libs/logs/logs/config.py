@@ -132,7 +132,7 @@ def configure_logging() -> structlog.BoundLogger:
 
 
 GRANIAN_LOG_FORMAT = (
-    '%(addr)s - "%(method)s %(path)s %(protocol)s" %(status)d %(dt_ms).3fms'  # noqa: E501
+    '%(addr)s - "%(method)s %(path)s %(protocol)s" %(status)d %(dt_ms).3fms'
 )
 
 
