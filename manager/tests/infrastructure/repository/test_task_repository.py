@@ -2,11 +2,13 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime
 
+from common.application import dto as common_dto
+from common.application import types
+from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
-from manager.application import dto, ports, types
-from manager.domain import enums
+from manager.application import dto, ports
 
 
 async def test_create_task(
@@ -248,6 +250,7 @@ async def test_select_transfer(
     assert len(transfer_list) == 2
     assert {item.id for item in transfer_list} == {task_model.id, task_model_2.id}
     for item in transfer_list:
+        assert isinstance(item, common_dto.TaskTransferSchema)
         if item.id == task_model.id:
             assert {file.id for file in item.files} == {file_model.id, file_model_2.id}
 

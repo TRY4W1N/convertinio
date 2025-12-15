@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterable
 
+from common.broker import QUEUE_TASK_NOTIFY, QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
 from dishka import Provider, Scope, provide
 from rmqlib import RMQBroker, RMQConfig
 from s3lib import MinioClient, S3Config
@@ -7,11 +8,6 @@ from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
 from manager.application import ports
-from manager.infrastructure.broker.const import (
-    QUEUE_TASK_NOTIFY,
-    QUEUE_TASK_PROCESSING,
-    ROOT_EXCHANGE,
-)
 from manager.infrastructure.broker.task_publisher import TaskPublisherRMQ
 from manager.infrastructure.repository import (
     TaskRepositoryPostgres,

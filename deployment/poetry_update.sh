@@ -35,6 +35,13 @@ poetry install
 cd -
 echo ""
 
+echo "Common check"
+cd common
+poetry lock
+poetry install
+cd -
+echo ""
+
 echo "Manager check"
 cd manager
 poetry lock

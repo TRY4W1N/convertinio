@@ -1,6 +1,15 @@
 repos:
+
   - repo: local
     hooks:
+
+      - id: docker-build-images
+        name: docker build images
+        entry: make build
+        language: system
+        pass_filenames: false
+        fail_fast: true
+
       - id: ruff
         name: ruff
         entry: ruff check --force-exclude --fix
@@ -9,6 +18,7 @@ repos:
         args: [ ]
         require_serial: true
         additional_dependencies: [ ]
+
       - id: ruff-format
         name: ruff-format
         entry: ruff format --force-exclude
@@ -17,6 +27,7 @@ repos:
         args: [ ]
         require_serial: true
         additional_dependencies: [ ]
+
       - &mypy
         id: mypy
         name: "mypy: worker"
@@ -46,6 +57,10 @@ repos:
       - <<: *mypy
         name: "mypy: libs pglib"
         args: [ "--config-file", "pyproject.toml", "libs/pglib/pglib/" ]
+
+      - <<: *mypy
+        name: "mypy: common"
+        args: [ "--config-file", "pyproject.toml", "common/common" ]
 
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0

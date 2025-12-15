@@ -12,6 +12,7 @@ rmqlib = {path="../libs/rmqlib"}
 logs = {path="../libs/logs"}
 pglib = {path="../libs/pglib"}
 s3lib = {path="../libs/s3lib"}
+common = {path="../common"}
 pydantic = "^2.12.5"
 pydantic-settings = "^2.12.0"
 uuid7 = "^0.1.0"
