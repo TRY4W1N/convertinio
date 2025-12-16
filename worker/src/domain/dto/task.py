@@ -28,7 +28,6 @@ class TaskSubtitlesParamsDTO:
 
 @dataclass
 class VideoRefDTO:
-    video_id: str
     video_bytes: bytes
     order: int
 
@@ -36,6 +35,7 @@ class VideoRefDTO:
 @dataclass
 class TaskJoiningParamsDTO:
     videos: list[VideoRefDTO]
+    save_quality: bool | None = None
 
 
 @dataclass

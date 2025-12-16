@@ -1,22 +1,37 @@
-from dataclasses import dataclass
+from pydantic import BaseModel
 
 
-@dataclass
-class VideoParamsDTO:
-    video_format: str | None = None
-    video_duration: float | None = None
-    width: float | None = None
-    height: float | None = None
-    pixels: str | None = None
-    video_bit_rate: str | None = None
-    video_codec: str | None = None
-    avg_frame_rate: str | None = None
-    nb_frames: str | None = None
-    sample_aspect_ratio: str | None = None
-    display_aspect_ratio: str | None = None
-
+class AudioParams(BaseModel):
     audio_duration: float | None = None
-    audio_bit_rate: str | None = None
-    audio_codec: str | None = None
-    sample_rate: str | None = None
+    audio_bitrate: str | None = None
+    acodec: str | None = None
+    ar: str | None = None  # sample_rate
     channel_layout: str | None = None
+
+
+class VideoParams(BaseModel):
+    video_format: str
+    video_duration: float
+    width: int
+    height: int
+    pix_fmt: str
+    vcodec: str
+    r: str  # r_frame_rate
+    avg_r: str  # avg_frame_rate
+    nb_frames: int
+
+    video_bitrate: str | None = None
+    profile: str | None = None
+    level: str | None = None
+    has_b_frames: bool | None = None
+    sample_aspect_ratio: str | None = None
+    aspect: str | None = None
+    codec_name: str | None = None
+
+    class Config:
+        arbitrary_types_allowed = True
+
+
+class VideoParamsDTO(BaseModel):
+    video_params: VideoParams
+    audio_params: AudioParams | None = None

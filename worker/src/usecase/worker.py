@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import uuid
 from collections.abc import Callable
@@ -11,8 +12,14 @@ from worker.src.domain.dto.task import (
     TaskJoiningParamsDTO,
     TaskSubtitlesParamsDTO,
 )
-from worker.src.domain.dto.video import VideoParamsDTO
+from worker.src.domain.dto.video import AudioParams, VideoParamsDTO
 from worker.src.domain.enum.enum import TaskType, VideoFormat
+from worker.src.infrastructure.const import (
+    DEFAULT_ACODEC,
+    DEFAULT_VCODEC,
+    allowed_acodec_to_vcodec,
+    allowed_vcodec,
+)
 from worker.src.infrastructure.file_service import record_bytes_to_file
 from worker.src.infrastructure.video_service import (
     compressing_video,
@@ -21,14 +28,17 @@ from worker.src.infrastructure.video_service import (
     get_video_params,
     get_video_type,
     impose_silence_audio,
+    join_video_demuxer,
     subtitling_video,
+    transcode_once,
+    transcode_twice,
 )
 
 
 class VideoEditingUsecase:
     def execute(
         self, *, video_bytes: bytes, task: TaskDTO, task_type: TaskType
-    ) -> bytes:  # доьбавить директорию
+    ) -> bytes:
         _, video_format = get_video_type(video_bytes=video_bytes)
 
         tmpdir = tempfile.mkdtemp(prefix="worker-")
@@ -38,7 +48,7 @@ class VideoEditingUsecase:
                 b=video_bytes, tmpdir=tmpdir, video_format=video_format
             )
             vp = get_video_params(video_path=input_path)
-            vp.video_format = video_format
+            vp.video_params.video_format = video_format
 
             handler = self._take_video_handler_by_task(task_type=task_type)
             output_path: str = handler(
@@ -54,6 +64,11 @@ class VideoEditingUsecase:
 
         except Exception as err:
             raise RuntimeError(f"execute usecasse func error: {err}") from err
+        finally:
+            try:
+                shutil.rmtree(tmpdir)
+            except OSError as e:
+                raise OSError("Deleting directory error") from e
 
     def _subtitles(
         self,
@@ -64,7 +79,7 @@ class VideoEditingUsecase:
         video_params: VideoParamsDTO,
     ) -> str:
         out_path = os.path.join(
-            workdir, f"{uuid.uuid4().hex}.{video_params.video_format}"
+            workdir, f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
         )
         subtitle_path = os.path.join(workdir, f"{uuid.uuid4().hex}.srt")
 
@@ -87,21 +102,6 @@ class VideoEditingUsecase:
 
         func = handlers[task_type.value]
         return func
-
-    def _join(
-        self,
-        *,
-        input_filepath: str,
-        task: TaskJoiningParamsDTO,
-        workdir: str,
-        video_params: VideoParamsDTO,
-    ) -> str:
-        if not isinstance(video_params.audio_codec, str):
-            impose_silence_audio(input_filepath=input_filepath)
-
-            ...
-
-        return ""
 
     def _convertation(
         self,
@@ -129,7 +129,7 @@ class VideoEditingUsecase:
         workdir: str,
         video_params: VideoParamsDTO,
     ) -> str:
-        out_name = f"{uuid.uuid4().hex}.{video_params.video_format}"
+        out_name = f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
         output_path = os.path.join(workdir, out_name)
 
         res = cutting_video(
@@ -150,12 +150,116 @@ class VideoEditingUsecase:
         workdir: str,
         video_params: VideoParamsDTO,
     ) -> str:
-        out_name = f"{uuid.uuid4().hex}.{video_params.video_format}"
+        out_name = f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
         output_path = os.path.join(workdir, out_name)
 
         res = compressing_video(
             input_filepath=input_filepath,
             output_path=output_path,
             compress_level=task.compress_level,
+            video_params=video_params,
         )
         return res
+
+    def _join(
+        self,
+        *,
+        input_filepath: str,
+        task: TaskJoiningParamsDTO,
+        workdir: str,
+        video_params: VideoParamsDTO,
+    ) -> str:
+        assert isinstance(video_params.audio_params, AudioParams)
+        assert isinstance(video_params.audio_params.acodec, str)
+        if (
+            not isinstance(video_params.audio_params.acodec, str)
+            or video_params.audio_params is None
+        ):
+            input_filepath = impose_silence_audio(
+                input_filepath=input_filepath, workdir=workdir, video_params=video_params
+            )
+            video_params = get_video_params(video_path=input_filepath)
+
+        "Change on new supporter vcodec if video or audio has old codec"
+        if (
+            video_params.video_params.vcodec not in allowed_vcodec
+            or video_params.audio_params.acodec
+            in allowed_acodec_to_vcodec.get(video_params.video_params.vcodec, set())
+        ):
+            target_vp = video_params
+            target_vp = video_params
+
+            assert isinstance(target_vp.audio_params, AudioParams)
+            assert isinstance(target_vp.audio_params.acodec, str)
+
+            target_vp.video_params.vcodec = DEFAULT_VCODEC
+            target_vp.audio_params.acodec = DEFAULT_ACODEC
+            input_filepath = transcode_once(
+                tmp_in=input_filepath,
+                workdir=workdir,
+                current_vp=video_params,
+                target_vp=target_vp,
+            )
+            video_params = get_video_params(video_path=input_filepath)
+
+        task.videos = sorted(task.videos, key=lambda x: x.order)
+        for video_bytes in task.videos:
+            tmp_in = os.path.join(
+                workdir,
+                f"{uuid.uuid4().hex}.tmp.{video_params.video_params.video_format}",
+            )
+
+            try:
+                with open(tmp_in, "wb") as file:
+                    file.write(video_bytes.video_bytes)
+            except Exception as err:
+                raise FileNotFoundError(f"write bytes into file {err=}") from err
+            file_info = get_video_params(video_path=tmp_in)
+
+            assert isinstance(file_info, AudioParams)
+            assert isinstance(file_info.audio_params.acodec, str)
+            if (
+                not isinstance(file_info.audio_params.acodec, str)
+                or not file_info.audio_params
+            ):
+                tmp_in = impose_silence_audio(
+                    input_filepath=tmp_in, workdir=workdir, video_params=video_params
+                )
+                file_info = get_video_params(video_path=tmp_in)
+            if (
+                file_info.video_params != video_params.video_params
+                or file_info.audio_params != video_params.audio_params
+            ):
+                if task.save_quality:
+                    tmp_in = transcode_twice(
+                        tmp_in=tmp_in,
+                        workdir=workdir,
+                        current_vp=file_info,
+                        target_vp=video_params,
+                    )
+                else:
+                    tmp_in = transcode_once(
+                        tmp_in=tmp_in,
+                        workdir=workdir,
+                        current_vp=file_info,
+                        target_vp=video_params,
+                    )
+                file_info = get_video_params(video_path=tmp_in)
+
+            try:
+                demuxer_list = os.path.join(workdir, f"{uuid.uuid4().hex}-txt-list.txt")
+                with open(demuxer_list, "w") as f:
+                    f.write(f"file '{input_filepath}'\n")
+                    f.write(f"file '{tmp_in}'\n")
+                output = os.path.join(
+                    workdir,
+                    f"{uuid.uuid4().hex}.{video_params.video_params.video_format}",
+                )
+                join_video_demuxer(demuxer_list=demuxer_list, output=output)
+                os.replace(output, input_filepath)
+
+            except Exception as e:
+                stderr = getattr(e, "stderr", None)
+                msg = stderr.decode(errors="ignore") if stderr else str(e)
+                raise RuntimeError(f"ffmpeg subtitles failed: {msg}") from e
+        return input_filepath

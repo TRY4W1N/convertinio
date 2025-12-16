@@ -1,96 +1,93 @@
-import os
-import tempfile
 import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import cv2
 import ffmpeg
 import numpy
-import pytest
-from _pytest.fixtures import SubRequest
-from scipy.io.wavfile import write as wav_write
+
+from worker.src.infrastructure.video_service import (
+    get_video_params,
+    impose_silence_audio,
+)
+from worker.tests.dto import VideoParamertsTestDTO
 
 
-@pytest.fixture(scope="session")
-def test_video(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    tmp_dir = tmp_path_factory.mktemp("data")
+def get_default_video_params() -> VideoParamertsTestDTO:
+    return VideoParamertsTestDTO(
+        video_format="mp4", fps=30, height=240, width=320, duration=3, is_silent=False
+    )
+
+
+def create_test_video(
+    *, tmp_dir: Path, video_params: VideoParamertsTestDTO | None = None
+) -> str:
+    if video_params is None:
+        video_params = get_default_video_params()
+
     vn = uuid.uuid4()
 
-    video_path = tmp_dir / f"{vn}_video.mp4"
-    audio_path = tmp_dir / f"{vn}_audio.wav"
-    final_path = tmp_dir / f"{vn}.mp4"
+    video_path = tmp_dir / f"{vn}_video.{video_params.video_format}"
+    final_path = tmp_dir / f"{vn}.{video_params.video_format}"
 
     # VIDEO
     fourcc = cv2.VideoWriter.fourcc(*"mp4v")
-    out = cv2.VideoWriter(str(video_path), fourcc, 30, (320, 240))
+    out = cv2.VideoWriter(
+        str(video_path),
+        fourcc,
+        video_params.fps,
+        (video_params.width, video_params.height),
+    )
 
-    duration = 3
-
-    for i in range(duration * 30):  # 30 fps
+    for i in range(video_params.duration * video_params.fps):
         frame = numpy.full(
-            (240, 320, 3), (i % 255, (i * 2) % 255, (i * 3) % 255), dtype=numpy.uint8
+            (video_params.height, video_params.width, 3),
+            (i % 255, (i * 2) % 255, (i * 3) % 255),
+            dtype=numpy.uint8,
         )
         out.write(frame)
     out.release()
 
-    # AUDIO
-    sample_rate = 44100
-    duration = 3
-    noise = numpy.random.normal(0, 1, sample_rate * duration)
-    noise = (noise * 2**15).astype(numpy.int16)  # to 16-bit format
-    wav_write(str(audio_path), sample_rate, noise)
-
     in_video = ffmpeg.input(str(video_path))
-    in_audio = ffmpeg.input(str(audio_path))
-    (
-        ffmpeg.output(
-            in_video,
-            in_audio,
-            str(final_path),
-            vcodec="copy",
-            acodec="aac",
-            shortest=None,
-        )
-        .overwrite_output()
-        .run(capture_stdout=True, capture_stderr=True)
-    )
-
-    yield final_path
-
-    for p in (video_path, audio_path, final_path):
-        try:
-            if p.exists():
-                os.remove(p)
-        except Exception:
-            pass
-
-
-@pytest.fixture(scope="session")
-def test_video_list(request: SubRequest) -> Iterator[list[Path]]:
-    tmp_dir = Path(tempfile.mkdtemp(prefix="data-"))
-
-    videos_path_list: list[Path] = []
-    amount = request.param
-    for i in range(amount):
-        vn = uuid.uuid4()
-        video_path = tmp_dir / f"{vn}.mp4"
-
-        fourcc = cv2.VideoWriter.fourcc(*"mp4v")  # mp4 video
-        out = cv2.VideoWriter(
-            filename=str(video_path), fourcc=fourcc, fps=30, frameSize=(320, 240)
-        )
-        for i in range(90):  # 3 sec * 30fps
-            frame = numpy.full(
-                (240, 320, 3), (i % 255, (i * 2) % 255, (i * 3) % 255), dtype=numpy.uint8
+    try:
+        (
+            ffmpeg.output(
+                in_video,
+                str(final_path),
+                vcodec="copy",
+                shortest=None,
             )
-            out.write(frame)
-        out.release()
+            .overwrite_output()
+            .run(capture_stdout=True, capture_stderr=True)
+        )
+    except Exception as err:
+        stderr = (
+            err.stderr.decode("utf-8", errors="ignore") if hasattr(err, "stderr") else ""
+        )
+        raise RuntimeError(f"FFmpeg failed:\n{stderr}") from err
 
-        videos_path_list.append(video_path)
+    video_path = video_path.as_posix()  # PosixPath type to str
+    if not video_params.is_silent:
+        info = get_video_params(video_path=video_path)
+        info.video_params.video_format = video_params.video_format
+        video_path = impose_silence_audio(
+            input_filepath=video_path, workdir=tmp_dir, video_params=info
+        )
+    return video_path
 
-    yield videos_path_list
 
-    for path in videos_path_list:
-        if path.exists():
-            os.remove(path=path)
+def create_test_video_list(
+    *,
+    tmp_dir: Path,
+    amount: int | None = 2,
+    video_list_params: list[VideoParamertsTestDTO] | None = None,
+) -> list[str]:
+    if video_list_params is None:
+        video_list_params = []
+        for _ in range(amount):
+            video_list_params.append(get_default_video_params())
+
+    res = []
+    for params in video_list_params:
+        video_path = create_test_video(tmp_dir=tmp_dir, video_params=params)
+        res.append(video_path)
+    return res
