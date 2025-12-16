@@ -1,9 +1,9 @@
 import uuid
 
+from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
-from manager.domain import enums
 
 
 class TaskMarkReadyUsecase:

@@ -2,12 +2,14 @@ import uuid
 from collections import defaultdict
 from typing import Any
 
+from common.application import dto as common_dto
+from common.domain import enums
 from pglib.txmanager import TransactionError, TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors
-from manager.domain import enums, models
+from manager.domain import models
 
 
 class TaskRepositoryPostgres:
@@ -143,7 +145,7 @@ class TaskRepositoryPostgres:
 
     async def select_transfer(
         self, tx: TransactionProto, status: enums.TaskStatus
-    ) -> list[dto.TaskTransferDTO]:
+    ) -> list[common_dto.TaskTransferSchema]:
         query_task = """
         SELECT
             id, type, params
@@ -175,18 +177,20 @@ class TaskRepositoryPostgres:
                 f"Select files for transfer error: {e}"
             ) from e
 
-        files_map: dict[uuid.UUID, list[dto.FileTransferDTO]] = defaultdict(list)
+        files_map: dict[uuid.UUID, list[common_dto.FileTransferSchema]] = defaultdict(
+            list
+        )
         for record in files_records:
             files_map[record.get("task_id")].append(
-                dto.FileTransferDTO(
+                common_dto.FileTransferSchema(
                     id=record.get("id"),
                     typeof=record.get("typeof"),
                     path=record.get("path"),
                 )
             )
 
-        result: list[dto.TaskTransferDTO] = [
-            dto.TaskTransferDTO(
+        result: list[common_dto.TaskTransferSchema] = [
+            common_dto.TaskTransferSchema(
                 id=record.get("id"),
                 type=enums.TaskType[record.get("type")],
                 params=record.get("params"),

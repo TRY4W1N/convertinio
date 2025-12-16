@@ -1,5 +1,6 @@
 import logging
 
+from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 from s3lib.exception import S3Error
 from s3lib.proto import FileStream, S3StorageProto
@@ -7,7 +8,7 @@ from structlog import get_logger
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors, ports
-from manager.domain import enums, models
+from manager.domain import models
 
 logger: logging.Logger = get_logger()
 

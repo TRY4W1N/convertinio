@@ -1,10 +1,12 @@
 import uuid
 from datetime import datetime
 
+from common.application import types
+from common.domain import enums
 from pydantic import BaseModel
 
-from manager.application import dto, types
-from manager.domain import enums, models
+from manager.application import dto
+from manager.domain import models
 
 
 class TaskCreateResponseSchema(BaseModel):

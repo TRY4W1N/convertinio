@@ -2,11 +2,11 @@ import logging
 import uuid
 from dataclasses import dataclass
 
+from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 from structlog import get_logger
 
 from manager.application import dto, errors, ports
-from manager.domain import enums
 
 logger: logging.Logger = get_logger()
 

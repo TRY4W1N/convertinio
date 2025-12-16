@@ -8,11 +8,17 @@ from worker.config import ApplicationConfig
 
 logger = get_logger()
 
+application_config = ApplicationConfig()
+
 
 async def main() -> None:
     logger = configure_logging()
-    config = ApplicationConfig()
-    logger.info("Starting %s-%s service", config.SERVICE_NAME, config.SERVICE_VERSION)
+
+    logger.info(
+        "Starting %s-%s service",
+        application_config.SERVICE_NAME,
+        application_config.SERVICE_VERSION,
+    )
 
     try:
         # Just emit work
@@ -27,7 +33,9 @@ async def main() -> None:
         logger.exception("Undefined error. %s", error)
     finally:
         logger.info(
-            "Shutdown %s-%s service", config.SERVICE_NAME, config.SERVICE_VERSION
+            "Shutdown %s-%s service",
+            application_config.SERVICE_NAME,
+            application_config.SERVICE_VERSION,
         )
 
 
