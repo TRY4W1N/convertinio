@@ -76,6 +76,21 @@ ignore_missing_imports = true
 module = ["granian.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["ffmpeg"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["ffmpeg.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["magic"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["magic.*"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

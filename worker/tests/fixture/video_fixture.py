@@ -4,8 +4,8 @@ from pathlib import Path
 import cv2
 import ffmpeg
 import numpy
-from worker.tests.dto import VideoParamertsTestDTO
 
+from tests.dto import VideoParamertsTestDTO
 from worker.infrastructure.video_service import (
     get_video_params,
     impose_silence_audio,
@@ -61,9 +61,7 @@ def create_test_video(
         )
     except Exception as err:
         stderr = (
-            err.stderr.decode("utf-8", errors="ignore")
-            if hasattr(err, "stderr")
-            else ""
+            err.stderr.decode("utf-8", errors="ignore") if hasattr(err, "stderr") else ""
         )
         raise RuntimeError(f"FFmpeg failed:\n{stderr}") from err
 

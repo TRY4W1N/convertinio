@@ -1,6 +1,3 @@
-include .env
-export
-
 lint:
 	mypy . --config-file=../pyproject.toml --strict
 

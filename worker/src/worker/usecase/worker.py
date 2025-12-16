@@ -36,7 +36,6 @@ from worker.infrastructure.video_service import (
 
 
 class VideoEditingUsecase:
-
     def execute(
         self, *, video_bytes: bytes, task: TaskDTO, task_type: TaskType
     ) -> bytes:
@@ -186,7 +185,7 @@ class VideoEditingUsecase:
         "Change on new supporter vcodec if video or audio has old codec"
         if (
             video_params.video_params.vcodec not in allowed_vcodec
-            or video_params.audio_params.acodec # type: ignore
+            or video_params.audio_params.acodec
             in allowed_acodec_to_vcodec.get(video_params.video_params.vcodec, set())
         ):
             target_vp = video_params

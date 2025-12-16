@@ -34,33 +34,33 @@ repos:
         entry: poetry run mypy
         language: system
         types: [ python ]
-        args: ["--config-file", "pyproject.toml", "worker/src/"]
+        args: ["--config-file", "pyproject.toml", "worker/"]
         require_serial: true
         pass_filenames: false
 
       - <<: *mypy
         name: "mypy: manager"
-        args: ["--config-file", "pyproject.toml", "manager/src/"]
+        args: ["--config-file", "pyproject.toml", "manager/"]
 
       - <<: *mypy
         name: "mypy: libs logs"
-        args: ["--config-file", "pyproject.toml", "libs/logs/logs/"]
+        args: ["--config-file", "pyproject.toml", "libs/logs/"]
 
       - <<: *mypy
         name: "mypy: libs rmqlib"
-        args: [ "--config-file", "pyproject.toml", "libs/rmqlib/rmqlib/" ]
+        args: [ "--config-file", "pyproject.toml", "libs/rmqlib/" ]
 
       - <<: *mypy
         name: "mypy: libs s3lib"
-        args: [ "--config-file", "pyproject.toml", "libs/s3lib/s3lib/" ]
+        args: [ "--config-file", "pyproject.toml", "libs/s3lib/" ]
 
       - <<: *mypy
         name: "mypy: libs pglib"
-        args: [ "--config-file", "pyproject.toml", "libs/pglib/pglib/" ]
+        args: [ "--config-file", "pyproject.toml", "libs/pglib/" ]
 
       - <<: *mypy
         name: "mypy: common"
-        args: [ "--config-file", "pyproject.toml", "common/common" ]
+        args: [ "--config-file", "pyproject.toml", "common/" ]
 
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0

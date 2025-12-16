@@ -7,10 +7,10 @@ from pathlib import Path
 
 import ffmpeg
 import magic
-from worker.tests.dto import VideoParamertsTestDTO
-from worker.tests.fixture.video_fixture import create_test_video, create_test_video_list
-from worker.tests.worker.utils import bytes_to_file, file_to_bytes
 
+from tests.dto import VideoParamertsTestDTO
+from tests.fixture.video_fixture import create_test_video, create_test_video_list
+from tests.worker.utils import bytes_to_file, file_to_bytes
 from worker.domain.dto.task import (
     TaskCompressParamsDTO,
     TaskConvertParamsDTO,

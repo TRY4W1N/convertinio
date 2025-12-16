@@ -18,5 +18,5 @@ async def pool() -> AsyncGenerator[None, asyncpg.Pool]:
 
 
 @pytest.fixture
-async def txmanager(pool: asyncpg.Pool) -> AsyncGenerator[None, TransactionManager]:
-    return TransactionManager(pool=pool)
+async def txmanager(pool: asyncpg.Pool) -> AsyncGenerator[TransactionManager]:
+    yield TransactionManager(pool=pool)

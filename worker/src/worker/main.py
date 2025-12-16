@@ -11,7 +11,7 @@ logger = get_logger()
 
 async def main() -> None:
     logger = configure_logging()
-    config = ApplicationConfig() # type: ignore
+    config = ApplicationConfig()
     logger.info("Starting %s-%s service", config.SERVICE_NAME, config.SERVICE_VERSION)
 
     try:
