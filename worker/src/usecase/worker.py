@@ -216,7 +216,7 @@ class VideoEditingUsecase:
                 raise FileNotFoundError(f"write bytes into file {err=}") from err
             file_info = get_video_params(video_path=tmp_in)
 
-            assert isinstance(file_info, AudioParams)
+            assert isinstance(file_info.audio_params, AudioParams)
             assert isinstance(file_info.audio_params.acodec, str)
             if (
                 not isinstance(file_info.audio_params.acodec, str)

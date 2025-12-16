@@ -307,47 +307,49 @@ def test_join_save_quality_false_ok() -> None:
 
 # ТЕСТ ЧИСТО ЧТОБЫ КОНКРЕТНЫЕ ВИДЕО ПОСМОТРЕТЬ КАК СОЕДИНЯТСЯ
 # pytest tests/worker/test_worker.py::test_join_ok_2 -v -s
-def test_join_ok_2() -> None:
-    tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
-    try:
-        tmp_dir.mkdir(parents=True, exist_ok=True)
-        main_vid = "/home/punk_rock/Рабочий стол/текстовые/IMG_3062.MP4"
-        add_vid = "/home/punk_rock/Рабочий стол/текстовые/IMG_0079.MOV"
-        v_a_bytes = file_to_bytes(main_vid)
-        v_b_bytes = file_to_bytes(add_vid)
-        vr = VideoRefDTO(video_bytes=v_b_bytes, order=2)
-        videos = TaskJoiningParamsDTO(videos=[vr], save_quality=True)
-        task = TaskDTO(task=TaskJoiningParamsDTO(videos.videos))
-        task_type = TaskType.VIDEO_JOINING
-        task.task.save_quality = True
-        video_a_info = ffmpeg.probe(main_vid)
-        video_b_info = ffmpeg.probe(add_vid)
+# def test_join_ok_2() -> None:
+#     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
+#     try:
+#         tmp_dir.mkdir(parents=True, exist_ok=True)
 
-        duration_a = float(video_a_info["format"]["duration"])
-        duration_b = float(video_b_info["format"]["duration"])
-        arrange_duration = duration_a + duration_b
+#         "можешь сюда вставить 2 видоса по путям и посмотреть результат"
+#         main_vid = "/home/punk_rock/Рабочий стол/текстовые/IMG_3062.MP4"
+#         add_vid = "/home/punk_rock/Рабочий стол/текстовые/IMG_0079.MOV"
+#         v_a_bytes = file_to_bytes(main_vid)
+#         v_b_bytes = file_to_bytes(add_vid)
+#         vr = VideoRefDTO(video_bytes=v_b_bytes, order=2)
+#         videos = TaskJoiningParamsDTO(videos=[vr], save_quality=True)
+#         task = TaskDTO(task=TaskJoiningParamsDTO(videos.videos))
+#         task_type = TaskType.VIDEO_JOINING
+#         task.task.save_quality = True
+#         video_a_info = ffmpeg.probe(main_vid)
+#         video_b_info = ffmpeg.probe(add_vid)
 
-        # Act
-        uc = VideoEditingUsecase()
-        res = uc.execute(video_bytes=v_a_bytes, task=task, task_type=task_type)
+#         duration_a = float(video_a_info["format"]["duration"])
+#         duration_b = float(video_b_info["format"]["duration"])
+#         arrange_duration = duration_a + duration_b
 
-        # Assert
-        input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
+#         # Act
+#         uc = VideoEditingUsecase()
+#         res = uc.execute(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
-        video_info = ffmpeg.probe(input_path)
-        res_duration = float(video_info["format"]["duration"])
+#         # Assert
+#         input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
 
-        # Эти 3 строчки чисто чтобы на рабочий стол сохранить видео и посмотреть его
-        desktop = os.path.join(os.path.expanduser("~"), "Рабочий стол")
-        dst = os.path.join(desktop, os.path.basename(input_path))
-        shutil.copy(input_path, dst)
+#         video_info = ffmpeg.probe(input_path)
+#         res_duration = float(video_info["format"]["duration"])
 
-        assert arrange_duration - 1 <= res_duration <= arrange_duration + 1
-        if os.path.exists(path=input_path):
-            os.remove(path=input_path)
-    finally:
-        try:
-            if os.path.exists(tmp_dir):
-                shutil.rmtree(tmp_dir)
-        except Exception as e:
-            raise RuntimeError(f"Deleting directory err: {e}") from e
+#         # Эти 3 строчки чисто чтобы на рабочий стол сохранить видео и посмотреть его
+#         desktop = os.path.join(os.path.expanduser("~"), "Рабочий стол")
+#         dst = os.path.join(desktop, os.path.basename(input_path))
+#         shutil.copy(input_path, dst)
+
+#         assert arrange_duration - 1 <= res_duration <= arrange_duration + 1
+#         if os.path.exists(path=input_path):
+#             os.remove(path=input_path)
+#     finally:
+#         try:
+#             if os.path.exists(tmp_dir):
+#                 shutil.rmtree(tmp_dir)
+#         except Exception as e:
+#             raise RuntimeError(f"Deleting directory err: {e}") from e
