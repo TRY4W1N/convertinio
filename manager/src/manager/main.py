@@ -28,9 +28,10 @@ logging.getLogger("aio_pika").setLevel(logging.ERROR)
 logging.getLogger("python_multipart").setLevel(logging.ERROR)
 logging.getLogger("asyncio").setLevel(logging.ERROR)
 
+application_config = ApplicationConfig()
+
 
 def create_app() -> FastAPI:
-    application_config = ApplicationConfig()
     logger.info(
         "Starting %s-%s service",
         application_config.SERVICE_NAME,
@@ -76,6 +77,14 @@ def create_app() -> FastAPI:
     return app
 
 
+def on_shutdown() -> None:
+    logger.info(
+        "Shutdown %s-%s service",
+        application_config.SERVICE_NAME,
+        application_config.SERVICE_VERSION,
+    )
+
+
 if __name__ == "__main__":
     logger = configure_logging()
     configure_granian("manager")
@@ -84,11 +93,12 @@ if __name__ == "__main__":
         "manager.main:create_app",
         interface=Interfaces.ASGI,
         factory=True,
-        address="0.0.0.0",
-        port=8000,
+        address=application_config.SERVICE_HOST,
+        port=application_config.SERVICE_PORT,
         workers=1,
         log_level=LogLevels.info,
         log_access=True,
         log_access_format=GRANIAN_LOG_FORMAT,
     )
+    server.on_shutdown(on_shutdown)
     server.serve()

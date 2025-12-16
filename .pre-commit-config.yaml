@@ -1,6 +1,15 @@
 repos:
+
   - repo: local
     hooks:
+
+      - id: docker-build-images
+        name: docker build images
+        entry: make build
+        language: system
+        pass_filenames: false
+        fail_fast: true
+
       - id: ruff
         name: ruff
         entry: ruff check --force-exclude --fix
@@ -9,6 +18,7 @@ repos:
         args: [ ]
         require_serial: true
         additional_dependencies: [ ]
+
       - id: ruff-format
         name: ruff-format
         entry: ruff format --force-exclude
@@ -17,6 +27,7 @@ repos:
         args: [ ]
         require_serial: true
         additional_dependencies: [ ]
+
       - &mypy
         id: mypy
         name: "mypy: worker"
@@ -32,20 +43,24 @@ repos:
         args: ["--config-file", "pyproject.toml", "manager/src/"]
 
       - <<: *mypy
-        name: "mypy: common logs"
-        args: ["--config-file", "pyproject.toml", "common/logs/logs/"]
+        name: "mypy: libs logs"
+        args: ["--config-file", "pyproject.toml", "libs/logs/logs/"]
 
       - <<: *mypy
-        name: "mypy: common rmqlib"
-        args: [ "--config-file", "pyproject.toml", "common/rmqlib/rmqlib/" ]
+        name: "mypy: libs rmqlib"
+        args: [ "--config-file", "pyproject.toml", "libs/rmqlib/rmqlib/" ]
 
       - <<: *mypy
-        name: "mypy: common s3lib"
-        args: [ "--config-file", "pyproject.toml", "common/s3lib/s3lib/" ]
+        name: "mypy: libs s3lib"
+        args: [ "--config-file", "pyproject.toml", "libs/s3lib/s3lib/" ]
 
       - <<: *mypy
-        name: "mypy: common pglib"
-        args: [ "--config-file", "pyproject.toml", "common/pglib/pglib/" ]
+        name: "mypy: libs pglib"
+        args: [ "--config-file", "pyproject.toml", "libs/pglib/pglib/" ]
+
+      - <<: *mypy
+        name: "mypy: common"
+        args: [ "--config-file", "pyproject.toml", "common/common" ]
 
   -   repo: https://github.com/pre-commit/pre-commit-hooks
       rev: v5.0.0

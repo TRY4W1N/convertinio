@@ -2,8 +2,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from manager.application import types
-from manager.domain import enums
+from common.application import types
+from common.domain import enums
 
 
 @dataclass(slots=True, frozen=True)

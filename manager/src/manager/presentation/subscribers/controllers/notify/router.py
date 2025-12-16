@@ -1,10 +1,10 @@
+from common.broker import QUEUE_TASK_NOTIFY, ROOT_EXCHANGE
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
 from rmqlib import RMQPublisher
 
 from manager.application.usecases import TaskNotifyHandleUsecase
-from manager.infrastructure.broker.const import QUEUE_TASK_NOTIFY, ROOT_EXCHANGE
 from manager.presentation.subscribers.controllers.notify.schemas import NotifySchema
 
 notify_router = RabbitRouter()

@@ -14,14 +14,14 @@
 
 - `worker/` - изменения в worker'e.
 - `manager/` - изменения в manager'e.
-- `common/*name*/` - изменение в common библиотеке.
+- `libs/*name*/` - изменение в libs библиотеке.
 - `deployment/` - изменения в ci/deployment.
 - `project/` - тут подходит работа связанная с целым проектом, к примеру, добавление линтеров, Makefile's и т.д.
 
 Примеры:
 
 - `feature/worker/processing-service-implement-v2` - добавление имплементации сервиса процессинга в worker'e.
-- `feature/common/aboba/create-aboba-lib` - добавление в common новой библиотеки aboba.
+- `feature/libs/aboba/create-aboba-lib` - добавление в libs новой библиотеки aboba.
 - `docs/project/update-arch-schema` - обновление архитектурной схемы проекта.
 
 ## Database migration
@@ -73,4 +73,15 @@ mkdir -p *service*/data/postgres
     -d "manager/data/postgres" up
 
 # Проверяем выполнение миграции..
+```
+
+## Debug image
+
+```bash
+# К примеру хотим дебажить `worker`
+# В первом терминале
+docker run --name convertinio-debug-container -it convertinio/worker /bin/sh -c "while true; do sleep 60; done"
+# Во втором терминале
+docker exec -it convertinio-debug-container /bin/bash
+# Выполняем команды внутри контейнера.. смотрим файлы и т.д..
 ```

@@ -1,8 +1,8 @@
 import uuid
 from dataclasses import dataclass
 
-from manager.application import types
-from manager.domain import enums
+from common.application import types
+from common.domain import enums
 
 
 @dataclass(slots=True, frozen=True)
@@ -25,21 +25,6 @@ class TaskUpdateStatusManyDTO:
     status: enums.TaskStatus
     error: str | None = None
     msg: str | None = None
-
-
-@dataclass(slots=True, frozen=True)
-class FileTransferDTO:
-    id: uuid.UUID
-    typeof: str  # TODO TO ENUM?
-    path: str
-
-
-@dataclass(slots=True, frozen=True)
-class TaskTransferDTO:
-    id: uuid.UUID
-    type: enums.TaskType
-    params: types.ParamMap
-    files: list[FileTransferDTO]
 
 
 @dataclass(slots=True, frozen=True)
