@@ -1,7 +1,7 @@
 import uuid
 from typing import Protocol
 
-from common.application import dto as common_dto
+from common.application import schemas
 from common.domain import enums
 from pglib.txmanager.proto import TransactionProto
 
@@ -17,7 +17,9 @@ class TaskRepositoryProto(Protocol):
     async def get(self, tx: TransactionProto, id: uuid.UUID) -> models.Task: ...
 
     async def update_status(
-        self, tx: TransactionProto, id: uuid.UUID, status: enums.TaskStatus
+        self,
+        tx: TransactionProto,
+        obj: dto.TaskUpdateStatusDTO,
     ) -> dto.TaskStatusDTO: ...
 
     async def update_status_many(
@@ -30,4 +32,4 @@ class TaskRepositoryProto(Protocol):
 
     async def select_transfer(
         self, tx: TransactionProto, status: enums.TaskStatus
-    ) -> list[common_dto.TaskTransferSchema]: ...
+    ) -> list[schemas.TaskTransferSchema]: ...

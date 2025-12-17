@@ -17,3 +17,10 @@ class TaskTransferSchema(BaseModel):
     type: enums.TaskType
     params: types.ParamMap
     files: list[FileTransferSchema]
+
+
+class TaskStatusSchema(BaseModel):
+    id: uuid.UUID
+    status: enums.TaskStatus
+    error: str | None = None
+    msg: str | None = None

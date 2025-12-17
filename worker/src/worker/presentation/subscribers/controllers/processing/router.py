@@ -1,7 +1,7 @@
 import logging
 from typing import Any
 
-from common.application import dto
+from common.application import schemas
 from common.broker import QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
@@ -24,7 +24,7 @@ async def processing_handler(
     uc: FromDishka[ProcessingUsecase],
 ) -> None:
     try:
-        obj = dto.TaskTransferSchema(**payload)
+        obj = schemas.TaskTransferSchema(**payload)
     except ValidationError as e:
         logger.error(
             "Failed to parse message on processing handler:\n%s",

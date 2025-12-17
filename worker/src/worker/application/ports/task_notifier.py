@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from worker.application import dto
+from common.application import schemas
 
 
 class TaskNotifierProto(Protocol):
-    async def notify(self, message: dto.TaskNotifySchema) -> None: ...
+    async def notify(self, message: schemas.TaskStatusSchema) -> None: ...

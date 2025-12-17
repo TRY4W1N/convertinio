@@ -2,8 +2,8 @@ from manager.application.dto.task import (
     TaskCreateDTO,
     TaskFileCreateDTO,
     TaskFileCreateStorageDTO,
-    TaskNotifyDTO,
     TaskStatusDTO,
+    TaskUpdateStatusDTO,
     TaskUpdateStatusManyDTO,
 )
 
@@ -12,6 +12,6 @@ __all__ = [
     "TaskStatusDTO",
     "TaskFileCreateDTO",
     "TaskFileCreateStorageDTO",
-    "TaskNotifyDTO",
+    "TaskUpdateStatusDTO",
     "TaskUpdateStatusManyDTO",
 ]
