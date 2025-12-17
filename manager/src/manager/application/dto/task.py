@@ -20,6 +20,14 @@ class TaskStatusDTO:
 
 
 @dataclass(slots=True, frozen=True)
+class TaskUpdateStatusDTO:
+    id: uuid.UUID
+    status: enums.TaskStatus
+    error: str | None = None
+    msg: str | None = None
+
+
+@dataclass(slots=True, frozen=True)
 class TaskUpdateStatusManyDTO:
     ids: list[uuid.UUID]
     status: enums.TaskStatus
@@ -40,8 +48,3 @@ class TaskFileCreateStorageDTO:
     task_id: uuid.UUID
     typeof: str  # TODO TO ENUM
     path: str  # S3 path
-
-
-@dataclass(slots=True, frozen=True)
-class TaskNotifyDTO:  # TODO
-    task_id: uuid.UUID

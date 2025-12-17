@@ -86,5 +86,11 @@ class UsecaseProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
-    def task_notify_handle(self) -> TaskNotifyHandleUsecase:
-        return TaskNotifyHandleUsecase()
+    def task_notify_handle(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+    ) -> TaskNotifyHandleUsecase:
+        return TaskNotifyHandleUsecase(
+            tm=pg_transaction_manager, task_repository=task_repository
+        )

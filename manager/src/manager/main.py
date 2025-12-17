@@ -27,6 +27,7 @@ logging.getLogger("aiormq").setLevel(logging.ERROR)
 logging.getLogger("aio_pika").setLevel(logging.ERROR)
 logging.getLogger("python_multipart").setLevel(logging.ERROR)
 logging.getLogger("asyncio").setLevel(logging.ERROR)
+logging.getLogger("apscheduler").setLevel(logging.ERROR)
 
 application_config = ApplicationConfig()
 

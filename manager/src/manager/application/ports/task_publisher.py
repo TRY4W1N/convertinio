@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from common.application import dto
+from common.application import schemas
 
 
 class TaskPublisherProto(Protocol):
-    async def publish(self, message: dto.TaskTransferSchema) -> None: ...
+    async def publish(self, message: schemas.TaskTransferSchema) -> None: ...

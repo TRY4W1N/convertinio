@@ -10,10 +10,13 @@ packages = [{include = "worker", from = "src"}]
 python = "^3.12"
 rmqlib = {path="../libs/rmqlib"}
 logs = {path="../libs/logs"}
-faststream = "^0.6.4"
-uvloop = "^0.22.1"
+s3lib = {path="../libs/s3lib"}
+common = {path="../common"}
 pydantic = "^2.12.5"
 pydantic-settings = "^2.12.0"
+dishka = "^1.7.2"
+orjson = "^3.11.5"
+uvloop = "^0.22.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.1"

@@ -2,7 +2,7 @@ import uuid
 from collections import defaultdict
 from typing import Any
 
-from common.application import dto as common_dto
+from common.application import schemas
 from common.domain import enums
 from pglib.txmanager import TransactionError, TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
@@ -72,20 +72,20 @@ class TaskRepositoryPostgres:
         )
 
     async def update_status(
-        self, tx: TransactionProto, id: uuid.UUID, status: enums.TaskStatus
+        self, tx: TransactionProto, obj: dto.TaskUpdateStatusDTO
     ) -> dto.TaskStatusDTO:
-        query = """
+        set_clause, where_clause, arguments = update_status_to_stmt(obj=obj)
+
+        query = f"""
         UPDATE tasks
-        SET
-            status = $2,
-            updated_at = NOW()
-        WHERE id = $1
+        SET {set_clause}
+        WHERE {where_clause}
         RETURNING id, user_id, status
         """
         try:
-            result = await tx.fetch_row_one(query, id, status.value)
+            result = await tx.fetch_row_one(query, *arguments)
         except TransactionNoReturnError as e:
-            raise errors.NotFoundError.from_id(id) from e
+            raise errors.NotFoundError.from_id(obj.id) from e
         return dto.TaskStatusDTO(
             id=result.get("id"),
             user_id=result.get("user_id"),
@@ -99,6 +99,7 @@ class TaskRepositoryPostgres:
             return
 
         set_clause, where_clause, arguments = update_status_many_to_stmt(obj=obj)
+
         query = f"""
         UPDATE tasks
         SET {set_clause}
@@ -145,7 +146,7 @@ class TaskRepositoryPostgres:
 
     async def select_transfer(
         self, tx: TransactionProto, status: enums.TaskStatus
-    ) -> list[common_dto.TaskTransferSchema]:
+    ) -> list[schemas.TaskTransferSchema]:
         query_task = """
         SELECT
             id, type, params
@@ -177,20 +178,18 @@ class TaskRepositoryPostgres:
                 f"Select files for transfer error: {e}"
             ) from e
 
-        files_map: dict[uuid.UUID, list[common_dto.FileTransferSchema]] = defaultdict(
-            list
-        )
+        files_map: dict[uuid.UUID, list[schemas.FileTransferSchema]] = defaultdict(list)
         for record in files_records:
             files_map[record.get("task_id")].append(
-                common_dto.FileTransferSchema(
+                schemas.FileTransferSchema(
                     id=record.get("id"),
                     typeof=record.get("typeof"),
                     path=record.get("path"),
                 )
             )
 
-        result: list[common_dto.TaskTransferSchema] = [
-            common_dto.TaskTransferSchema(
+        result: list[schemas.TaskTransferSchema] = [
+            schemas.TaskTransferSchema(
                 id=record.get("id"),
                 type=enums.TaskType[record.get("type")],
                 params=record.get("params"),
@@ -200,6 +199,37 @@ class TaskRepositoryPostgres:
         ]
 
         return result
+
+
+def update_status_to_stmt(
+    obj: dto.TaskUpdateStatusDTO,
+) -> tuple[str, str, list[Any]]:  # noqa: E501
+    arguments: list[Any] = []
+    position = 1
+
+    # Make where clause
+    where_clauses: list[str] = [f"id = ${position}"]
+    arguments.append(obj.id)
+    position += 1
+
+    # Make where clause
+    set_clauses: list[str] = [f"status = ${position}"]
+    arguments.append(obj.status.value)
+    position += 1
+
+    if obj.error is not None:
+        set_clauses.append(f"error = ${position}")
+        arguments.append(obj.error)
+        position += 1
+
+    if obj.msg is not None:
+        set_clauses.append(f"msg = ${position}")
+        arguments.append(obj.msg)
+        position += 1
+
+    set_clauses.append("updated_at = NOW()")
+
+    return ", ".join(set_clauses), " AND ".join(where_clauses), arguments
 
 
 def update_status_many_to_stmt(

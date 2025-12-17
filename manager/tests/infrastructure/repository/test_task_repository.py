@@ -2,8 +2,7 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime
 
-from common.application import dto as common_dto
-from common.application import types
+from common.application import schemas, types
 from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
@@ -118,7 +117,8 @@ async def test_update_status(
     # Act
     async with tm.begin() as tx:
         task_status = await task_repository.update_status(
-            tx=tx.to_type(), id=task_model.id, status=new_status
+            tx=tx.to_type(),
+            obj=dto.TaskUpdateStatusDTO(id=task_model.id, status=new_status),
         )
         await tx.commit()
 
@@ -200,10 +200,12 @@ async def test_select_transfer(
 
     async with tm.begin() as tx:
         await task_repository.update_status(
-            tx=tx.to_type(), id=task_model.id, status=transfer_status
+            tx=tx.to_type(),
+            obj=dto.TaskUpdateStatusDTO(id=task_model.id, status=transfer_status),
         )
         await task_repository.update_status(
-            tx=tx.to_type(), id=task_model_2.id, status=transfer_status
+            tx=tx.to_type(),
+            obj=dto.TaskUpdateStatusDTO(id=task_model_2.id, status=transfer_status),
         )
         # task_3 skipped, has default `CREATED`
         await tx.commit()
@@ -250,7 +252,7 @@ async def test_select_transfer(
     assert len(transfer_list) == 2
     assert {item.id for item in transfer_list} == {task_model.id, task_model_2.id}
     for item in transfer_list:
-        assert isinstance(item, common_dto.TaskTransferSchema)
+        assert isinstance(item, schemas.TaskTransferSchema)
         if item.id == task_model.id:
             assert {file.id for file in item.files} == {file_model.id, file_model_2.id}
 

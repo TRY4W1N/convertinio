@@ -38,11 +38,6 @@ class InfrastructureProvider(Provider):
             ],
         )
 
-    # WAS EXAMPLE PUBLISHER FOR TEST SUBSCRIBER
-    # @provide(scope=Scope.APP)
-    # def rmq_publisher_processing(self, broker: RMQBroker) -> RMQPublisher:
-    #     return broker.get_publisher(queue=QUEUE_TASK_PROCESSING)
-
     @provide(scope=Scope.APP)
     async def file_storage(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
         client = MinioClient(config=s3_config)
