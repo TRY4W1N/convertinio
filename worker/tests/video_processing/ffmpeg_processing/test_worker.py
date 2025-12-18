@@ -8,10 +8,7 @@ from pathlib import Path
 import ffmpeg
 import magic
 
-from tests.dto import VideoParamertsTestDTO
-from tests.fixture.video_fixture import create_test_video, create_test_video_list
-from tests.worker.utils import bytes_to_file, file_to_bytes
-from worker.domain.dto.task import (
+from worker.src.worker.domain.dto.task import (
     TaskCompressParamsDTO,
     TaskConvertParamsDTO,
     TaskCuttingParamsDTO,
@@ -20,12 +17,15 @@ from worker.domain.dto.task import (
     TaskSubtitlesParamsDTO,
     VideoRefDTO,
 )
-from worker.domain.enum.enum import CompressLevel, TaskType, VideoFormat
-from worker.infrastructure.const import mime_to_ext
-from worker.usecase.worker import VideoEditingUsecase
+from worker.src.worker.domain.enum.task import CompressLevel, TaskType, VideoFormat
+from worker.src.worker.infrastructure.const import mime_to_ext
+from worker.src.worker.infrastructure.ffmpeg_processing.processor import FfmpegProcessor
+from worker.tests.dto import VideoParamertsTestDTO
+from worker.tests.fixture.video_fixture import create_test_video, create_test_video_list
+from worker.tests.video_processing.utils import bytes_to_file, file_to_bytes
 
 
-# pytest tests/worker/test_worker.py::test_convertation_ok -v -s
+# pytest worker/tests/video_processing/ffmpeg/test_worker.py::test_convertation_ok -v -s
 def test_convertation_ok() -> None:
     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
     try:
@@ -39,8 +39,8 @@ def test_convertation_ok() -> None:
         task_type = TaskType.CONVERTATION
         video_bytes = file_to_bytes(tv)
         # Act
-        uc = VideoEditingUsecase()
-        res = uc.execute(video_bytes=video_bytes, task=t, task_type=task_type)
+        uc = FfmpegProcessor()
+        res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         assert isinstance(res, bytes)
 
@@ -55,10 +55,10 @@ def test_convertation_ok() -> None:
         try:
             shutil.rmtree(tmp_dir)
         except Exception as e:
-            raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
+            raise RuntimeError(f"Deleting directory err {e=}") from e
 
 
-# pytest tests/worker/test_worker.py::test_cut_ok -v -s
+# pytest worker/tests/video_processing/ffmpeg_processing/test_worker.py::test_cut_ok -v -s  # noqa: E501
 def test_cut_ok() -> None:
     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
     try:
@@ -73,12 +73,12 @@ def test_cut_ok() -> None:
         video_bytes = file_to_bytes(filepath=tv)
 
         # Act
-        uc = VideoEditingUsecase()
-        res = uc.execute(video_bytes=video_bytes, task=t, task_type=task_type)
+        uc = FfmpegProcessor()
+        res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         assert isinstance(res, bytes)
 
-        input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
+        input_path = bytes_to_file(tmp_dir=tmp_dir.as_posix(), b=res)
         video_info = ffmpeg.probe(input_path)
         duration = float(video_info["format"]["duration"])
 
@@ -87,10 +87,10 @@ def test_cut_ok() -> None:
         try:
             shutil.rmtree(tmp_dir)
         except Exception as e:
-            raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
+            raise OSError(f"Deleting directory err {e=}") from e
 
 
-# pytest tests/worker/test_worker.py::test_compress_ok -v -s
+# pytest worker/tests/video_processing/ffmpeg_processing/test_worker.py::test_compress_ok -v -s  # noqa: E501
 def test_compress_ok() -> None:
     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
     try:
@@ -103,8 +103,8 @@ def test_compress_ok() -> None:
         arrange_size_input_bytes = len(video_bytes) / (1024 * 1024)
 
         # Act
-        uc = VideoEditingUsecase()
-        res = uc.execute(video_bytes=video_bytes, task=t, task_type=task_type)
+        uc = FfmpegProcessor()
+        res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         # Assert
 
@@ -114,10 +114,10 @@ def test_compress_ok() -> None:
         try:
             shutil.rmtree(tmp_dir)
         except Exception as e:
-            raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
+            raise OSError(f"Deleting directory err {e=}") from e
 
 
-# pytest tests/worker/test_worker.py::test_subtitles_ok -v -s
+# pytest worker/tests/video_processing/ffmpeg_processing/test_worker.py::test_subtitles_ok -v -s  # noqa: E501
 def test_subtitles_ok() -> None:
     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
     try:
@@ -143,11 +143,11 @@ def test_subtitles_ok() -> None:
         video_bytes = file_to_bytes(tv)
 
         # Act
-        uc = VideoEditingUsecase()
-        res = uc.execute(video_bytes=video_bytes, task=t, task_type=task_type)
+        uc = FfmpegProcessor()
+        res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         # Assert
-        input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
+        input_path = bytes_to_file(tmp_dir=tmp_dir.as_posix(), b=res)
 
         res_video_info = ffmpeg.probe(input_path)
         subtitle_streams = [
@@ -173,82 +173,17 @@ def test_subtitles_ok() -> None:
         try:
             shutil.rmtree(tmp_dir)
         except Exception as e:
-            raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
+            raise OSError(f"Deleting directory err {e=}") from e
 
 
-# pytest tests/worker/test_worker.py::test_join_save_quality_true_ok -v -s
-# def test_join_save_quality_true_ok() -> None:
-#     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
-#     try:
-#         # Arrange
-#         tmp_dir.mkdir(parents=True, exist_ok=True)
-#         main_video_params = VideoParamertsTestDTO(
-#             video_format="mp4",
-#             fps=60,
-#             height=1080,
-#             width=1920,
-#             duration=3,
-#             is_silent=False,
-#         )
-#         video_add_params = VideoParamertsTestDTO(
-#             video_format="mov",
-#             fps=30,
-#             height=240,
-#             width=320,
-#             duration=3,
-#             is_silent=False,
-#         )
-#         main_video, video_add = create_test_video_list(
-#             tmp_dir=tmp_dir, video_list_params=[main_video_params, video_add_params]
-#         )
-#         v_a_bytes = file_to_bytes(main_video)
-#         v_b_bytes = file_to_bytes(video_add)
-#         vr = VideoRefDTO(video_bytes=v_b_bytes, order=1)
-#         videos = TaskJoiningParamsDTO(videos=[vr])
-#         task = TaskDTO(
-#             task=TaskJoiningParamsDTO(videos=videos.videos, save_quality=True)
-#         )
-#         task_type = TaskType.VIDEO_JOINING
-#         video_a_info = ffmpeg.probe(main_video)
-#         video_b_info = ffmpeg.probe(video_add)
-
-#         duration_a = float(video_a_info["format"]["duration"])
-#         duration_b = float(video_b_info["format"]["duration"])
-
-#         arrange_duration = duration_a + duration_b
-
-#         # Act
-#         uc = VideoEditingUsecase()
-#         res = uc.execute(video_bytes=v_a_bytes, task=task, task_type=task_type)
-
-#         # Assert
-#         input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
-
-#         video_info = ffmpeg.probe(input_path)
-#         res_duration = float(video_info["format"]["duration"])
-
-#         """
-#         because ffmpeg.probe gives a video duration from ex. 18.33s to 18.3s
-#         sometimes we can get uncorrect round of time
-#         """
-#         assert arrange_duration - 1 <= res_duration <= arrange_duration + 1
-#         if os.path.exists(path=input_path):
-#             os.remove(path=input_path)
-#     finally:
-#         try:
-#             shutil.rmtree(tmp_dir)
-#         except Exception as e:
-#             raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
-
-
-# pytest tests/worker/test_worker.py::test_join_save_quality_false_ok -v -s
+# pytest worker/tests/video_processing/ffmpeg_processing/test_worker.py::test_join_save_quality_false_ok -v -s  # noqa: E501
 def test_join_save_quality_false_ok() -> None:
     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
     try:
         # Arrange
         tmp_dir.mkdir(parents=True, exist_ok=True)
         main_video_params = VideoParamertsTestDTO(
-            video_format="mp4",
+            video_format=VideoFormat.MP4,
             fps=60,
             height=1080,
             width=1920,
@@ -256,7 +191,7 @@ def test_join_save_quality_false_ok() -> None:
             is_silent=False,
         )
         video_add_params = VideoParamertsTestDTO(
-            video_format="mov",
+            video_format=VideoFormat.MOV,
             fps=30,
             height=240,
             width=320,
@@ -282,11 +217,11 @@ def test_join_save_quality_false_ok() -> None:
         arrange_duration = duration_a + duration_b
 
         # Act
-        uc = VideoEditingUsecase()
-        res = uc.execute(video_bytes=v_a_bytes, task=task, task_type=task_type)
+        uc = FfmpegProcessor()
+        res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
         # Assert
-        input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
+        input_path = bytes_to_file(tmp_dir=tmp_dir.as_posix(), b=res)
 
         video_info = ffmpeg.probe(input_path)
         res_duration = float(video_info["format"]["duration"])
@@ -302,11 +237,87 @@ def test_join_save_quality_false_ok() -> None:
         try:
             shutil.rmtree(tmp_dir)
         except Exception as e:
-            raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
+            raise OSError(f"Deleting directory err {e=}") from e
+
+
+# pytest worker/tests/video_processing/ffmpeg_processing/test_worker.py::test_join_save_quality_true_ok -v -s  # noqa: E501
+# def test_join_save_quality_true_ok() -> None:
+#     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
+#     try:
+#         """
+#         Этот тест будет падать, так как ffmpeg всегда включает mbtree.
+#         mbtree алгоритм перераспределения битрейтов между кадрами в видео
+#         Так как в тесте у меня создаётся чисто черное видео
+#         без каких вообще либо изменений по кадрам
+#         mbtree вызывает ошибку, с текстом, мол нечего перераспределять вообще
+#         С нормальными видео тест не падает, смотри тест test_join_ok_2.
+#         Как сделать не чёрное видео я пока не знаю.
+
+#         output_kwargs["mbtree"] = "0" """
+#         # Arrange
+#         tmp_dir.mkdir(parents=True, exist_ok=True)
+#         main_video_params = VideoParamertsTestDTO(
+#             video_format="mp4",
+#             fps=60,
+#             height=1080,
+#             width=1920,
+#             duration=5,
+#             is_silent=False,
+#         )
+#         video_add_params = VideoParamertsTestDTO(
+#             video_format="mov",
+#             fps=30,
+#             height=240,
+#             width=320,
+#             duration=7,
+#             is_silent=False,
+#         )
+#         main_video, video_add = create_test_video_list(
+#             tmp_dir=tmp_dir, video_list_params=[main_video_params, video_add_params]
+#         )
+#         v_a_bytes = file_to_bytes(main_video)
+#         v_b_bytes = file_to_bytes(video_add)
+#         vr = VideoRefDTO(video_bytes=v_b_bytes, order=1)
+#         videos = TaskJoiningParamsDTO(videos=[vr])
+#         task = TaskDTO(
+#             task=TaskJoiningParamsDTO(videos=videos.videos, save_quality=True)
+#         )
+#         task_type = TaskType.VIDEO_JOINING
+#         video_a_info = ffmpeg.probe(main_video)
+#         video_b_info = ffmpeg.probe(video_add)
+
+#         duration_a = float(video_a_info["format"]["duration"])
+#         duration_b = float(video_b_info["format"]["duration"])
+
+#         arrange_duration = duration_a + duration_b
+
+#         # Act
+#         uc = FfmpegProcessor()
+#         res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
+
+#         # Assert
+#         input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)
+
+#         video_info = ffmpeg.probe(input_path)
+#         res_duration = float(video_info["format"]["duration"])
+
+#         """
+#         because ffmpeg.probe gives a video duration from ex. 18.33s to 18.3s
+#         sometimes we can get uncorrect round of time
+#         """
+#         assert arrange_duration - 1 <= res_duration <= arrange_duration + 1
+#         if os.path.exists(path=input_path):
+#             os.remove(path=input_path)
+#     finally:
+#         try:
+#             shutil.rmtree(tmp_dir)
+#         except Exception as e:
+#             raise BaseExceptionGroup(f"Deleting directory err {e=}") from e
 
 
 # ТЕСТ ЧИСТО ЧТОБЫ КОНКРЕТНЫЕ ВИДЕО ПОСМОТРЕТЬ КАК СОЕДИНЯТСЯ
-# pytest tests/worker/test_worker.py::test_join_ok_2 -v -s
+# pytest \
+#  worker/tests/video_processing/ffmpeg_processing/test_worker.py::test_join_ok_2 -v -s
 # def test_join_ok_2() -> None:
 #     tmp_dir = Path(tempfile.gettempdir()) / f"video_{uuid.uuid4().hex}"
 #     try:
@@ -330,8 +341,8 @@ def test_join_save_quality_false_ok() -> None:
 #         arrange_duration = duration_a + duration_b
 
 #         # Act
-#         uc = VideoEditingUsecase()
-#         res = uc.execute(video_bytes=v_a_bytes, task=task, task_type=task_type)
+#         uc = FfmpegProcessor()
+#         res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
 #         # Assert
 #         input_path = bytes_to_file(tmp_dir=tmp_dir, b=res)

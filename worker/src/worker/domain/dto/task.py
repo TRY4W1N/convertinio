@@ -1,7 +1,7 @@
 import datetime
 from dataclasses import dataclass
 
-from worker.domain.enum.enum import CompressLevel, VideoFormat
+from worker.src.worker.domain.enum.task import CompressLevel, VideoFormat
 
 
 @dataclass

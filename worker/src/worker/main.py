@@ -4,7 +4,7 @@ import uvloop
 from logs import configure_logging
 from structlog import get_logger
 
-from worker.config import ApplicationConfig
+from worker.src.worker.config import ApplicationConfig
 
 logger = get_logger()
 

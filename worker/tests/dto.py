@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 
-from worker.domain.enum.enum import VideoFormat
+from worker.src.worker.domain.enum.task import VideoFormat
 
 
 @dataclass
 class VideoParamertsTestDTO:
-    video_format: VideoFormat | None = None
-    fps: int | None = None
-    height: int | None = None
-    width: int | None = None
-    duration: int | None = None
-    is_silent: bool | None = None
+    video_format: VideoFormat
+    fps: int
+    height: int
+    width: int
+    duration: int
+    is_silent: bool

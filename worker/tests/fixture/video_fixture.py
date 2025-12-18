@@ -5,16 +5,22 @@ import cv2
 import ffmpeg
 import numpy
 
-from tests.dto import VideoParamertsTestDTO
-from worker.infrastructure.video_service import (
-    get_video_params,
-    impose_silence_audio,
+from worker.src.worker.domain.enum.task import VideoFormat
+from worker.src.worker.infrastructure.ffmpeg_processing.operations.audio_silence import (
+    impose_silence_audio_with_ffmpeg,
 )
+from worker.src.worker.infrastructure.ffmpeg_processing.probe import get_video_params
+from worker.tests.dto import VideoParamertsTestDTO
 
 
 def get_default_video_params() -> VideoParamertsTestDTO:
     return VideoParamertsTestDTO(
-        video_format="mp4", fps=30, height=240, width=320, duration=3, is_silent=False
+        video_format=VideoFormat.MP4,
+        fps=30,
+        height=240,
+        width=320,
+        duration=3,
+        is_silent=False,
     )
 
 
@@ -25,14 +31,14 @@ def create_test_video(
         video_params = get_default_video_params()
 
     vn = uuid.uuid4()
-
     video_path = tmp_dir / f"{vn}_video.{video_params.video_format}"
+    video_path_str = video_path.as_posix()
     final_path = tmp_dir / f"{vn}.{video_params.video_format}"
 
     # VIDEO
     fourcc = cv2.VideoWriter.fourcc(*"mp4v")
     out = cv2.VideoWriter(
-        str(video_path),
+        video_path_str,
         fourcc,
         video_params.fps,
         (video_params.width, video_params.height),
@@ -47,7 +53,7 @@ def create_test_video(
         out.write(frame)
     out.release()
 
-    in_video = ffmpeg.input(str(video_path))
+    in_video = ffmpeg.input(video_path_str)
     try:
         (
             ffmpeg.output(
@@ -65,22 +71,23 @@ def create_test_video(
         )
         raise RuntimeError(f"FFmpeg failed:\n{stderr}") from err
 
-    video_path = video_path.as_posix()  # PosixPath type to str
     if not video_params.is_silent:
-        info = get_video_params(video_path=video_path)
+        info = get_video_params(video_path=video_path_str)
         info.video_params.video_format = video_params.video_format
-        video_path = impose_silence_audio(
-            input_filepath=video_path, workdir=tmp_dir, video_params=info
+        video_path_str = impose_silence_audio_with_ffmpeg(
+            input_filepath=video_path_str, workdir=tmp_dir.as_posix(), video_params=info
         )
-    return video_path
+    return video_path_str
 
 
 def create_test_video_list(
     *,
     tmp_dir: Path,
-    amount: int | None = 2,
+    amount: int | None = None,
     video_list_params: list[VideoParamertsTestDTO] | None = None,
 ) -> list[str]:
+    if amount is None:
+        amount = 2
     if video_list_params is None:
         video_list_params = []
         for _ in range(amount):
