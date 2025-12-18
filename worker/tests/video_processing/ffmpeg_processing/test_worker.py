@@ -19,7 +19,9 @@ from worker.src.worker.domain.dto.task import (
 )
 from worker.src.worker.domain.enum.task import CompressLevel, TaskType, VideoFormat
 from worker.src.worker.infrastructure.const import mime_to_ext
-from worker.src.worker.infrastructure.ffmpeg_processing.processor import FfmpegProcessor
+from worker.src.worker.infrastructure.video_processor.processor import (
+    VideoProcessorFFmpeg,
+)
 from worker.tests.dto import VideoParamertsTestDTO
 from worker.tests.fixture.video_fixture import create_test_video, create_test_video_list
 from worker.tests.video_processing.utils import bytes_to_file, file_to_bytes
@@ -39,7 +41,7 @@ def test_convertation_ok() -> None:
         task_type = TaskType.CONVERTATION
         video_bytes = file_to_bytes(tv)
         # Act
-        uc = FfmpegProcessor()
+        uc = VideoProcessorFFmpeg()
         res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         assert isinstance(res, bytes)
@@ -73,7 +75,7 @@ def test_cut_ok() -> None:
         video_bytes = file_to_bytes(filepath=tv)
 
         # Act
-        uc = FfmpegProcessor()
+        uc = VideoProcessorFFmpeg()
         res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         assert isinstance(res, bytes)
@@ -103,7 +105,7 @@ def test_compress_ok() -> None:
         arrange_size_input_bytes = len(video_bytes) / (1024 * 1024)
 
         # Act
-        uc = FfmpegProcessor()
+        uc = VideoProcessorFFmpeg()
         res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         # Assert
@@ -143,7 +145,7 @@ def test_subtitles_ok() -> None:
         video_bytes = file_to_bytes(tv)
 
         # Act
-        uc = FfmpegProcessor()
+        uc = VideoProcessorFFmpeg()
         res = uc.process(video_bytes=video_bytes, task=t, task_type=task_type)
 
         # Assert
@@ -217,7 +219,7 @@ def test_join_save_quality_false_ok() -> None:
         arrange_duration = duration_a + duration_b
 
         # Act
-        uc = FfmpegProcessor()
+        uc = VideoProcessorFFmpeg()
         res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
         # Assert
@@ -292,7 +294,7 @@ def test_join_save_quality_false_ok() -> None:
 #         arrange_duration = duration_a + duration_b
 
 #         # Act
-#         uc = FfmpegProcessor()
+#         uc = VideoProcessorFFmpeg()
 #         res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
 #         # Assert
@@ -341,7 +343,7 @@ def test_join_save_quality_false_ok() -> None:
 #         arrange_duration = duration_a + duration_b
 
 #         # Act
-#         uc = FfmpegProcessor()
+#         uc = VideoProcessorFFmpeg()
 #         res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
 #         # Assert

@@ -4,11 +4,11 @@ import uuid
 import ffmpeg
 
 from worker.src.worker.domain.dto.video import AudioParams, VideoParamsDTO
-from worker.src.worker.infrastructure.ffmpeg_processing.args_builder import (
+from worker.src.worker.infrastructure.video_processor.args_builder import (
     get_audio_kwargs,
     get_video_kwargs,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.profiles import (
+from worker.src.worker.infrastructure.video_processor.profiles import (
     normalize_profile_level,
 )
 

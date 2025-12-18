@@ -6,10 +6,10 @@ import ffmpeg
 import numpy
 
 from worker.src.worker.domain.enum.task import VideoFormat
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.audio_silence import (
+from worker.src.worker.infrastructure.video_processor.operations.audio_silence import (
     impose_silence_audio_with_ffmpeg,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.probe import get_video_params
+from worker.src.worker.infrastructure.video_processor.probe import get_video_params
 from worker.tests.dto import VideoParamertsTestDTO
 
 

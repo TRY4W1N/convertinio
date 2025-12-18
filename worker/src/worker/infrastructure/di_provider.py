@@ -9,7 +9,7 @@ from structlog import get_logger
 
 from worker.src.worker.application import ports
 from worker.src.worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
-from worker.src.worker.infrastructure.video_processor.ffmpeg_processor import (
+from worker.src.worker.infrastructure.video_processor.processor import (
     VideoProcessorFFmpeg,
 )
 

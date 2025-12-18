@@ -14,41 +14,41 @@ from worker.src.worker.domain.dto.task import (
 )
 from worker.src.worker.domain.dto.video import AudioParams, VideoParamsDTO
 from worker.src.worker.domain.enum.task import TaskType, VideoFormat
-from worker.src.worker.infrastructure.ffmpeg_processing.const import (
+from worker.src.worker.infrastructure.file_service import record_bytes_to_file
+from worker.src.worker.infrastructure.interface import VideoProcess
+from worker.src.worker.infrastructure.utils import get_video_type
+from worker.src.worker.infrastructure.video_processor.const import (
     DEFAULT_ACODEC,
     DEFAULT_VCODEC,
     allowed_acodec_to_vcodec,
     allowed_vcodec,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.audio_silence import (
+from worker.src.worker.infrastructure.video_processor.operations.audio_silence import (
     impose_silence_audio_with_ffmpeg,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.compress import (
+from worker.src.worker.infrastructure.video_processor.operations.compress import (
     compressing_video,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.convertation import (
+from worker.src.worker.infrastructure.video_processor.operations.convertation import (
     convertating_video,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.cut import (
+from worker.src.worker.infrastructure.video_processor.operations.cut import (
     cutting_video,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.join import (
+from worker.src.worker.infrastructure.video_processor.operations.join import (
     join_video_demuxer,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.subtitles import (
+from worker.src.worker.infrastructure.video_processor.operations.subtitles import (
     subtitling_video,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.operations.transcode import (
+from worker.src.worker.infrastructure.video_processor.operations.transcode import (
     transcode_once,
     transcode_twice,
 )
-from worker.src.worker.infrastructure.ffmpeg_processing.probe import get_video_params
-from worker.src.worker.infrastructure.file_service import record_bytes_to_file
-from worker.src.worker.infrastructure.interface import VideoProcess
-from worker.src.worker.infrastructure.utils import get_video_type
+from worker.src.worker.infrastructure.video_processor.probe import get_video_params
 
 
-class FfmpegProcessor(VideoProcess):
+class VideoProcessorFFmpeg(VideoProcess):
     def process(self, video_bytes: bytes, task: TaskDTO, task_type: TaskType) -> bytes:
         _, video_format = get_video_type(video_bytes=video_bytes)
 
