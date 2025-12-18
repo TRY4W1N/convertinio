@@ -5,5 +5,8 @@ clean:
 	find -depth -type d -name .mypy_cache -exec rm -r '{}' +
 	pyclean . --debris
 
+test:
+	pytest tests/ -vs
+
 run:
-	python -m worker.main
+	set -a; . ./.env; set +a; python -m worker.main

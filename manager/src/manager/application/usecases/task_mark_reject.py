@@ -14,9 +14,10 @@ class TaskMarkRejectUsecase:
         self.task_repository = task_repository
 
     async def execute(self, task_id: uuid.UUID, user_id: uuid.UUID) -> dto.TaskStatusDTO:
+        update_obj = dto.TaskUpdateStatusDTO(id=task_id, status=enums.TaskStatus.REJECT)
         async with self.tm.begin() as tx:
             obj = await self.task_repository.update_status(
-                tx=tx.to_type(), id=task_id, status=enums.TaskStatus.REJECT
+                tx=tx.to_type(), obj=update_obj
             )
             await tx.commit()
         if obj.user_id != user_id:

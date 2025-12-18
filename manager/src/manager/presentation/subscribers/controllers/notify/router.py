@@ -1,12 +1,17 @@
+import logging
+from typing import Any
+
+from common.application import schemas
 from common.broker import QUEUE_TASK_NOTIFY, ROOT_EXCHANGE
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
-from rmqlib import RMQPublisher
+from pydantic import ValidationError
+from structlog import get_logger
 
 from manager.application.usecases import TaskNotifyHandleUsecase
-from manager.presentation.subscribers.controllers.notify.schemas import NotifySchema
 
+logger: logging.Logger = get_logger()
 notify_router = RabbitRouter()
 
 
@@ -14,11 +19,18 @@ notify_router = RabbitRouter()
     QUEUE_TASK_NOTIFY, ROOT_EXCHANGE, ack_policy=AckPolicy.REJECT_ON_ERROR
 )
 @inject
-async def task_notify_handler(
-    payload: NotifySchema,
+async def notify_handler(
+    payload: dict[str, Any],
     uc: FromDishka[TaskNotifyHandleUsecase],
-    publisher: FromDishka[RMQPublisher],
 ) -> None:
-    result = await uc.execute(obj=payload.to_dto())
-    print(result)
-    await publisher.publish(result)  # TODO JUST FOR TEST
+    try:
+        obj = schemas.TaskStatusSchema(**payload)
+    except ValidationError as e:
+        logger.error(
+            "Failed to parse message on notify handler:\n%s",
+            e,
+            extra={"payload": payload},
+        )
+        return
+
+    await uc.execute(obj=obj)
