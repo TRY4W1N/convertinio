@@ -1,6 +1,6 @@
 from faststream.rabbit import RabbitRouter
 
-from worker.src.worker.presentation.subscribers.controllers.processing.router import (
+from worker.presentation.subscribers.controllers.processing.router import (
     processing_router,
 )
 

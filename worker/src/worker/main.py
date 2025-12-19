@@ -7,9 +7,9 @@ from logs import configure_logging
 from rmqlib import RMQBroker
 from structlog import get_logger
 
-from worker.src.worker.config import ApplicationConfig
-from worker.src.worker.container import build_container
-from worker.src.worker.presentation import subscribers_router
+from worker.config import ApplicationConfig
+from worker.container import build_container
+from worker.presentation import subscribers_router
 
 logger = get_logger()
 logging.getLogger("aiohttp_retry").setLevel(logging.ERROR)

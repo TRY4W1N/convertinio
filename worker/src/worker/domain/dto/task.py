@@ -1,49 +1,52 @@
 import datetime
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 
-from worker.src.worker.domain.enum.task import CompressLevel, VideoFormat
+from worker.domain.enum.task import CompressLevel
 
 
-@dataclass
+@dataclass(slots=True, frozen=True)
 class TaskConvertParamsDTO:
-    from_fmt: VideoFormat
-    to_fmt: VideoFormat
+    from_fmt: str
+    to_fmt: str
 
 
-@dataclass
+@dataclass(slots=True, frozen=True)
 class TaskCuttingParamsDTO:
     start_time: datetime.timedelta
     end_time: datetime.timedelta
 
 
-@dataclass
+@dataclass(slots=True, frozen=True)
 class TaskCompressParamsDTO:
     compress_level: CompressLevel
 
 
-@dataclass
+@dataclass(slots=True, frozen=True)
 class TaskSubtitlesParamsDTO:
     srt_bytes: bytes
+    # color: str # in format &HAABBGGRR&
+    # size: int
+    # style: str
 
 
 @dataclass
 class VideoRefDTO:
     video_bytes: bytes
     order: int
+    timestamp: float = field(default_factory=time.time)
 
 
 @dataclass
 class TaskJoiningParamsDTO:
     videos: list[VideoRefDTO]
-    save_quality: bool | None = None
+    save_quality: bool
 
 
-@dataclass
-class TaskDTO:
-    task: (
-        TaskJoiningParamsDTO
-        | TaskSubtitlesParamsDTO
-        | TaskCompressParamsDTO
-        | TaskCuttingParamsDTO
-        | TaskConvertParamsDTO
-    )
+TaskParams = (
+    TaskJoiningParamsDTO
+    | TaskSubtitlesParamsDTO
+    | TaskCompressParamsDTO
+    | TaskCuttingParamsDTO
+    | TaskConvertParamsDTO
+)

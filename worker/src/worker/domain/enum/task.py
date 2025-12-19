@@ -1,14 +1,6 @@
 from enum import Enum
 
 
-class TaskType(Enum):
-    CONVERTATION = "CONVERTATION"
-    COMPRESSION = "COMPRESSION"
-    SUBTITLING = "SUBTITLING"
-    VIDEO_JOINING = "VIDEO_JOINING"
-    VIDEO_CUTTING = "VIDEO_CUTTING"
-
-
 class CompressLevel(Enum):
     LIGHT = "LIGHT"
     MODERATE = "MODERATE"
@@ -17,7 +9,7 @@ class CompressLevel(Enum):
     ULTRA = "ULTRA"
 
 
-class VideoFormat(str, Enum):
+class VideoFormat(Enum):
     MP4 = "mp4"
     MKV = "mkv"
     AVI = "avi"

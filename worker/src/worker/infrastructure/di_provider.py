@@ -7,9 +7,9 @@ from s3lib import MinioClient, S3Config
 from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
-from worker.src.worker.application import ports
-from worker.src.worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
-from worker.src.worker.infrastructure.video_processor.processor import (
+from worker.application import ports
+from worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
+from worker.infrastructure.video_processor.processor import (
     VideoProcessorFFmpeg,
 )
 

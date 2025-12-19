@@ -5,7 +5,7 @@ from common.domain import enums
 from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
-from worker.src.worker.application import ports
+from worker.application import ports
 
 logger: logging.Logger = get_logger()
 

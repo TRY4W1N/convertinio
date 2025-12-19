@@ -1,22 +1,19 @@
 import ffmpeg
 
-from worker.src.worker.domain.dto.video import AudioParams, VideoParams, VideoParamsDTO
+from worker.infrastructure.dto.video import AudioParams, VideoParams
 
 
-def get_video_params(*, video_path: str) -> VideoParamsDTO:
+def get_video_params(*, video_path: str) -> VideoParams:
     try:
         video_info = ffmpeg.probe(filename=video_path)
     except ffmpeg.Error as e:
         raise ValueError(f"Could not probe video: {e}") from e
 
     video_stream = None
-    audio_stream = None
 
     for stream in video_info.get("streams", []):
         if stream.get("codec_type") == "video":
             video_stream = stream
-        elif stream.get("codec_type") == "audio":
-            audio_stream = stream
 
     if not video_stream:
         raise ValueError("No video stream found")
@@ -46,16 +43,29 @@ def get_video_params(*, video_path: str) -> VideoParamsDTO:
         "codec_name": video_stream.get("codec_name"),
     }
 
-    audio_params = None
-    if audio_stream:
-        audio_data = {
-            "audio_duration": float(audio_stream.get("duration", 0)),
-            "audio_bitrate": audio_stream.get("bit_rate"),
-            "acodec": audio_stream.get("codec_name"),
-            "ar": audio_stream.get("sample_rate"),
-            "channel_layout": audio_stream.get("channel_layout"),
-        }
-        audio_params = AudioParams(**audio_data)
-
     video_params = VideoParams(**video_data)
-    return VideoParamsDTO(video_params=video_params, audio_params=audio_params)
+    return video_params
+
+
+def get_audio_params(*, video_path: str) -> AudioParams | None:
+    try:
+        video_info = ffmpeg.probe(filename=video_path)
+    except ffmpeg.Error as e:
+        raise ValueError(f"Could not probe video: {e}") from e
+
+    for stream in video_info.get("streams", []):
+        if stream.get("codec_type") == "audio":
+            audio_stream = stream
+            break
+
+    if not audio_stream:
+        return None
+
+    audio_data = {
+        "audio_duration": float(audio_stream.get("duration", 0)),
+        "audio_bitrate": audio_stream.get("bit_rate"),
+        "acodec": audio_stream.get("codec_name"),
+        "ar": audio_stream.get("sample_rate"),
+        "channel_layout": audio_stream.get("channel_layout"),
+    }
+    return AudioParams(**audio_data)

@@ -3,37 +3,39 @@ import uuid
 
 import ffmpeg
 
-from worker.src.worker.domain.dto.video import VideoParamsDTO
+from worker.infrastructure.dto.video import AudioParams, VideoParams
 
 
 def impose_silence_audio_with_ffmpeg(
-    *, input_filepath: str, workdir: str, video_params: VideoParamsDTO
+    *,
+    input_filepath: str,
+    workdir: str,
+    video_params: VideoParams,
+    audio_params: AudioParams | None,
 ) -> str:
     # Use the smalliest params for silent audio
     default_bitrate = "96000"
     default_ar = "22050"
 
-    ap = video_params.audio_params
-    if ap is None:
+    if audio_params is None:
         audio_bitrate = default_bitrate
         ar = default_ar
     else:
-        audio_bitrate = ap.audio_bitrate or default_bitrate
-        ar = ap.ar or default_ar
+        audio_bitrate = audio_params.audio_bitrate or default_bitrate
+        ar = audio_params.ar or default_ar
 
-    audio_params = {
-        "b:a": audio_bitrate,
-        "ar": ar,
-    }
-
-    out_filename = f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
+    out_filename = f"{uuid.uuid4().hex}.{video_params.video_format}"
     output_path = os.path.join(workdir, out_filename)
 
     fltr = "lavfi"  # Use lavfi to generate silence via ffmpeg anullsrc filter
-    vd = video_params.video_params.video_duration
+    vd = video_params.video_duration
 
+    audio_kwargs = {
+        "b:a": audio_bitrate,
+        "ar": ar,
+    }
     silent = ffmpeg.input(
-        f"anullsrc=channel_layout=stereo:sample_rate={audio_params['ar']}",
+        f"anullsrc=channel_layout=stereo:sample_rate={audio_kwargs['ar']}",
         format=fltr,
         t=vd,
     )
@@ -44,7 +46,7 @@ def impose_silence_audio_with_ffmpeg(
         output_path,
         vcodec="copy",
         acodec="aac",  # standart audio codec for all audio and for silent also
-        **audio_params,
+        **audio_kwargs,
     )
     try:
         cmd.run(capture_stdout=True, capture_stderr=True)

@@ -4,82 +4,111 @@ import tempfile
 import uuid
 from collections.abc import Callable
 
-from worker.src.worker.domain.dto.task import (
+from common.domain import enums
+
+from worker.domain.dto.task import (
     TaskCompressParamsDTO,
     TaskConvertParamsDTO,
     TaskCuttingParamsDTO,
-    TaskDTO,
     TaskJoiningParamsDTO,
+    TaskParams,
     TaskSubtitlesParamsDTO,
 )
-from worker.src.worker.domain.dto.video import AudioParams, VideoParamsDTO
-from worker.src.worker.domain.enum.task import TaskType, VideoFormat
-from worker.src.worker.infrastructure.file_service import record_bytes_to_file
-from worker.src.worker.infrastructure.interface import VideoProcess
-from worker.src.worker.infrastructure.utils import get_video_type
-from worker.src.worker.infrastructure.video_processor.const import (
+from worker.domain.enum.task import VideoFormat
+from worker.infrastructure.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor.const import (
     DEFAULT_ACODEC,
     DEFAULT_VCODEC,
     allowed_acodec_to_vcodec,
     allowed_vcodec,
 )
-from worker.src.worker.infrastructure.video_processor.operations.audio_silence import (
-    impose_silence_audio_with_ffmpeg,
-)
-from worker.src.worker.infrastructure.video_processor.operations.compress import (
+from worker.infrastructure.video_processor.file_service import record_bytes_to_file
+from worker.infrastructure.video_processor.operations.compress import (
     compressing_video,
 )
-from worker.src.worker.infrastructure.video_processor.operations.convertation import (
-    convertating_video,
+from worker.infrastructure.video_processor.operations.convertation import (
+    convertation_video,
 )
-from worker.src.worker.infrastructure.video_processor.operations.cut import (
+from worker.infrastructure.video_processor.operations.cut import (
     cutting_video,
 )
-from worker.src.worker.infrastructure.video_processor.operations.join import (
+from worker.infrastructure.video_processor.operations.join import (
     join_video_demuxer,
 )
-from worker.src.worker.infrastructure.video_processor.operations.subtitles import (
+from worker.infrastructure.video_processor.operations.subtitles import (
     subtitling_video,
 )
-from worker.src.worker.infrastructure.video_processor.operations.transcode import (
+from worker.infrastructure.video_processor.operations.transcode import (
     transcode_once,
     transcode_twice,
 )
-from worker.src.worker.infrastructure.video_processor.probe import get_video_params
+from worker.infrastructure.video_processor.probe import (
+    get_audio_params,
+    get_video_params,
+)
+from worker.infrastructure.video_processor.tools.audio_silence import (
+    impose_silence_audio_with_ffmpeg,
+)
+from worker.infrastructure.video_processor.utils import get_video_type
 
 
-class VideoProcessorFFmpeg(VideoProcess):
-    def process(self, video_bytes: bytes, task: TaskDTO, task_type: TaskType) -> bytes:
-        _, video_format = get_video_type(video_bytes=video_bytes)
+class VideoProcessorFFmpeg:
+    def __init__(self, *, path_prefix: str = "worker-") -> None:
+        self.path_prefix = path_prefix
 
-        tmpdir = tempfile.mkdtemp(prefix="worker-")
+    def process(
+        self, video_bytes: bytes, task: TaskParams, task_type: enums.TaskType
+    ) -> bytes:
+        video_format = get_video_type(video_bytes=video_bytes)
+
+        tmpdir = tempfile.mkdtemp(self.path_prefix)
+
+        input_path = record_bytes_to_file(
+            b=video_bytes, tmpdir=tmpdir, video_format=video_format
+        )
+        vp = get_video_params(video_path=input_path)
+        vp.video_format = video_format
+        ap = get_audio_params(video_path=input_path)
+
+        handler = self._take_video_handler_by_task(task_type=task_type)
+        output_path: str = handler(
+            input_filepath=input_path,
+            task=task,
+            workdir=tmpdir,
+            target_video_params=vp,
+            target_audio_params=ap,
+        )
 
         try:
-            input_path = record_bytes_to_file(
-                b=video_bytes, tmpdir=tmpdir, video_format=video_format
-            )
-            vp = get_video_params(video_path=input_path)
-            vp.video_params.video_format = video_format
-
-            handler = self._take_video_handler_by_task(task_type=task_type)
-            output_path: str = handler(
-                input_filepath=input_path,
-                task=task.task,
-                workdir=tmpdir,
-                video_params=vp,
-            )
-
             with open(output_path, "rb") as out:
-                b: bytes = out.read()
-                return b
+                content: bytes = out.read()
+        except OSError as e:
+            raise FileNotFoundError(f"read output file error: {e}") from e
 
-        except Exception as err:
-            raise RuntimeError(f"execute usecasse func error: {err}") from err
         finally:
             try:
                 shutil.rmtree(tmpdir)
             except OSError as e:
                 raise OSError("Deleting directory error") from e
+
+        return content
+
+    def _take_video_handler_by_task(
+        self, *, task_type: enums.TaskType
+    ) -> Callable[..., str]:
+        match task_type:
+            case enums.TaskType.VIDEO_CUTTING:
+                return self._cut
+            case enums.TaskType.VIDEO_JOINING:
+                return self._join
+            case enums.TaskType.SUBTITLING:
+                return self._subtitles
+            case enums.TaskType.CONVERTATION:
+                return self._convertation
+            case enums.TaskType.COMPRESSION:
+                return self._compress
+            case _:
+                raise ValueError(f"Unsupported task type: {task_type}")
 
     def _subtitles(
         self,
@@ -87,32 +116,21 @@ class VideoProcessorFFmpeg(VideoProcess):
         input_filepath: str,
         task: TaskSubtitlesParamsDTO,
         workdir: str,
-        video_params: VideoParamsDTO,
+        target_video_params: VideoParams,
+        target_audio_params: AudioParams | None,
     ) -> str:
         out_path = os.path.join(
-            workdir, f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
+            workdir, f"{uuid.uuid4().hex}.{target_video_params.video_format}"
         )
         subtitle_path = os.path.join(workdir, f"{uuid.uuid4().hex}.srt")
 
         res = subtitling_video(
             subtitle_path=subtitle_path,
-            srt_bytes=task.srt_bytes,
+            task=task,
             input_filepath=input_filepath,
             out_path=out_path,
         )
         return res
-
-    def _take_video_handler_by_task(self, *, task_type: TaskType) -> Callable[..., str]:
-        handlers: dict[str, Callable[..., str]] = {
-            TaskType.VIDEO_CUTTING.value: (self._cut),
-            TaskType.VIDEO_JOINING.value: (self._join),
-            TaskType.SUBTITLING.value: (self._subtitles),
-            TaskType.CONVERTATION.value: (self._convertation),
-            TaskType.COMPRESSION.value: (self._compress),
-        }
-
-        func = handlers[task_type.value]
-        return func
 
     def _convertation(
         self,
@@ -120,14 +138,15 @@ class VideoProcessorFFmpeg(VideoProcess):
         input_filepath: str,
         task: TaskConvertParamsDTO,
         workdir: str,
-        video_params: VideoParamsDTO,
+        target_video_params: VideoParams,
+        target_audio_params: AudioParams | None,
     ) -> str:
-        if task.to_fmt not in VideoFormat.__members__.values():
+        if task.to_fmt not in (v.value for v in VideoFormat):
             raise ValueError(f"{task.to_fmt} not allowed in FFMPEG")
 
         out_filename = f"{uuid.uuid4().hex}.{task.to_fmt}"
         output_path = os.path.join(workdir, out_filename)
-        res = convertating_video(
+        res = convertation_video(
             input_filepath=input_filepath, output_path=output_path, to_fmt=task.to_fmt
         )
         return res
@@ -138,15 +157,17 @@ class VideoProcessorFFmpeg(VideoProcess):
         input_filepath: str,
         task: TaskCuttingParamsDTO,
         workdir: str,
-        video_params: VideoParamsDTO,
+        target_video_params: VideoParams,
+        target_audio_params: AudioParams | None,
     ) -> str:
-        out_name = f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
+        out_name = f"{uuid.uuid4().hex}.{target_video_params.video_format}"
         output_path = os.path.join(workdir, out_name)
 
         res = cutting_video(
             input_filepath=input_filepath,
             output_path=output_path,
-            video_params=video_params,
+            video_params=target_video_params,
+            audio_params=target_audio_params,
             start_time=task.start_time,
             end_time=task.end_time,
         )
@@ -159,16 +180,18 @@ class VideoProcessorFFmpeg(VideoProcess):
         input_filepath: str,
         task: TaskCompressParamsDTO,
         workdir: str,
-        video_params: VideoParamsDTO,
+        target_video_params: VideoParams,
+        target_audio_params: AudioParams | None,
     ) -> str:
-        out_name = f"{uuid.uuid4().hex}.{video_params.video_params.video_format}"
+        out_name = f"{uuid.uuid4().hex}.{target_video_params.video_format}"
         output_path = os.path.join(workdir, out_name)
 
         res = compressing_video(
             input_filepath=input_filepath,
             output_path=output_path,
             compress_level=task.compress_level,
-            video_params=video_params,
+            video_params=target_video_params,
+            audio_params=target_audio_params,
         )
         return res
 
@@ -178,48 +201,55 @@ class VideoProcessorFFmpeg(VideoProcess):
         input_filepath: str,
         task: TaskJoiningParamsDTO,
         workdir: str,
-        video_params: VideoParamsDTO,
+        target_video_params: VideoParams,
+        target_audio_params: AudioParams | None,
     ) -> str:
-        assert isinstance(video_params.audio_params, AudioParams)
-        assert isinstance(video_params.audio_params.acodec, str)
-        if (
-            not isinstance(video_params.audio_params.acodec, str)
-            or video_params.audio_params is None
+        def ensure_audio(*, audio_params: AudioParams | None) -> AudioParams:
+            if audio_params is None or not isinstance(audio_params.acodec, str):
+                raise ValueError("Audio stream is required for joining videos")
+            return audio_params
+
+        if target_audio_params is None or not isinstance(
+            target_audio_params.acodec, str
         ):
             input_filepath = impose_silence_audio_with_ffmpeg(
                 input_filepath=input_filepath,
                 workdir=workdir,
-                video_params=video_params,
+                video_params=target_video_params,
+                audio_params=target_audio_params,
             )
-            video_params = get_video_params(video_path=input_filepath)
+        target_video_params = get_video_params(video_path=input_filepath)
+        target_audio_params = get_audio_params(video_path=input_filepath)
+        target_audio_params = ensure_audio(audio_params=target_audio_params)
 
         "Change on new supporter vcodec if video or audio has old codec"
         if (
-            video_params.video_params.vcodec not in allowed_vcodec
-            or video_params.audio_params.acodec
-            in allowed_acodec_to_vcodec.get(video_params.video_params.vcodec, set())
+            target_video_params.vcodec not in allowed_vcodec
+            or target_audio_params.acodec
+            in allowed_acodec_to_vcodec.get(target_video_params.vcodec, set())
         ):
-            target_vp = video_params
-            target_vp = video_params
+            target_vp = target_video_params
+            target_ap = target_audio_params
 
-            assert isinstance(target_vp.audio_params, AudioParams)
-            assert isinstance(target_vp.audio_params.acodec, str)
-
-            target_vp.video_params.vcodec = DEFAULT_VCODEC
-            target_vp.audio_params.acodec = DEFAULT_ACODEC
+            target_vp.vcodec = DEFAULT_VCODEC
+            target_ap.acodec = DEFAULT_ACODEC
             input_filepath = transcode_once(
                 tmp_in=input_filepath,
                 workdir=workdir,
-                current_vp=video_params,
+                current_vp=target_video_params,
+                current_ap=target_audio_params,
                 target_vp=target_vp,
+                target_ap=target_ap,
             )
-            video_params = get_video_params(video_path=input_filepath)
+            target_video_params = get_video_params(video_path=input_filepath)
+            target_audio_params = get_audio_params(video_path=input_filepath)
+            target_audio_params = ensure_audio(audio_params=target_audio_params)
 
-        task.videos = sorted(task.videos, key=lambda x: x.order)
+        task.videos = sorted(task.videos, key=lambda x: (x.order, x.timestamp))
         for video_bytes in task.videos:
             tmp_in = os.path.join(
                 workdir,
-                f"{uuid.uuid4().hex}.tmp.{video_params.video_params.video_format}",
+                f"{uuid.uuid4().hex}.tmp.{target_video_params.video_format}",
             )
 
             try:
@@ -227,52 +257,60 @@ class VideoProcessorFFmpeg(VideoProcess):
                     file.write(video_bytes.video_bytes)
             except Exception as err:
                 raise FileNotFoundError(f"write bytes into file {err=}") from err
-            file_info = get_video_params(video_path=tmp_in)
+            current_video_params = get_video_params(video_path=tmp_in)
+            current_audio_params = get_audio_params(video_path=tmp_in)
 
-            assert isinstance(file_info.audio_params, AudioParams)
-            assert isinstance(file_info.audio_params.acodec, str)
-            if (
-                not isinstance(file_info.audio_params.acodec, str)
-                or not file_info.audio_params
+            if not current_audio_params or not isinstance(
+                current_audio_params.acodec, str
             ):
                 tmp_in = impose_silence_audio_with_ffmpeg(
-                    input_filepath=tmp_in, workdir=workdir, video_params=video_params
+                    input_filepath=tmp_in,
+                    workdir=workdir,
+                    video_params=current_video_params,
+                    audio_params=target_audio_params,
                 )
-                file_info = get_video_params(video_path=tmp_in)
+                current_video_params = get_video_params(video_path=tmp_in)
+                current_audio_params = get_audio_params(video_path=tmp_in)
+                current_audio_params = ensure_audio(audio_params=current_audio_params)
             if (
-                file_info.video_params != video_params.video_params
-                or file_info.audio_params != video_params.audio_params
+                current_video_params != target_video_params
+                or current_audio_params != target_audio_params
             ):
                 if task.save_quality:
                     tmp_in = transcode_twice(
                         tmp_in=tmp_in,
                         workdir=workdir,
-                        current_vp=file_info,
-                        target_vp=video_params,
+                        current_vp=current_video_params,
+                        target_vp=target_video_params,
+                        current_ap=current_audio_params,
+                        target_ap=target_audio_params,
                     )
                 else:
                     tmp_in = transcode_once(
                         tmp_in=tmp_in,
                         workdir=workdir,
-                        current_vp=file_info,
-                        target_vp=video_params,
+                        current_vp=current_video_params,
+                        target_vp=target_video_params,
+                        current_ap=current_audio_params,
+                        target_ap=target_audio_params,
                     )
-                file_info = get_video_params(video_path=tmp_in)
+                current_video_params = get_video_params(video_path=tmp_in)
+                current_audio_params = get_audio_params(video_path=tmp_in)
+                current_audio_params = ensure_audio(audio_params=current_audio_params)
 
-            try:
                 demuxer_list = os.path.join(workdir, f"{uuid.uuid4().hex}-txt-list.txt")
                 with open(demuxer_list, "w") as f:
                     f.write(f"file '{input_filepath}'\n")
                     f.write(f"file '{tmp_in}'\n")
                 output = os.path.join(
                     workdir,
-                    f"{uuid.uuid4().hex}.{video_params.video_params.video_format}",
+                    f"{uuid.uuid4().hex}.{target_video_params.video_format}",
                 )
-                join_video_demuxer(demuxer_list=demuxer_list, output=output)
+                try:
+                    join_video_demuxer(demuxer_list=demuxer_list, output=output)
+                except Exception as e:
+                    stderr = getattr(e, "stderr", None)
+                    msg = stderr.decode(errors="ignore") if stderr else str(e)
+                    raise RuntimeError(f"ffmpeg subtitles failed: {msg}") from e
                 os.replace(output, input_filepath)
-
-            except Exception as e:
-                stderr = getattr(e, "stderr", None)
-                msg = stderr.decode(errors="ignore") if stderr else str(e)
-                raise RuntimeError(f"ffmpeg subtitles failed: {msg}") from e
         return input_filepath

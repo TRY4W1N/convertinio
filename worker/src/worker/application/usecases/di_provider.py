@@ -1,8 +1,8 @@
 from dishka import Provider, Scope, provide
 from s3lib.proto import S3StorageProto
 
-from worker.src.worker.application import ports
-from worker.src.worker.application.usecases.processing_usecase import ProcessingUsecase
+from worker.application import ports
+from worker.application.usecases.processing_usecase import ProcessingUsecase
 
 
 class UsecaseProvider(Provider):

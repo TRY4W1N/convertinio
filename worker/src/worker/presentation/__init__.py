@@ -1,4 +1,4 @@
-from worker.src.worker.presentation.subscribers.controllers.router import (
+from worker.presentation.subscribers.controllers.router import (
     subscribers_router,
 )
 

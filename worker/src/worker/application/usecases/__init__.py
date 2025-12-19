@@ -1,3 +1,3 @@
-from worker.src.worker.application.usecases.processing_usecase import ProcessingUsecase
+from worker.application.usecases.processing_usecase import ProcessingUsecase
 
 __all__ = ["ProcessingUsecase"]

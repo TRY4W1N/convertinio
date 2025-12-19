@@ -23,6 +23,32 @@ class DefaultProfileLevel(TypedDict):
     level: str | None
 
 
+mime_to_ext = {
+    "mp4": "mp4",
+    "x-msvideo": "avi",
+    "x-matroska": "mkv",
+    "webm": "webm",
+    "quicktime": "mov",
+    "x-flv": "flv",
+    "x-ms-wmv": "wmv",
+    "mpeg": "mpeg",
+    "mpg": "mpg",
+    "3gpp": "3gp",
+    "ogg": "ogv",
+    "mp2t": "ts",
+    "m2ts": "m2ts",
+    "dvd": "vob",
+    "x-f4v": "f4v",
+    "mxf": "mxf",
+    "x-ms-asf": "asf",
+    "vnd.rn-realmedia": "rm",
+    "vnd.rn-realmedia-vbr": "rmvb",
+    "x-dv": "dv",
+    "gif": "gif",
+    "apng": "apng",
+}
+
+
 allowed_profiles_levels: dict[str, ProfilesLevels] = {
     "h264": {
         "profiles": ["baseline", "main", "high", "high10", "high422", "high444"],

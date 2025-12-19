@@ -1,20 +1,18 @@
 from typing import Any
 
-from worker.src.worker.domain.dto.video import VideoParamsDTO
+from worker.infrastructure.dto.video import AudioParams, VideoParams
 
 
 def get_video_kwargs(
-    video_params: VideoParamsDTO,
+    video_params: VideoParams,
 ) -> tuple[list[tuple[str, Any]], dict[str, Any]]:
     filters = []
     output_kwargs = {}
 
-    vp = video_params.video_params
+    output_kwargs["vcodec"] = video_params.vcodec
 
-    output_kwargs["vcodec"] = vp.vcodec
-
-    if vp.video_bitrate:
-        bitrate = vp.video_bitrate
+    if video_params.video_bitrate:
+        bitrate = video_params.video_bitrate
         output_kwargs.update(
             {
                 "b:v": bitrate,
@@ -24,47 +22,46 @@ def get_video_kwargs(
             }
         )
 
-    if vp.pix_fmt:
-        output_kwargs["pix_fmt"] = vp.pix_fmt
+    if video_params.pix_fmt:
+        output_kwargs["pix_fmt"] = video_params.pix_fmt
 
-    if vp.r:
+    if video_params.r:
         try:
-            if "/" in vp.r:
+            if "/" in video_params.r:
                 "if fps format str = 180/30"
-                num, den = map(int, vp.r.split("/"))
+                num, den = map(int, video_params.r.split("/"))
                 fps = num / den if den != 0 else 0
             else:
-                fps = float(vp.r)
+                fps = float(video_params.r)
             output_kwargs["r"] = str(int(fps))
         except Exception as e:
             raise ValueError(f"cant get fps from video params {e=}") from e
 
-    if vp.has_b_frames is not None:
-        output_kwargs["bf"] = str(int(vp.has_b_frames))
+    if video_params.has_b_frames is not None:
+        output_kwargs["bf"] = str(int(video_params.has_b_frames))
 
-    if vp.profile:
-        output_kwargs["profile:v"] = vp.profile
+    if video_params.profile:
+        output_kwargs["profile:v"] = video_params.profile
 
-    if vp.level:
-        output_kwargs["level"] = vp.level
+    if video_params.level:
+        output_kwargs["level"] = video_params.level
 
-    if vp.width and vp.height:
-        filters.append(("scale", f"{vp.width} {vp.height}"))
+    if video_params.width and video_params.height:
+        filters.append(("scale", f"{video_params.width} {video_params.height}"))
 
-    if vp.aspect:
-        filters.append(("setdar", vp.aspect.replace(":", "/")))
+    if video_params.aspect:
+        filters.append(("setdar", video_params.aspect.replace(":", "/")))
 
-    if vp.sample_aspect_ratio:
-        filters.append(("setsar", vp.sample_aspect_ratio.replace(":", "/")))
-
+    if video_params.sample_aspect_ratio:
+        filters.append(("setsar", video_params.sample_aspect_ratio.replace(":", "/")))
     return filters, output_kwargs
 
 
-def get_audio_kwargs(video_params: VideoParamsDTO) -> dict[str, Any]:
+def get_audio_kwargs(*, audio_params: AudioParams) -> dict[str, Any]:
     kwargs = {}
 
-    if video_params.audio_params:
-        ap = video_params.audio_params
+    if audio_params:
+        ap = audio_params
 
         if ap.acodec:
             kwargs["acodec"] = ap.acodec

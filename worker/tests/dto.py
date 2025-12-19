@@ -1,11 +1,9 @@
 from dataclasses import dataclass
 
-from worker.src.worker.domain.enum.task import VideoFormat
-
 
 @dataclass
-class VideoParamertsTestDTO:
-    video_format: VideoFormat
+class VideoParametersTestDTO:
+    video_format: str
     fps: int
     height: int
     width: int

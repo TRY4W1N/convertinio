@@ -1,7 +1,7 @@
 from dishka import AsyncContainer, make_async_container
 
-from worker.src.worker.application.usecases.di_provider import UsecaseProvider
-from worker.src.worker.infrastructure.di_provider import InfrastructureProvider
+from worker.application.usecases.di_provider import UsecaseProvider
+from worker.infrastructure.di_provider import InfrastructureProvider
 
 
 def build_container() -> AsyncContainer:

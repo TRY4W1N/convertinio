@@ -1,4 +1,4 @@
-from worker.src.worker.infrastructure.video_processor.const import (
+from worker.infrastructure.video_processor.const import (
     allowed_profiles_levels,
     default_profiles_levels,
 )

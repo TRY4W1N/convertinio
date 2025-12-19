@@ -9,7 +9,7 @@ from faststream.rabbit import RabbitRouter
 from pydantic import ValidationError
 from structlog import get_logger
 
-from worker.src.worker.application.usecases import ProcessingUsecase
+from worker.application.usecases import ProcessingUsecase
 
 logger: logging.Logger = get_logger()
 processing_router = RabbitRouter()
