@@ -119,16 +119,18 @@ class VideoProcessorFFmpeg:
         target_video_params: VideoParams,
         target_audio_params: AudioParams | None,
     ) -> str:
-        out_path = os.path.join(
-            workdir, f"{uuid.uuid4().hex}.{target_video_params.video_format}"
-        )
-        subtitle_path = os.path.join(workdir, f"{uuid.uuid4().hex}.srt")
+        """
+        mkv - uniq container that ONLY supports subtitles
+        """
+        out_path = os.path.join(workdir, f"{uuid.uuid4().hex}.mkv")
+        subtitle_path = os.path.join(workdir, f"{uuid.uuid4().hex}.ass")
 
         res = subtitling_video(
             subtitle_path=subtitle_path,
             task=task,
             input_filepath=input_filepath,
             out_path=out_path,
+            video_params=target_video_params,
         )
         return res
 

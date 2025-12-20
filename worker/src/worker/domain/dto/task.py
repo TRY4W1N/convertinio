@@ -24,10 +24,15 @@ class TaskCompressParamsDTO:
 
 @dataclass(slots=True, frozen=True)
 class TaskSubtitlesParamsDTO:
-    srt_bytes: bytes
-    # color: str # in format &HAABBGGRR&
-    # size: int
-    # style: str
+    info_bytes: bytes
+    font_name: str = "Arial"
+    font_size: int = 20
+    primary_color: str = "&H00FFFFFF"  # AABBGGRR
+    outline_color: str = "&H00000000"
+    border_style: int = 1  # 1 = outline
+    outline: int = 2
+    shadow: int = 0
+    alignment: int = 2  # bottom-center
 
 
 @dataclass

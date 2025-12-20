@@ -92,20 +92,17 @@ def test_subtitles_ok(create_test_video: Callable[..., str], tmp_dir: str) -> No
     # Arrange
     tv = create_test_video(tmp_dir=tmp_dir)
     # Arrange
-    first_sub = "Hello"
-    second_sub = "World"
-    text = f"""1
-    00:00:00,000 --> 00:00:01,500
-    {first_sub}
-
-    2
-    00:00:01,500 --> 00:00:02,000
-    {second_sub}
-    """
+    hello = "Hello"
+    world = "World"
+    first_sub = f"Dialogue: 0,0:00:00.00,0:00:01.50,Default,,0,0,0,,{hello}"
+    second_sub = f"Dialogue: 0,0:00:01.50,0:00:02.00,Default,,0,0,0,,{world}"
+    text = first_sub + "\n" + second_sub
     srt_text = text.encode("utf-8")
 
     task = TaskSubtitlesParamsDTO(
-        srt_bytes=srt_text,
+        info_bytes=srt_text,
+        font_size=40,
+        primary_color="&H000000FF",
     )
     task_type = enums.TaskType.SUBTITLING
     video_bytes = read_file(tv)
@@ -135,8 +132,8 @@ def test_subtitles_ok(create_test_video: Callable[..., str], tmp_dir: str) -> No
 
     blocks = [b.strip() for b in srt_text.strip().split("\n\n") if b.strip()]
     assert len(blocks) == 2
-    assert first_sub in blocks[0]
-    assert second_sub in blocks[1]
+    assert hello in blocks[0]
+    assert world in blocks[1]
 
 
 # pytest tests/video_processing/ffmpeg_processing/test_worker.py::test_join_save_quality_false_ok -v -s # noqa: E501
