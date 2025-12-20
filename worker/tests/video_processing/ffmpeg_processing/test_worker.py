@@ -1,6 +1,7 @@
 import datetime
 import os
 from collections.abc import Callable
+from pathlib import Path
 
 import ffmpeg
 import magic
@@ -194,45 +195,45 @@ def test_join_save_quality_false_ok(
 
 
 # pytest tests/video_processing/ffmpeg_processing/test_worker.py::test_join_save_quality_true_ok -v -s  # noqa: E501
-# def test_join_save_quality_true_ok(tmp_dir: str) -> None:
-#     # Arrange
-#     tempfile_dir = str(tmp_dir)
-#     current = Path(__file__).parent
-#     root = current.parent.parent
-#     main_video_path = root / "asserts/video/video_1.MP4"
-#     video_add_path = root / "asserts/video/video_2.MOV"
+def test_join_save_quality_true_ok(tmp_dir: str) -> None:
+    # Arrange
+    tempfile_dir = str(tmp_dir)
+    current = Path(__file__).parent
+    root = current.parent.parent
+    main_video_path = root / "asserts/video/video_2.MOV"
+    video_add_path = root / "asserts/video/video_1.MP4"
 
-#     v_a_bytes = read_file(str(main_video_path))
-#     v_b_bytes = read_file(str(video_add_path))
-#     vr = VideoRefDTO(video_bytes=v_b_bytes, order=1)
-#     task = TaskJoiningParamsDTO(videos=[vr], save_quality=True)
+    v_a_bytes = read_file(str(main_video_path))
+    v_b_bytes = read_file(str(video_add_path))
+    vr = VideoRefDTO(video_bytes=v_b_bytes, order=1)
+    task = TaskJoiningParamsDTO(videos=[vr], save_quality=True)
 
-#     task_type = enums.TaskType.VIDEO_JOINING
-#     video_a_info = ffmpeg.probe(main_video_path)
-#     video_b_info = ffmpeg.probe(video_add_path)
+    task_type = enums.TaskType.VIDEO_JOINING
+    video_a_info = ffmpeg.probe(main_video_path)
+    video_b_info = ffmpeg.probe(video_add_path)
 
-#     duration_a = float(video_a_info["format"]["duration"])
-#     duration_b = float(video_b_info["format"]["duration"])
+    duration_a = float(video_a_info["format"]["duration"])
+    duration_b = float(video_b_info["format"]["duration"])
 
-#     arrange_duration = duration_a + duration_b
+    arrange_duration = duration_a + duration_b
 
-#     # Act
-#     uc = VideoProcessorFFmpeg()
-#     res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
+    # Act
+    uc = VideoProcessorFFmpeg()
+    res = uc.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
-#     # Assert
-#     input_path = write_file(tmp_dir=tempfile_dir, content=res, file_ext="mp4")
+    # Assert
+    input_path = write_file(tmp_dir=tempfile_dir, content=res, file_ext="mp4")
 
-#     video_info = ffmpeg.probe(input_path)
-#     res_duration = float(video_info["format"]["duration"])
+    video_info = ffmpeg.probe(input_path)
+    res_duration = float(video_info["format"]["duration"])
 
-#     """
-#     because ffmpeg.probe gives a video duration from ex. 18.33s to 18.3s
-#     sometimes we can get uncorrect round of time
-#     """
-#     assert arrange_duration - 1 <= res_duration <= arrange_duration + 1
-#     if os.path.exists(path=input_path):
-#         os.remove(path=input_path)
+    """
+    because ffmpeg.probe gives a video duration from ex. 18.33s to 18.3s
+    sometimes we can get uncorrect round of time
+    """
+    assert arrange_duration - 1 <= res_duration <= arrange_duration + 1
+    if os.path.exists(path=input_path):
+        os.remove(path=input_path)
 
 
 # ТЕСТ ЧИСТО ЧТОБЫ КОНКРЕТНЫЕ ВИДЕО ПОСМОТРЕТЬ КАК СОЕДИНЯТСЯ
