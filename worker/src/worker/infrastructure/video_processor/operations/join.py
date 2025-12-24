@@ -16,6 +16,6 @@ def join_video_demuxer(*, demuxer_list: str, output: str) -> str:
     except Exception as err:
         stderr = getattr(err, "stderr", None)
         msg = stderr.decode(errors="ignore") if stderr else str(err)
-        raise RuntimeError(f"ffmpeg subtitles failed: {msg}") from err
+        raise RuntimeError(f"ffmpeg join failed: {msg}") from err
 
     return output

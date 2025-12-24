@@ -4,11 +4,11 @@ from typing import Any
 
 import ffmpeg
 
-from worker.infrastructure.dto.video import AudioParams, VideoParams
 from worker.infrastructure.video_processor.args_builder import (
     get_audio_kwargs,
     get_video_kwargs,
 )
+from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
 from worker.infrastructure.video_processor.profiles import (
     normalize_profile_level,
 )
@@ -53,7 +53,7 @@ def transcode_twice(
 
     duration = float(current_vp.video_duration)
 
-    # Fisrt round
+    # First round
     pass1_kwargs = base_video_kwargs.copy()
     pass1_kwargs.update(
         {"pass": 1, "passlogfile": passlog, "preset": "medium", "an": None}

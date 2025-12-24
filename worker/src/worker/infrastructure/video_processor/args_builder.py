@@ -1,6 +1,6 @@
 from typing import Any
 
-from worker.infrastructure.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
 
 
 def get_video_kwargs(
@@ -28,14 +28,14 @@ def get_video_kwargs(
     if video_params.r:
         try:
             if "/" in video_params.r:
-                "if fps format str = 180/30"
+                # fps format can be like "180/30"
                 num, den = map(int, video_params.r.split("/"))
                 fps = num / den if den != 0 else 0
             else:
                 fps = float(video_params.r)
             output_kwargs["r"] = str(int(fps))
         except Exception as e:
-            raise ValueError(f"cant get fps from video params {e=}") from e
+            raise ValueError(f"can't get fps from video params {e=}") from e
 
     if video_params.has_b_frames is not None:
         output_kwargs["bf"] = str(int(video_params.has_b_frames))

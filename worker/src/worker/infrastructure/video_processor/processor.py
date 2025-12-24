@@ -15,33 +15,15 @@ from worker.domain.dto.task import (
     TaskSubtitlesParamsDTO,
 )
 from worker.domain.enum.task import VideoFormat
-from worker.infrastructure.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor import operations
 from worker.infrastructure.video_processor.const import (
     DEFAULT_ACODEC,
     DEFAULT_VCODEC,
     allowed_acodec_to_vcodec,
     allowed_vcodec,
 )
+from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
 from worker.infrastructure.video_processor.file_service import record_bytes_to_file
-from worker.infrastructure.video_processor.operations.compress import (
-    compressing_video,
-)
-from worker.infrastructure.video_processor.operations.convertation import (
-    convertation_video,
-)
-from worker.infrastructure.video_processor.operations.cut import (
-    cutting_video,
-)
-from worker.infrastructure.video_processor.operations.join import (
-    join_video_demuxer,
-)
-from worker.infrastructure.video_processor.operations.subtitles import (
-    subtitling_video,
-)
-from worker.infrastructure.video_processor.operations.transcode import (
-    transcode_once,
-    transcode_twice,
-)
 from worker.infrastructure.video_processor.probe import (
     get_audio_params,
     get_video_params,
@@ -104,7 +86,7 @@ class VideoProcessorFFmpeg:
             case enums.TaskType.SUBTITLING:
                 return self._subtitles
             case enums.TaskType.CONVERTATION:
-                return self._convertation
+                return self._conversion
             case enums.TaskType.COMPRESSION:
                 return self._compress
             case _:
@@ -120,12 +102,12 @@ class VideoProcessorFFmpeg:
         target_audio_params: AudioParams | None,
     ) -> str:
         """
-        mkv - uniq container that ONLY supports subtitles
+        mkv - unique container that ONLY supports subtitles
         """
         out_path = os.path.join(workdir, f"{uuid.uuid4().hex}.mkv")
         subtitle_path = os.path.join(workdir, f"{uuid.uuid4().hex}.ass")
 
-        res = subtitling_video(
+        res = operations.subtitling_video(
             subtitle_path=subtitle_path,
             task=task,
             input_filepath=input_filepath,
@@ -134,7 +116,7 @@ class VideoProcessorFFmpeg:
         )
         return res
 
-    def _convertation(
+    def _conversion(
         self,
         *,
         input_filepath: str,
@@ -144,11 +126,11 @@ class VideoProcessorFFmpeg:
         target_audio_params: AudioParams | None,
     ) -> str:
         if task.to_fmt not in (v.value for v in VideoFormat):
-            raise ValueError(f"{task.to_fmt} not allowed in FFMPEG")
+            raise ValueError(f"{task.to_fmt} not allowed in FFmpeg")
 
         out_filename = f"{uuid.uuid4().hex}.{task.to_fmt}"
         output_path = os.path.join(workdir, out_filename)
-        res = convertation_video(
+        res = operations.conversion_video(
             input_filepath=input_filepath, output_path=output_path, to_fmt=task.to_fmt
         )
         return res
@@ -165,7 +147,7 @@ class VideoProcessorFFmpeg:
         out_name = f"{uuid.uuid4().hex}.{target_video_params.video_format}"
         output_path = os.path.join(workdir, out_name)
 
-        res = cutting_video(
+        res = operations.cutting_video(
             input_filepath=input_filepath,
             output_path=output_path,
             video_params=target_video_params,
@@ -188,7 +170,7 @@ class VideoProcessorFFmpeg:
         out_name = f"{uuid.uuid4().hex}.{target_video_params.video_format}"
         output_path = os.path.join(workdir, out_name)
 
-        res = compressing_video(
+        res = operations.compressing_video(
             input_filepath=input_filepath,
             output_path=output_path,
             compress_level=task.compress_level,
@@ -224,18 +206,18 @@ class VideoProcessorFFmpeg:
         target_audio_params = get_audio_params(video_path=input_filepath)
         target_audio_params = ensure_audio(audio_params=target_audio_params)
 
-        "Change on new supporter vcodec if video or audio has old codec"
+        # Change to a supported vcodec if video/audio has an unsupported codec.
         if (
             target_video_params.vcodec not in allowed_vcodec
             or target_audio_params.acodec
-            in allowed_acodec_to_vcodec.get(target_video_params.vcodec, set())
+            not in allowed_acodec_to_vcodec.get(target_video_params.vcodec, set())
         ):
             target_vp = target_video_params
             target_ap = target_audio_params
 
             target_vp.vcodec = DEFAULT_VCODEC
             target_ap.acodec = DEFAULT_ACODEC
-            input_filepath = transcode_once(
+            input_filepath = operations.transcode_once(
                 tmp_in=input_filepath,
                 workdir=workdir,
                 current_vp=target_video_params,
@@ -247,6 +229,7 @@ class VideoProcessorFFmpeg:
             target_audio_params = get_audio_params(video_path=input_filepath)
             target_audio_params = ensure_audio(audio_params=target_audio_params)
 
+        normalized_input = False
         task.videos = sorted(task.videos, key=lambda x: (x.order, x.timestamp))
         for video_bytes in task.videos:
             tmp_in = os.path.join(
@@ -261,7 +244,6 @@ class VideoProcessorFFmpeg:
                 raise FileNotFoundError(f"write bytes into file {err=}") from err
             current_video_params = get_video_params(video_path=tmp_in)
             current_audio_params = get_audio_params(video_path=tmp_in)
-
             if not current_audio_params or not isinstance(
                 current_audio_params.acodec, str
             ):
@@ -274,12 +256,39 @@ class VideoProcessorFFmpeg:
                 current_video_params = get_video_params(video_path=tmp_in)
                 current_audio_params = get_audio_params(video_path=tmp_in)
                 current_audio_params = ensure_audio(audio_params=current_audio_params)
-            if (
+
+            needs_transcode = (
                 current_video_params != target_video_params
                 or current_audio_params != target_audio_params
-            ):
+            )
+
+            if needs_transcode and not normalized_input:
                 if task.save_quality:
-                    tmp_in = transcode_twice(
+                    input_filepath = operations.transcode_twice(
+                        tmp_in=input_filepath,
+                        workdir=workdir,
+                        current_vp=target_video_params,
+                        target_vp=target_video_params,
+                        current_ap=target_audio_params,
+                        target_ap=target_audio_params,
+                    )
+                else:
+                    input_filepath = operations.transcode_once(
+                        tmp_in=input_filepath,
+                        workdir=workdir,
+                        current_vp=target_video_params,
+                        target_vp=target_video_params,
+                        current_ap=target_audio_params,
+                        target_ap=target_audio_params,
+                    )
+                target_video_params = get_video_params(video_path=input_filepath)
+                target_audio_params = get_audio_params(video_path=input_filepath)
+                target_audio_params = ensure_audio(audio_params=target_audio_params)
+                normalized_input = True
+
+            if needs_transcode:
+                if task.save_quality:
+                    tmp_in = operations.transcode_twice(
                         tmp_in=tmp_in,
                         workdir=workdir,
                         current_vp=current_video_params,
@@ -288,7 +297,7 @@ class VideoProcessorFFmpeg:
                         target_ap=target_audio_params,
                     )
                 else:
-                    tmp_in = transcode_once(
+                    tmp_in = operations.transcode_once(
                         tmp_in=tmp_in,
                         workdir=workdir,
                         current_vp=current_video_params,
@@ -300,19 +309,22 @@ class VideoProcessorFFmpeg:
                 current_audio_params = get_audio_params(video_path=tmp_in)
                 current_audio_params = ensure_audio(audio_params=current_audio_params)
 
-                demuxer_list = os.path.join(workdir, f"{uuid.uuid4().hex}-txt-list.txt")
-                with open(demuxer_list, "w") as f:
-                    f.write(f"file '{input_filepath}'\n")
-                    f.write(f"file '{tmp_in}'\n")
-                output = os.path.join(
-                    workdir,
-                    f"{uuid.uuid4().hex}.{target_video_params.video_format}",
+            demuxer_list = os.path.join(workdir, f"{uuid.uuid4().hex}-txt-list.txt")
+            with open(demuxer_list, "w") as f:
+                f.write(f"file '{input_filepath}'\n")
+                f.write(f"file '{tmp_in}'\n")
+            output = os.path.join(
+                workdir,
+                f"{uuid.uuid4().hex}.{target_video_params.video_format}",
+            )
+            try:
+                operations.join_video_demuxer(
+                    demuxer_list=demuxer_list,
+                    output=output,
                 )
-                try:
-                    join_video_demuxer(demuxer_list=demuxer_list, output=output)
-                except Exception as e:
-                    stderr = getattr(e, "stderr", None)
-                    msg = stderr.decode(errors="ignore") if stderr else str(e)
-                    raise RuntimeError(f"ffmpeg subtitles failed: {msg}") from e
-                os.replace(output, input_filepath)
+            except Exception as e:
+                stderr = getattr(e, "stderr", None)
+                msg = stderr.decode(errors="ignore") if stderr else str(e)
+                raise RuntimeError(f"ffmpeg subtitles failed: {msg}") from e
+            os.replace(output, input_filepath)
         return input_filepath

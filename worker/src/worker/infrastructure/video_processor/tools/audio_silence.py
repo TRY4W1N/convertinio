@@ -3,7 +3,7 @@ import uuid
 
 import ffmpeg
 
-from worker.infrastructure.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
 
 
 def impose_silence_audio_with_ffmpeg(
@@ -13,7 +13,7 @@ def impose_silence_audio_with_ffmpeg(
     video_params: VideoParams,
     audio_params: AudioParams | None,
 ) -> str:
-    # Use the smalliest params for silent audio
+    # Use the smallest params for silent audio
     default_bitrate = "96000"
     default_ar = "22050"
 
@@ -45,7 +45,7 @@ def impose_silence_audio_with_ffmpeg(
         silent,
         output_path,
         vcodec="copy",
-        acodec="aac",  # standart audio codec for all audio and for silent also
+        acodec="aac",  # standard audio codec for all audio and for silent also
         **audio_kwargs,
     )
     try:
@@ -54,9 +54,9 @@ def impose_silence_audio_with_ffmpeg(
     except Exception as err:
         if os.path.exists(output_path):
             os.remove(output_path)
-        raise RuntimeError(
-            f"ffmpeg failed: {
-                err.stderr.decode() if hasattr(err, 'stderr') else str(err)
-            }"
-        ) from err
+        stderr = (
+            err.stderr.decode("utf-8", errors="ignore") if hasattr(err, "stderr") else ""
+        )
+        msg = stderr or str(err)
+        raise RuntimeError(f"ffmpeg failed: {msg}") from err
     return output_path

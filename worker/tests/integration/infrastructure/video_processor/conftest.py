@@ -10,7 +10,9 @@ import ffmpeg
 import numpy as np
 import pytest
 
-from tests.dto import VideoParametersTestDTO
+from tests.integration.infrastructure.video_processor.dto import (
+    VideoParametersTestDTO,
+)
 from worker.domain.enum.task import VideoFormat
 from worker.infrastructure.video_processor.probe import get_video_params
 from worker.infrastructure.video_processor.tools.audio_silence import (

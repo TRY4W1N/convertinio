@@ -1,7 +1,7 @@
 import ffmpeg
 
 from worker.domain.enum.task import CompressLevel
-from worker.infrastructure.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
 
 COMPRESS_DICT = {
     CompressLevel.LIGHT: {
@@ -45,7 +45,7 @@ def compressing_video(
     audio_params: AudioParams | None,
 ) -> str:
     """
-    CRF (Constant Rate Factor) - the highter value, the highter compress (0-51)
+    CRF (Constant Rate Factor) - the higher value, the higher compress (0-51)
     Preset - Controlling speed of compress - the slower preset, the better compress
     """
 

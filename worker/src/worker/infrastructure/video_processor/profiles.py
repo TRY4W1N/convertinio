@@ -7,7 +7,7 @@ from worker.infrastructure.video_processor.const import (
 def normalize_profile_level(
     *, vcodec: str, profile: str | None, level: str | None
 ) -> tuple[str | None, str | None]:
-    "if target vcodec cant use current profile and level we take default"
+    # If target vcodec cannot use current profile/level, fall back to defaults.
     if vcodec not in allowed_profiles_levels:
         return profile, level
 
