@@ -8,11 +8,13 @@ package-mode = false
 packages = [
     { include = "worker/src"},
     { include = "manager/src"},
+    { include = "tgbot/src"},
     { include = "common/src"}
 ]
 
 [tool.poetry.dependencies]
-python = "^3.12"
+python = ">=3.12,<3.15"
+aiogram = "^3.23.0"
 
 [tool.poetry.group.dev.dependencies]
 mypy = "^1.19.0"
@@ -74,6 +76,14 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["granian.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["aiogram"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["aiogram.*"]
 ignore_missing_imports = true
 
 
