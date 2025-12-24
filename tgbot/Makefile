@@ -6,7 +6,7 @@ clean:
 	pyclean . --debris
 
 test:
-	pytest tests/ -vs
+	pytest tests/ -vs --cov=tgbot --cov-report=term-missing --cov-report=html
 
 run:
 	set -a; . ./.env; set +a; python -m tgbot.main
