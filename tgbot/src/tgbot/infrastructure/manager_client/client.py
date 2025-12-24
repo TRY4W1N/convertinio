@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 import aiohttp
+from structlog import get_logger
 
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
@@ -11,6 +12,8 @@ from tgbot.application.schemas.manager.schemas import (
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
 )
+
+logger = get_logger()
 
 
 class ManagerClientError(RuntimeError):
@@ -100,22 +103,34 @@ class ManagerClient:
     ) -> Any:  # noqa: ANN401
         session = await self._ensure_session()
         url = self._url(path)
-        async with session.request(
-            method,
-            url,
-            params=params,
-            json=json,
-            data=data,
-            headers=headers,
-        ) as response:
-            if response.status >= 400:
-                payload = await self._read_payload(response)
-                raise ManagerClientError(
-                    status=response.status,
-                    message=f"Manager API error {response.status} for {method} {url}",
-                    payload=payload,
-                )
-            return await self._read_payload(response)
+        try:
+            async with session.request(
+                method,
+                url,
+                params=params,
+                json=json,
+                data=data,
+                headers=headers,
+            ) as response:
+                if response.status >= 400:
+                    payload = await self._read_payload(response)
+                    logger.error(
+                        "Manager API error",
+                        status=response.status,
+                        method=method,
+                        url=url,
+                        payload=payload,
+                    )
+                    message = f"Manager API error {response.status} for {method} {url}"
+                    raise ManagerClientError(
+                        status=response.status,
+                        message=message,
+                        payload=payload,
+                    )
+                return await self._read_payload(response)
+        except aiohttp.ClientError:
+            logger.exception("Manager API request failed", method=method, url=url)
+            raise
 
     async def _read_payload(self, response: aiohttp.ClientResponse) -> Any:  # noqa: ANN401
         content_type = response.headers.get("Content-Type", "")

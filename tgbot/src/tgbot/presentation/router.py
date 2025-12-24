@@ -11,19 +11,13 @@ from aiogram.types import (
 )
 from common.domain.enums import TaskType
 from dishka import AsyncContainer
+from structlog import get_logger
 
 from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.presentation import messages
 
 router = Router()
-
-SEND_TASK_TEXT = "Отправить"
-CANCEL_TASK_TEXT = "Отменить"
-SEND_TASK_LABEL = f"{SEND_TASK_TEXT} ✅"
-CANCEL_TASK_LABEL = f"{CANCEL_TASK_TEXT} ❌"
-MENU_TEXT = "Выбрать задачу 🔄"
-TASK_TYPE_LABELS: dict[TaskType, str] = {
-    TaskType.SUBTITLING: "Субтитры 🎬",
-}
+logger = get_logger()
 
 
 class SubtitlingStates(StatesGroup):
@@ -36,7 +30,7 @@ def _task_type_keyboard() -> ReplyKeyboardMarkup:
     buttons: list[list[KeyboardButton]] = []
     row: list[KeyboardButton] = []
     for task_type in TaskType:
-        label = TASK_TYPE_LABELS.get(task_type, task_type.value)
+        label = messages.TASK_TYPE_LABELS.get(task_type, task_type.value)
         row.append(KeyboardButton(text=label))
         if len(row) == 2:
             buttons.append(row)
@@ -54,10 +48,10 @@ def _confirm_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text=SEND_TASK_LABEL),
-                KeyboardButton(text=CANCEL_TASK_LABEL),
+                KeyboardButton(text=messages.SEND_TASK_LABEL),
+                KeyboardButton(text=messages.CANCEL_TASK_LABEL),
             ],
-            [KeyboardButton(text=MENU_TEXT)],
+            [KeyboardButton(text=messages.MENU_TEXT)],
         ],
         resize_keyboard=True,
         one_time_keyboard=True,
@@ -66,7 +60,7 @@ def _confirm_keyboard() -> ReplyKeyboardMarkup:
 
 def _menu_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=MENU_TEXT)]],
+        keyboard=[[KeyboardButton(text=messages.MENU_TEXT)]],
         resize_keyboard=True,
         one_time_keyboard=True,
     )
@@ -76,49 +70,46 @@ def _menu_keyboard() -> ReplyKeyboardMarkup:
 async def start_handler(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(
-        "Привет! Выбери тип задачи 👇",
+        messages.GREETING_TEXT,
         reply_markup=_task_type_keyboard(),
     )
 
 
 @router.message(Command("menu"))
-@router.message(F.text == MENU_TEXT)
+@router.message(F.text == messages.MENU_TEXT)
 async def menu_handler(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(
-        "Выбери тип задачи 👇",
+        messages.GREETING_TEXT,
         reply_markup=_task_type_keyboard(),
     )
 
 
-@router.message(
-    F.text.in_(
-        [TASK_TYPE_LABELS.get(task_type, task_type.value) for task_type in TaskType]
-    )
-)
+@router.message(F.text.in_(messages.task_type_labels()))
 async def task_type_handler(
     message: Message,
     state: FSMContext,
     container: AsyncContainer,
 ) -> None:
-    label_to_task_type = {
-        TASK_TYPE_LABELS.get(task_type, task_type.value): task_type
-        for task_type in TaskType
-    }
-    task_type = label_to_task_type.get(message.text or "")
+    task_type = messages.task_type_from_label(message.text or "")
     if task_type != TaskType.SUBTITLING:
         await message.answer(
-            "Пока поддерживается только «Субтитры».",
+            messages.ONLY_SUBTITLING_TEXT,
             reply_markup=_task_type_keyboard(),
         )
         return
 
     usecase = await container.get(SubtitlingUsecase)
-    task_id = await usecase.create_task()
+    try:
+        task_id = await usecase.create_task()
+    except Exception:
+        logger.exception("Failed to create task")
+        await message.answer(messages.TASK_CREATE_ERROR_TEXT)
+        return
     await state.update_data(task_id=task_id)
     await state.set_state(SubtitlingStates.waiting_video)
     await message.answer(
-        "Отправь видеофайл 🎥",
+        messages.VIDEO_REQUEST_TEXT,
         reply_markup=_menu_keyboard(),
     )
 
@@ -137,7 +128,7 @@ async def subtitling_video_handler(
     )
     if video is None:
         if document is None or not document_is_video:
-            await message.answer("Нужно видео 🎬 Пришли видеофайл.")
+            await message.answer(messages.VIDEO_REQUIRED_TEXT)
             return
         file_id = document.file_id
         file_name = document.file_name or "video"
@@ -148,7 +139,8 @@ async def subtitling_video_handler(
     await state.update_data(video_file_id=file_id, video_file_name=file_name)
     await state.set_state(SubtitlingStates.waiting_subtitles)
     await message.answer(
-        "Теперь отправь файл субтитров .srt 📝", reply_markup=_menu_keyboard()
+        messages.SUBTITLES_REQUEST_TEXT,
+        reply_markup=_menu_keyboard(),
     )
 
 
@@ -159,11 +151,11 @@ async def subtitling_subtitles_handler(
 ) -> None:
     document = message.document
     if document is None or document.file_name is None:
-        await message.answer("Нужен файл .srt 📄 Отправь документ с расширением .srt.")
+        await message.answer(messages.SUBTITLES_REQUIRED_TEXT)
         return
 
     if not document.file_name.lower().endswith(".srt"):
-        await message.answer("Нужен файл .srt 📄 Отправь корректный файл.")
+        await message.answer(messages.SUBTITLES_INVALID_TEXT)
         return
 
     await state.update_data(
@@ -173,15 +165,15 @@ async def subtitling_subtitles_handler(
     await state.set_state(SubtitlingStates.confirm)
     data = await state.get_data()
     await message.answer(
-        "Файлы получены ✅\n"
+        f"{messages.CONFIRM_TEXT}\n"
         f"Видео: {data.get('video_file_name')}\n"
         f"Субтитры: {data.get('subtitle_file_name')}\n\n"
-        "Отправить задачу на выполнение?",
+        f"{messages.SEND_CONFIRM_TEXT}",
         reply_markup=_confirm_keyboard(),
     )
 
 
-@router.message(SubtitlingStates.confirm, F.text == SEND_TASK_LABEL)
+@router.message(SubtitlingStates.confirm, F.text == messages.SEND_TASK_LABEL)
 async def subtitling_confirm_send_handler(
     message: Message,
     state: FSMContext,
@@ -190,21 +182,26 @@ async def subtitling_confirm_send_handler(
     data = await state.get_data()
     task_id = data.get("task_id")
     if not isinstance(task_id, UUID):
-        await message.answer("Не найден идентификатор задачи. Начни заново.")
+        await message.answer(messages.TASK_ID_MISSING_TEXT)
         await state.clear()
-        await message.answer("Выбери тип задачи 👇", reply_markup=_task_type_keyboard())
+        await message.answer(messages.GREETING_TEXT, reply_markup=_task_type_keyboard())
         return
 
     usecase = await container.get(SubtitlingUsecase)
-    await usecase.mark_ready(task_id)
+    try:
+        await usecase.mark_ready(task_id)
+    except Exception:
+        logger.exception("Failed to mark task ready", task_id=task_id)
+        await message.answer(messages.TASK_STATUS_ERROR_TEXT)
+        return
     await state.clear()
     await message.answer(
-        "Задача отправлена на выполнение 🚀",
+        messages.TASK_SENT_TEXT,
         reply_markup=_task_type_keyboard(),
     )
 
 
-@router.message(SubtitlingStates.confirm, F.text == CANCEL_TASK_LABEL)
+@router.message(SubtitlingStates.confirm, F.text == messages.CANCEL_TASK_LABEL)
 async def subtitling_confirm_cancel_handler(
     message: Message,
     state: FSMContext,
@@ -213,15 +210,20 @@ async def subtitling_confirm_cancel_handler(
     data = await state.get_data()
     task_id = data.get("task_id")
     if not isinstance(task_id, UUID):
-        await message.answer("Не найден идентификатор задачи. Начни заново.")
+        await message.answer(messages.TASK_ID_MISSING_TEXT)
         await state.clear()
-        await message.answer("Выбери тип задачи 👇", reply_markup=_task_type_keyboard())
+        await message.answer(messages.GREETING_TEXT, reply_markup=_task_type_keyboard())
         return
 
     usecase = await container.get(SubtitlingUsecase)
-    await usecase.mark_reject(task_id)
+    try:
+        await usecase.mark_reject(task_id)
+    except Exception:
+        logger.exception("Failed to mark task reject", task_id=task_id)
+        await message.answer(messages.TASK_STATUS_ERROR_TEXT)
+        return
     await state.clear()
     await message.answer(
-        "Задача отменена.",
+        messages.TASK_CANCELED_TEXT,
         reply_markup=_task_type_keyboard(),
     )

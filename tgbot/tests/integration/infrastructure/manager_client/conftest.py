@@ -14,7 +14,23 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
     base_path = "/api"
     app = web.Application()
 
+    def _error_response(key: str) -> web.Response | None:
+        error = state.get(key)
+        if not isinstance(error, dict):
+            return None
+        status = int(error.get("status", 500))
+        payload = error.get("payload")
+        content_type = error.get("content_type")
+        if isinstance(payload, dict):
+            return web.json_response(payload, status=status)
+        if isinstance(payload, str):
+            return web.Response(text=payload, status=status, content_type=content_type)
+        return web.Response(status=status)
+
     async def task_create(request: web.Request) -> web.Response:
+        error_response = _error_response("task_create_error")
+        if error_response is not None:
+            return error_response
         payload = await request.json()
         state["task_create_payload"] = payload
         response = {
@@ -25,6 +41,9 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         return web.json_response(response)
 
     async def task_get(request: web.Request) -> web.Response:
+        error_response = _error_response("task_get_error")
+        if error_response is not None:
+            return error_response
         task_id = request.match_info["task_id"]
         response = {
             "id": task_id,
@@ -40,6 +59,9 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         return web.json_response(response)
 
     async def task_mark_ready(request: web.Request) -> web.Response:
+        error_response = _error_response("task_mark_ready_error")
+        if error_response is not None:
+            return error_response
         task_id = request.match_info["task_id"]
         response = {
             "id": task_id,
@@ -49,6 +71,9 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         return web.json_response(response)
 
     async def task_mark_reject(request: web.Request) -> web.Response:
+        error_response = _error_response("task_mark_reject_error")
+        if error_response is not None:
+            return error_response
         task_id = request.match_info["task_id"]
         response = {
             "id": task_id,
