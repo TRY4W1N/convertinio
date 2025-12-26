@@ -1,9 +1,19 @@
+from manager.application.ports.password_hasher import PasswordHasherProto
 from manager.application.ports.task_publisher import TaskPublisherProto
 from manager.application.ports.task_repository import TaskRepositoryProto
-from manager.application.ports.user_repository import UserRepositoryProto
+from manager.application.ports.telegram_identity_repository import (
+    TelegramIdentityRepositoryProto,
+)
+from manager.application.ports.user_identity_repository import (
+    UserIdentityRepositoryProto,
+)
+from manager.application.ports.web_identity_repository import WebIdentityRepositoryProto
 
 __all__ = [
+    "PasswordHasherProto",
     "TaskRepositoryProto",
-    "UserRepositoryProto",
+    "UserIdentityRepositoryProto",
     "TaskPublisherProto",
+    "TelegramIdentityRepositoryProto",
+    "WebIdentityRepositoryProto",
 ]

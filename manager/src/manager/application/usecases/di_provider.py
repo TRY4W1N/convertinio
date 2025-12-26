@@ -11,6 +11,10 @@ from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
+from manager.application.usecases.user_register_telegram import (
+    UserRegisterTelegramUsecase,
+)
+from manager.application.usecases.user_register_web import UserRegisterWebUsecase
 
 
 class UsecaseProvider(Provider):
@@ -93,4 +97,32 @@ class UsecaseProvider(Provider):
     ) -> TaskNotifyHandleUsecase:
         return TaskNotifyHandleUsecase(
             tm=pg_transaction_manager, task_repository=task_repository
+        )
+
+    @provide(scope=Scope.APP)
+    def user_register_telegram(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        user_repository: ports.UserIdentityRepositoryProto,
+        telegram_identity_repository: ports.TelegramIdentityRepositoryProto,
+    ) -> UserRegisterTelegramUsecase:
+        return UserRegisterTelegramUsecase(
+            tm=pg_transaction_manager,
+            user_repository=user_repository,
+            telegram_identity_repository=telegram_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_register_web(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        user_repository: ports.UserIdentityRepositoryProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        password_hasher: ports.PasswordHasherProto,
+    ) -> UserRegisterWebUsecase:
+        return UserRegisterWebUsecase(
+            tm=pg_transaction_manager,
+            user_repository=user_repository,
+            web_identity_repository=web_identity_repository,
+            password_hasher=password_hasher,
         )

@@ -11,8 +11,11 @@ from manager.application import ports
 from manager.infrastructure.broker.task_publisher import TaskPublisherRMQ
 from manager.infrastructure.repository import (
     TaskRepositoryPostgres,
-    UserRepositoryPostgres,
+    TelegramIdentityRepositoryPostgres,
+    UserIdentityRepositoryPostgres,
+    WebIdentityRepositoryPostgres,
 )
+from manager.infrastructure.security.password_hasher import PBKDF2PasswordHasher
 
 logger = get_logger()
 
@@ -47,8 +50,20 @@ class InfrastructureProvider(Provider):
             await client.close()
 
     @provide(scope=Scope.APP)
-    def user_repository(self) -> ports.UserRepositoryProto:
-        return UserRepositoryPostgres()
+    def user_repository(self) -> ports.UserIdentityRepositoryProto:
+        return UserIdentityRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def telegram_identity_repository(self) -> ports.TelegramIdentityRepositoryProto:
+        return TelegramIdentityRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def web_identity_repository(self) -> ports.WebIdentityRepositoryProto:
+        return WebIdentityRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def password_hasher(self) -> ports.PasswordHasherProto:
+        return PBKDF2PasswordHasher()
 
     @provide(scope=Scope.APP)
     def task_repository(self) -> ports.TaskRepositoryProto:

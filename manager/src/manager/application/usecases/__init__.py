@@ -6,6 +6,10 @@ from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
+from manager.application.usecases.user_register_telegram import (
+    UserRegisterTelegramUsecase,
+)
+from manager.application.usecases.user_register_web import UserRegisterWebUsecase
 
 __all__ = [
     "UsecaseProvider",
@@ -16,4 +20,6 @@ __all__ = [
     "TaskMarkReadyUsecase",
     "TaskMarkRejectUsecase",
     "TaskSendProcessingUsecase",
+    "UserRegisterTelegramUsecase",
+    "UserRegisterWebUsecase",
 ]
