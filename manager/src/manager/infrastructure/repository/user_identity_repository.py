@@ -5,27 +5,24 @@ from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
 from manager.application import errors
-from manager.domain import enums, models
+from manager.domain import models
 
 
 class UserIdentityRepositoryPostgres:
-    async def create(
-        self, tx: TransactionProto, provider: enums.IdentityProvider
-    ) -> models.UserIdentity:
+    async def create(self, tx: TransactionProto) -> models.UserIdentity:
         query = """
-        INSERT INTO users (id, provider)
-        VALUES ($1, $2)
-        RETURNING id, provider, created_at, updated_at
+        INSERT INTO users (id)
+        VALUES ($1)
+        RETURNING id, created_at, updated_at
         """
         user_id = uuid7()
         try:
-            result = await tx.fetch_row_one(query, user_id, provider.value)
+            result = await tx.fetch_row_one(query, user_id)
         except TransactionError as e:
             raise errors.UserRepositoryError(f"User create error: {e}") from e
 
         return models.UserIdentity(
             id=result.get("id"),
-            provider=enums.IdentityProvider(result.get("provider")),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )
@@ -33,7 +30,7 @@ class UserIdentityRepositoryPostgres:
     async def get(self, tx: TransactionProto, id: uuid.UUID) -> models.UserIdentity:
         query = """
         SELECT
-            id, provider, created_at, updated_at
+            id, created_at, updated_at
         FROM users
         WHERE id = $1
         """
@@ -44,7 +41,6 @@ class UserIdentityRepositoryPostgres:
 
         return models.UserIdentity(
             id=result.get("id"),
-            provider=enums.IdentityProvider(result.get("provider")),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )

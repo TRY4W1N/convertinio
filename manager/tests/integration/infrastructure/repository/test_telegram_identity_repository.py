@@ -2,7 +2,6 @@ import pytest
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
-from manager.domain import enums
 
 
 async def test_create_identity_for_telegram(
@@ -12,9 +11,7 @@ async def test_create_identity_for_telegram(
 ) -> None:
     # Arrange
     async with tm.begin() as tx:
-        user = await user_repository.create(
-            tx=tx.to_type(), provider=enums.IdentityProvider.TELEGRAM
-        )
+        user = await user_repository.create(tx=tx.to_type())
         await tx.commit()
     obj = dto.TelegramIdentityCreateDTO(
         user_id=user.id,
@@ -40,9 +37,7 @@ async def test_create_identity_duplicate_telegram_id_raises_error(
 ) -> None:
     # Arrange
     async with tm.begin() as tx:
-        user = await user_repository.create(
-            tx=tx.to_type(), provider=enums.IdentityProvider.TELEGRAM
-        )
+        user = await user_repository.create(tx=tx.to_type())
         await tx.commit()
     obj = dto.TelegramIdentityCreateDTO(
         user_id=user.id,
@@ -66,9 +61,7 @@ async def test_get_identity_by_telegram_user_id(
 ) -> None:
     # Arrange
     async with tm.begin() as tx:
-        user = await user_repository.create(
-            tx=tx.to_type(), provider=enums.IdentityProvider.TELEGRAM
-        )
+        user = await user_repository.create(tx=tx.to_type())
         await tx.commit()
     obj = dto.TelegramIdentityCreateDTO(
         user_id=user.id,

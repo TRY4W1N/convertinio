@@ -11,6 +11,10 @@ from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
+from manager.application.usecases.user_get_telegram_identity import (
+    UserGetTelegramIdentityUsecase,
+)
+from manager.application.usecases.user_get_web_identity import UserGetWebIdentityUsecase
 from manager.application.usecases.user_register_telegram import (
     UserRegisterTelegramUsecase,
 )
@@ -113,6 +117,17 @@ class UsecaseProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
+    def user_get_telegram_identity(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        telegram_identity_repository: ports.TelegramIdentityRepositoryProto,
+    ) -> UserGetTelegramIdentityUsecase:
+        return UserGetTelegramIdentityUsecase(
+            tm=pg_transaction_manager,
+            telegram_identity_repository=telegram_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
     def user_register_web(
         self,
         pg_transaction_manager: TransactionManagerProto,
@@ -123,6 +138,19 @@ class UsecaseProvider(Provider):
         return UserRegisterWebUsecase(
             tm=pg_transaction_manager,
             user_repository=user_repository,
+            web_identity_repository=web_identity_repository,
+            password_hasher=password_hasher,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_get_web_identity(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        password_hasher: ports.PasswordHasherProto,
+    ) -> UserGetWebIdentityUsecase:
+        return UserGetWebIdentityUsecase(
+            tm=pg_transaction_manager,
             web_identity_repository=web_identity_repository,
             password_hasher=password_hasher,
         )

@@ -1,7 +1,7 @@
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
-from manager.domain import enums, models
+from manager.domain import models
 
 
 class UserRegisterWebUsecase:
@@ -28,9 +28,7 @@ class UserRegisterWebUsecase:
             else:
                 raise errors.UserAlreadyExistsError("User with email already exists")
 
-            user_model = await self.user_repository.create(
-                tx=tx.to_type(), provider=enums.IdentityProvider.WEB
-            )
+            user_model = await self.user_repository.create(tx=tx.to_type())
             password_hash = self.password_hasher.hash_password(obj.password)
             identity_obj = dto.WebIdentityCreateDTO(
                 user_id=user_model.id,

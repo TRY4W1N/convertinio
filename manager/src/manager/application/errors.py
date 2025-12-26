@@ -20,3 +20,6 @@ class NotFoundError(Exception):
 
 
 class InvalidOperationError(Exception): ...
+
+
+class InvalidCredentialsError(Exception): ...

@@ -17,7 +17,7 @@ class WebIdentityRepositoryPostgres:
         VALUES (
             $1, $2, $3, $4
         )
-        RETURNING id, user_id, email, created_at, updated_at
+        RETURNING id, user_id, email, password_hash, created_at, updated_at
         """
         identity_id = uuid7()
         try:
@@ -37,6 +37,7 @@ class WebIdentityRepositoryPostgres:
             id=result.get("id"),
             user_id=result.get("user_id"),
             email=result.get("email"),
+            password_hash=result.get("password_hash"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )
@@ -44,7 +45,7 @@ class WebIdentityRepositoryPostgres:
     async def get_by_email(self, tx: TransactionProto, email: str) -> models.WebIdentity:
         query = """
         SELECT
-            id, user_id, email, created_at, updated_at
+            id, user_id, email, password_hash, created_at, updated_at
         FROM users_web
         WHERE email = $1
         """
@@ -57,6 +58,7 @@ class WebIdentityRepositoryPostgres:
             id=result.get("id"),
             user_id=result.get("user_id"),
             email=result.get("email"),
+            password_hash=result.get("password_hash"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )

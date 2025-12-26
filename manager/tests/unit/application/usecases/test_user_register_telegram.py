@@ -6,14 +6,13 @@ import pytest
 
 from manager.application import dto, errors
 from manager.application.usecases import UserRegisterTelegramUsecase
-from manager.domain import enums, models
+from manager.domain import models
 
 
 async def test_user_register_telegram_registers_and_commits() -> None:
     # Arrange
     user = models.UserIdentity(
         id=uuid.uuid4(),
-        provider=enums.IdentityProvider.TELEGRAM,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
@@ -48,9 +47,7 @@ async def test_user_register_telegram_registers_and_commits() -> None:
     # Assert
     assert result == user
     telegram_identity_repository.get_by_telegram_user_id.assert_awaited_once()
-    user_repository.create.assert_awaited_once_with(
-        tx=tx, provider=enums.IdentityProvider.TELEGRAM
-    )
+    user_repository.create.assert_awaited_once_with(tx=tx)
     telegram_identity_repository.create.assert_awaited_once()
     tx.commit.assert_awaited_once()
 
@@ -59,7 +56,6 @@ async def test_user_register_telegram_duplicate_raises_error() -> None:
     # Arrange
     user = models.UserIdentity(
         id=uuid.uuid4(),
-        provider=enums.IdentityProvider.TELEGRAM,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )

@@ -9,8 +9,8 @@ CREATE TABLE users_telegram (
     CONSTRAINT fk_users_telegram_users FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
-CREATE UNIQUE INDEX uniq_users_telegram_user_id_telegram_user_id
-    ON users_telegram (user_id, telegram_user_id);
+CREATE UNIQUE INDEX uniq_users_telegram_telegram_user_id
+    ON users_telegram (telegram_user_id);
 
 -- migrate:down
 DROP TABLE users_telegram;

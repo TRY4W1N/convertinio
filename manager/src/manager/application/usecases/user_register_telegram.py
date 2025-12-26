@@ -1,7 +1,7 @@
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
-from manager.domain import enums, models
+from manager.domain import models
 
 
 class UserRegisterTelegramUsecase:
@@ -28,9 +28,7 @@ class UserRegisterTelegramUsecase:
                     "User with telegram_user_id already exists"
                 )
 
-            user_model = await self.user_repository.create(
-                tx=tx.to_type(), provider=enums.IdentityProvider.TELEGRAM
-            )
+            user_model = await self.user_repository.create(tx=tx.to_type())
             identity_obj = dto.TelegramIdentityCreateDTO(
                 user_id=user_model.id,
                 telegram_user_id=obj.telegram_user_id,

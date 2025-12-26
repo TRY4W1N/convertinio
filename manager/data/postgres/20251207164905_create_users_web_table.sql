@@ -9,8 +9,8 @@ CREATE TABLE users_web (
     CONSTRAINT fk_users_web_users FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
-CREATE UNIQUE INDEX uniq_users_web_user_id_email
-    ON users_web (user_id, email);
+CREATE UNIQUE INDEX uniq_users_web_email
+    ON users_web (email);
 
 -- migrate:down
 DROP TABLE users_web;

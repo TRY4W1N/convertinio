@@ -2,7 +2,6 @@ import pytest
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
-from manager.domain import enums
 
 
 async def test_get_identity_by_email(
@@ -12,9 +11,7 @@ async def test_get_identity_by_email(
 ) -> None:
     # Arrange
     async with tm.begin() as tx:
-        user = await user_repository.create(
-            tx=tx.to_type(), provider=enums.IdentityProvider.WEB
-        )
+        user = await user_repository.create(tx=tx.to_type())
         await tx.commit()
     obj = dto.WebIdentityCreateDTO(
         user_id=user.id,
