@@ -10,10 +10,14 @@ from manager.application.usecases.user_get_telegram_identity import (
     UserGetTelegramIdentityUsecase,
 )
 from manager.application.usecases.user_get_web_identity import UserGetWebIdentityUsecase
+from manager.application.usecases.user_get_web_identity_by_session import (
+    UserGetWebIdentityBySessionUsecase,
+)
 from manager.application.usecases.user_register_telegram import (
     UserRegisterTelegramUsecase,
 )
 from manager.application.usecases.user_register_web import UserRegisterWebUsecase
+from manager.application.usecases.user_web_login import UserWebLoginUsecase
 
 __all__ = [
     "UsecaseProvider",
@@ -26,6 +30,8 @@ __all__ = [
     "TaskSendProcessingUsecase",
     "UserGetTelegramIdentityUsecase",
     "UserGetWebIdentityUsecase",
+    "UserGetWebIdentityBySessionUsecase",
     "UserRegisterTelegramUsecase",
     "UserRegisterWebUsecase",
+    "UserWebLoginUsecase",
 ]

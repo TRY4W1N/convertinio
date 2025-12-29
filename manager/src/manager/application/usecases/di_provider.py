@@ -15,10 +15,14 @@ from manager.application.usecases.user_get_telegram_identity import (
     UserGetTelegramIdentityUsecase,
 )
 from manager.application.usecases.user_get_web_identity import UserGetWebIdentityUsecase
+from manager.application.usecases.user_get_web_identity_by_session import (
+    UserGetWebIdentityBySessionUsecase,
+)
 from manager.application.usecases.user_register_telegram import (
     UserRegisterTelegramUsecase,
 )
 from manager.application.usecases.user_register_web import UserRegisterWebUsecase
+from manager.application.usecases.user_web_login import UserWebLoginUsecase
 
 
 class UsecaseProvider(Provider):
@@ -63,8 +67,8 @@ class UsecaseProvider(Provider):
             file_storage=file_storage,
             task_repository=task_repository,
             authorization_service=authorization_service,
-            upload_dir_name=usecase_config.upload_dir_name,
-            upload_file_ttl=usecase_config.upload_file_ttl,
+            upload_dir_name=usecase_config.UPLOAD_DIR_NAME,
+            upload_file_ttl=usecase_config.UPLOAD_FILE_TTL,
         )
 
     @provide(scope=Scope.APP)
@@ -164,4 +168,32 @@ class UsecaseProvider(Provider):
         return UserGetWebIdentityUsecase(
             tm=pg_transaction_manager,
             web_identity_repository=web_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_get_web_identity_by_session(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        user_session_repository: ports.UserSessionRepositoryProto,
+    ) -> UserGetWebIdentityBySessionUsecase:
+        return UserGetWebIdentityBySessionUsecase(
+            tm=pg_transaction_manager,
+            web_identity_repository=web_identity_repository,
+            user_session_repository=user_session_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_web_login(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        user_session_repository: ports.UserSessionRepositoryProto,
+        usecase_config: UsecaseConfig,
+    ) -> UserWebLoginUsecase:
+        return UserWebLoginUsecase(
+            tm=pg_transaction_manager,
+            web_identity_repository=web_identity_repository,
+            user_session_repository=user_session_repository,
+            config=usecase_config,
         )

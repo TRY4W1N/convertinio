@@ -3,7 +3,7 @@ from typing import Protocol
 from pglib.txmanager.proto import TransactionProto
 
 from manager.application import dto
-from manager.domain import models
+from manager.domain import models, types
 
 
 class WebIdentityRepositoryProto(Protocol):
@@ -13,6 +13,10 @@ class WebIdentityRepositoryProto(Protocol):
 
     async def get_by_email(
         self, tx: TransactionProto, email: str
+    ) -> models.WebIdentity: ...
+
+    async def get_by_user_id(
+        self, tx: TransactionProto, user_id: types.UserID
     ) -> models.WebIdentity: ...
 
     async def get_by_email_and_password(

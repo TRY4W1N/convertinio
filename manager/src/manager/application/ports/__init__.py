@@ -8,6 +8,9 @@ from manager.application.ports.telegram_identity_repository import (
 from manager.application.ports.user_identity_repository import (
     UserIdentityRepositoryProto,
 )
+from manager.application.ports.user_session_repository import (
+    UserSessionRepositoryProto,
+)
 from manager.application.ports.web_identity_repository import WebIdentityRepositoryProto
 
 __all__ = [
@@ -18,4 +21,5 @@ __all__ = [
     "TaskPublisherProto",
     "TelegramIdentityRepositoryProto",
     "WebIdentityRepositoryProto",
+    "UserSessionRepositoryProto",
 ]

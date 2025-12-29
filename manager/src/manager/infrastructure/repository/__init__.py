@@ -5,6 +5,9 @@ from manager.infrastructure.repository.telegram_identity_repository import (
 from manager.infrastructure.repository.user_identity_repository import (
     UserIdentityRepositoryPostgres,
 )
+from manager.infrastructure.repository.user_session_repository import (
+    UserSessionRepositoryPostgres,
+)
 from manager.infrastructure.repository.web_identity_repository import (
     WebIdentityRepositoryPostgres,
 )
@@ -14,4 +17,5 @@ __all__ = [
     "UserIdentityRepositoryPostgres",
     "TelegramIdentityRepositoryPostgres",
     "WebIdentityRepositoryPostgres",
+    "UserSessionRepositoryPostgres",
 ]

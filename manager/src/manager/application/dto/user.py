@@ -16,6 +16,12 @@ class UserRegisterWebDTO:
 
 
 @dataclass(slots=True, frozen=True)
+class UserWebLoginDTO:
+    email: str
+    password: str
+
+
+@dataclass(slots=True, frozen=True)
 class TelegramIdentityCreateDTO:
     user_id: types.UserID
     telegram_user_id: int

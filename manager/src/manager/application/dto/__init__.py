@@ -10,6 +10,7 @@ from manager.application.dto.user import (
     TelegramIdentityCreateDTO,
     UserRegisterTelegramDTO,
     UserRegisterWebDTO,
+    UserWebLoginDTO,
     WebIdentityCreateDTO,
 )
 
@@ -22,6 +23,7 @@ __all__ = [
     "TaskUpdateStatusManyDTO",
     "UserRegisterTelegramDTO",
     "UserRegisterWebDTO",
+    "UserWebLoginDTO",
     "TelegramIdentityCreateDTO",
     "WebIdentityCreateDTO",
 ]

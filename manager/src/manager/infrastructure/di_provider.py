@@ -13,6 +13,7 @@ from manager.infrastructure.repository import (
     TaskRepositoryPostgres,
     TelegramIdentityRepositoryPostgres,
     UserIdentityRepositoryPostgres,
+    UserSessionRepositoryPostgres,
     WebIdentityRepositoryPostgres,
 )
 from manager.infrastructure.security import AuthorizationService, PBKDF2PasswordHasher
@@ -52,6 +53,10 @@ class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def user_repository(self) -> ports.UserIdentityRepositoryProto:
         return UserIdentityRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def user_session_repository(self) -> ports.UserSessionRepositoryProto:
+        return UserSessionRepositoryPostgres()
 
     @provide(scope=Scope.APP)
     def telegram_identity_repository(self) -> ports.TelegramIdentityRepositoryProto:

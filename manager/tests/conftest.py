@@ -8,12 +8,14 @@ from typing import Any
 import pytest
 from asyncpg import Pool
 from dishka import AsyncContainer, make_async_container
+from dishka.integrations.fastapi import FastapiProvider
 from pglib.di_provider import PostgresProvider
 from pglib.pool import PostgresConfig, make_pool
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
 from manager.application import ports
+from manager.application.usecases.di_provider import UsecaseProvider
 from manager.domain import types
 from manager.infrastructure.di_provider import InfrastructureProvider
 
@@ -96,13 +98,25 @@ async def container(
     init_migration: Any,  # noqa: ANN401
 ) -> AsyncGenerator[AsyncContainer]:  # noqa: ANN401
     container = make_async_container(
+        FastapiProvider(),
         PostgresProvider(),
         InfrastructureProvider(),
+        UsecaseProvider(),
     )
     try:
         yield container
     finally:
         await container.close()
+
+
+@pytest.fixture()
+async def tm(container: AsyncContainer) -> AsyncGenerator[TransactionManagerProto]:
+    yield await container.get(TransactionManagerProto)
+
+
+@pytest.fixture()
+async def pool(container: AsyncContainer) -> AsyncGenerator[Pool]:
+    yield await container.get(Pool)
 
 
 @pytest.fixture()
@@ -112,11 +126,6 @@ async def user_id(container: AsyncContainer) -> AsyncGenerator[types.UserID]:
     async with pool.acquire() as conn:
         await conn.execute("INSERT INTO users(id) VALUES ($1)", user_id)
     yield types.UserID(user_id)
-
-
-@pytest.fixture()
-async def tm(container: AsyncContainer) -> AsyncGenerator[TransactionManagerProto]:
-    yield await container.get(TransactionManagerProto)
 
 
 @pytest.fixture()
@@ -145,3 +154,10 @@ async def web_identity_repository(
     container: AsyncContainer,
 ) -> AsyncGenerator[ports.WebIdentityRepositoryProto]:
     yield await container.get(ports.WebIdentityRepositoryProto)
+
+
+@pytest.fixture()
+async def user_session_repository(
+    container: AsyncContainer,
+) -> AsyncGenerator[ports.UserSessionRepositoryProto]:
+    yield await container.get(ports.UserSessionRepositoryProto)

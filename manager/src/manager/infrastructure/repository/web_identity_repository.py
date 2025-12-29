@@ -66,6 +66,28 @@ class WebIdentityRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
+    async def get_by_user_id(
+        self, tx: TransactionProto, user_id: types.UserID
+    ) -> models.WebIdentity:
+        query = """
+        SELECT
+            id, user_id, email, created_at, updated_at
+        FROM users_web
+        WHERE user_id = $1
+        """
+        try:
+            result = await tx.fetch_row_one(query, user_id)
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(user_id) from e
+
+        return models.WebIdentity(
+            id=result.get("id"),
+            user_id=types.UserID(result.get("user_id")),
+            email=result.get("email"),
+            created_at=result.get("created_at"),
+            updated_at=result.get("updated_at"),
+        )
+
     async def get_by_email_and_password(
         self, tx: TransactionProto, email: str, password: str
     ) -> models.WebIdentity:
