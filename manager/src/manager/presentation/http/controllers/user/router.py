@@ -11,6 +11,13 @@ from manager.config import ApplicationConfig
 from manager.presentation.const import (
     BOT_API_TOKEN_HEADER,
 )
+from manager.presentation.http.const import (
+    ERROR_CODE_INVALID_BOT_TOKEN,
+    ERROR_CODE_INVALID_CREDENTIALS,
+    ERROR_CODE_MISSING_BOT_TOKEN,
+    ERROR_CODE_USER_ALREADY_EXISTS,
+    ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL,
+)
 from manager.presentation.http.controllers.user.schemas import (
     UserRegisterResponseSchema,
     UserRegisterTelegramRequestSchema,
@@ -18,11 +25,24 @@ from manager.presentation.http.controllers.user.schemas import (
     UserWebLoginRequestSchema,
     UserWebLoginResponseSchema,
 )
+from manager.presentation.http.error_responses import (
+    error_response,
+    validation_error_response,
+)
 
 user_router = APIRouter(prefix="/user", tags=["user"], route_class=DishkaRoute)
 
 
-@user_router.post("/telegram/register")
+@user_router.post(
+    "/telegram/register",
+    responses={
+        400: error_response(ERROR_CODE_MISSING_BOT_TOKEN),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        409: error_response(ERROR_CODE_USER_ALREADY_EXISTS),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
 async def user_register_telegram(
     obj: UserRegisterTelegramRequestSchema,
     uc: FromDishka[UserRegisterTelegramUsecase],
@@ -30,16 +50,23 @@ async def user_register_telegram(
     x_bot_api_token: str = Header(alias=BOT_API_TOKEN_HEADER),
 ) -> UserRegisterResponseSchema:
     if not x_bot_api_token:
-        raise HTTPException(status_code=400, detail="Missing bot token")
+        raise HTTPException(status_code=400, detail=ERROR_CODE_MISSING_BOT_TOKEN)
     if x_bot_api_token != config.API_TOKEN:
-        raise HTTPException(status_code=403, detail="Invalid bot token")
+        raise HTTPException(status_code=403, detail=ERROR_CODE_INVALID_BOT_TOKEN)
     result = await uc.execute(obj=obj.to_dto())
     return UserRegisterResponseSchema.from_model(
         result, provider_type="telegram", provider_id=str(obj.telegram_user_id)
     )
 
 
-@user_router.post("/web/register")
+@user_router.post(
+    "/web/register",
+    responses={
+        409: error_response(ERROR_CODE_USER_ALREADY_EXISTS),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
 async def user_register_web(
     obj: UserRegisterWebRequestSchema,
     uc: FromDishka[UserRegisterWebUsecase],
@@ -50,7 +77,14 @@ async def user_register_web(
     )
 
 
-@user_router.post("/web/login")
+@user_router.post(
+    "/web/login",
+    responses={
+        401: error_response(ERROR_CODE_INVALID_CREDENTIALS),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
 async def user_web_login(
     obj: UserWebLoginRequestSchema,
     uc: FromDishka[UserWebLoginUsecase],
