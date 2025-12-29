@@ -1,9 +1,11 @@
+from asyncpg import UniqueViolationError
 from pglib.txmanager import TransactionError, TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors
 from manager.domain import models
+from manager.infrastructure.repository.utils import is_pg_err
 
 
 class TelegramIdentityRepositoryPostgres:
@@ -30,7 +32,7 @@ class TelegramIdentityRepositoryPostgres:
                 obj.username,
             )
         except TransactionError as e:
-            if "duplicate key value violates unique constraint" in str(e):
+            if is_pg_err(e, UniqueViolationError):
                 raise errors.UserAlreadyExistsError(
                     "Telegram identity already exists"
                 ) from e

@@ -58,8 +58,10 @@ class InfrastructureProvider(Provider):
         return TelegramIdentityRepositoryPostgres()
 
     @provide(scope=Scope.APP)
-    def web_identity_repository(self) -> ports.WebIdentityRepositoryProto:
-        return WebIdentityRepositoryPostgres()
+    def web_identity_repository(
+        self, password_hasher: ports.PasswordHasherProto
+    ) -> ports.WebIdentityRepositoryProto:
+        return WebIdentityRepositoryPostgres(password_hasher=password_hasher)
 
     @provide(scope=Scope.APP)
     def password_hasher(self) -> ports.PasswordHasherProto:

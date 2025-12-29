@@ -15,7 +15,6 @@ async def test_user_get_web_identity_returns_identity() -> None:
         id=uuid.uuid4(),
         user_id=uuid.uuid4(),
         email="user@example.com",
-        password_hash="hash",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
@@ -28,15 +27,11 @@ async def test_user_get_web_identity_returns_identity() -> None:
     tm.begin = Mock(return_value=tx)
 
     web_identity_repository = Mock()
-    web_identity_repository.get_by_email = AsyncMock(return_value=identity)
-
-    password_hasher = Mock()
-    password_hasher.verify_password = Mock(return_value=True)
+    web_identity_repository.get_by_email_and_password = AsyncMock(return_value=identity)
 
     usecase = UserGetWebIdentityUsecase(
         tm=tm,
         web_identity_repository=web_identity_repository,
-        password_hasher=password_hasher,
     )
 
     # Act
@@ -44,22 +39,13 @@ async def test_user_get_web_identity_returns_identity() -> None:
 
     # Assert
     assert result == identity
-    web_identity_repository.get_by_email.assert_awaited_once_with(
-        tx=tx, email="user@example.com"
+    web_identity_repository.get_by_email_and_password.assert_awaited_once_with(
+        tx=tx, email="user@example.com", password="secret"
     )
-    password_hasher.verify_password.assert_called_once_with("secret", "hash")
 
 
 async def test_user_get_web_identity_invalid_password_raises() -> None:
     # Arrange
-    identity = models.WebIdentity(
-        id=uuid.uuid4(),
-        user_id=uuid.uuid4(),
-        email="user@example.com",
-        password_hash="hash",
-        created_at=datetime.now(UTC),
-        updated_at=datetime.now(UTC),
-    )
     tx = Mock()
     tx.__aenter__ = AsyncMock(return_value=tx)
     tx.__aexit__ = AsyncMock(return_value=None)
@@ -69,15 +55,13 @@ async def test_user_get_web_identity_invalid_password_raises() -> None:
     tm.begin = Mock(return_value=tx)
 
     web_identity_repository = Mock()
-    web_identity_repository.get_by_email = AsyncMock(return_value=identity)
-
-    password_hasher = Mock()
-    password_hasher.verify_password = Mock(return_value=False)
+    web_identity_repository.get_by_email_and_password = AsyncMock(
+        side_effect=errors.InvalidCredentialsError("Invalid email or password")
+    )
 
     usecase = UserGetWebIdentityUsecase(
         tm=tm,
         web_identity_repository=web_identity_repository,
-        password_hasher=password_hasher,
     )
 
     # Act / Assert

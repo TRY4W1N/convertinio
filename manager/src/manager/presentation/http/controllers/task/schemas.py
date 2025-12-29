@@ -60,10 +60,8 @@ class TaskGetResponseSchema(BaseModel):
 class TaskFileUploadRequestSchema(BaseModel):
     typeof: str  # TODO TO ENUM
 
-    def to_dto(self, user_id: uuid.UUID, task_id: uuid.UUID) -> dto.TaskFileCreateDTO:
-        return dto.TaskFileCreateDTO(
-            user_id=user_id, task_id=task_id, typeof=self.typeof
-        )
+    def to_dto(self, task_id: uuid.UUID) -> dto.TaskFileCreateDTO:
+        return dto.TaskFileCreateDTO(task_id=task_id, typeof=self.typeof)
 
 
 class TaskFileUploadResponseSchema(BaseModel):

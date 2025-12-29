@@ -20,7 +20,7 @@ async def test_task_file_upload_not_owner_raises_not_found() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(user_id=user_id, task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
     tx = Mock()
     tx.__aenter__ = AsyncMock(return_value=tx)
     tx.__aexit__ = AsyncMock(return_value=None)
@@ -65,7 +65,7 @@ async def test_task_file_upload_success() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(user_id=user_id, task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
     task = models.Task(
         id=task_id,
         user_id=user_id,

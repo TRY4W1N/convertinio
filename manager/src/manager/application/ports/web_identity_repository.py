@@ -14,3 +14,7 @@ class WebIdentityRepositoryProto(Protocol):
     async def get_by_email(
         self, tx: TransactionProto, email: str
     ) -> models.WebIdentity: ...
+
+    async def get_by_email_and_password(
+        self, tx: TransactionProto, email: str, password: str
+    ) -> models.WebIdentity: ...

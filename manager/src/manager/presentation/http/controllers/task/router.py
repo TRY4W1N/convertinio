@@ -59,7 +59,7 @@ async def task_file_upload(
     now = datetime.now(UTC)
     user_identity = models.UserIdentity(id=user_id, created_at=now, updated_at=now)
     result = await uc.execute(
-        obj=obj.to_dto(user_id=user_id, task_id=task_id),
+        obj=obj.to_dto(task_id=task_id),
         file=FileAsyncIterable(file=file),
         user_identity=user_identity,
     )

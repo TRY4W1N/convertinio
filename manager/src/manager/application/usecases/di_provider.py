@@ -160,10 +160,8 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         web_identity_repository: ports.WebIdentityRepositoryProto,
-        password_hasher: ports.PasswordHasherProto,
     ) -> UserGetWebIdentityUsecase:
         return UserGetWebIdentityUsecase(
             tm=pg_transaction_manager,
             web_identity_repository=web_identity_repository,
-            password_hasher=password_hasher,
         )

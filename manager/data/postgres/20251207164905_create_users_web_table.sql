@@ -12,5 +12,8 @@ CREATE TABLE users_web (
 CREATE UNIQUE INDEX uniq_users_web_email
     ON users_web (email);
 
+CREATE UNIQUE INDEX uniq_users_web_user_id
+    ON users_web (user_id);
+
 -- migrate:down
 DROP TABLE users_web;

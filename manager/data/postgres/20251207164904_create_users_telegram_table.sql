@@ -12,5 +12,8 @@ CREATE TABLE users_telegram (
 CREATE UNIQUE INDEX uniq_users_telegram_telegram_user_id
     ON users_telegram (telegram_user_id);
 
+CREATE UNIQUE INDEX uniq_users_telegram_user_id
+    ON users_telegram (user_id);
+
 -- migrate:down
 DROP TABLE users_telegram;

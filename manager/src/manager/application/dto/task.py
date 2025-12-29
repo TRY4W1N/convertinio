@@ -37,7 +37,6 @@ class TaskUpdateStatusManyDTO:
 
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateDTO:
-    user_id: uuid.UUID
     task_id: uuid.UUID
     typeof: str  # TODO TO ENUM
 
