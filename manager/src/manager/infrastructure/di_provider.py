@@ -8,11 +8,15 @@ from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
 from manager.application import ports
-from manager.infrastructure.broker.task_publisher import TaskPublisherRMQ
+from manager.infrastructure.broker import TaskPublisherRMQ
 from manager.infrastructure.repository import (
     TaskRepositoryPostgres,
-    UserRepositoryPostgres,
+    TelegramIdentityRepositoryPostgres,
+    UserIdentityRepositoryPostgres,
+    UserSessionRepositoryPostgres,
+    WebIdentityRepositoryPostgres,
 )
+from manager.infrastructure.security import AuthorizationService, PBKDF2PasswordHasher
 
 logger = get_logger()
 
@@ -47,8 +51,30 @@ class InfrastructureProvider(Provider):
             await client.close()
 
     @provide(scope=Scope.APP)
-    def user_repository(self) -> ports.UserRepositoryProto:
-        return UserRepositoryPostgres()
+    def user_repository(self) -> ports.UserIdentityRepositoryProto:
+        return UserIdentityRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def user_session_repository(self) -> ports.UserSessionRepositoryProto:
+        return UserSessionRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def telegram_identity_repository(self) -> ports.TelegramIdentityRepositoryProto:
+        return TelegramIdentityRepositoryPostgres()
+
+    @provide(scope=Scope.APP)
+    def web_identity_repository(
+        self, password_hasher: ports.PasswordHasherProto
+    ) -> ports.WebIdentityRepositoryProto:
+        return WebIdentityRepositoryPostgres(password_hasher=password_hasher)
+
+    @provide(scope=Scope.APP)
+    def password_hasher(self) -> ports.PasswordHasherProto:
+        return PBKDF2PasswordHasher()
+
+    @provide(scope=Scope.APP)
+    def authorization_service(self) -> ports.AuthorizationServiceProto:
+        return AuthorizationService()
 
     @provide(scope=Scope.APP)
     def task_repository(self) -> ports.TaskRepositoryProto:

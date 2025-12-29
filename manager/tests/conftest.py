@@ -8,12 +8,15 @@ from typing import Any
 import pytest
 from asyncpg import Pool
 from dishka import AsyncContainer, make_async_container
+from dishka.integrations.fastapi import FastapiProvider
 from pglib.di_provider import PostgresProvider
 from pglib.pool import PostgresConfig, make_pool
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
 from manager.application import ports
+from manager.application.usecases.di_provider import UsecaseProvider
+from manager.domain import types
 from manager.infrastructure.di_provider import InfrastructureProvider
 
 
@@ -51,13 +54,17 @@ def parse_migrations(path: str | Path) -> tuple[Iterable[str], Iterable[str]]:
 @pytest.fixture()
 async def init_migration() -> AsyncGenerator[None]:
     config = PostgresConfig()
-    current_database = config.database
+    base_database = os.environ.get("PG_DATABASE_BASE", config.database)
+    os.environ.setdefault("PG_DATABASE_BASE", base_database)
+    unique_suffix = uuid.uuid4().hex[:6]
+    unique_database = f"{base_database}_{unique_suffix}"
     config.database = "postgres"
     pool = await make_pool(config)
-    await pool.execute(f"DROP DATABASE IF EXISTS {current_database}")
-    await pool.execute(f"CREATE DATABASE {current_database}")
+    await pool.execute(f"DROP DATABASE IF EXISTS {unique_database}")
+    await pool.execute(f"CREATE DATABASE {unique_database}")
     await pool.close()
-    config.database = current_database
+    config.database = unique_database
+    os.environ["PG_DATABASE"] = unique_database
 
     up_list, down_list = parse_migrations(path=os.getcwd())
     try:
@@ -71,6 +78,19 @@ async def init_migration() -> AsyncGenerator[None]:
         for migration in down_list:
             await pool.execute(migration)
         await pool.close()
+        config.database = "postgres"
+        cleanup_pool = await make_pool(config)
+        await cleanup_pool.execute(
+            """
+            SELECT pg_terminate_backend(pid)
+            FROM pg_stat_activity
+            WHERE datname = $1 AND pid <> pg_backend_pid()
+            """,
+            unique_database,
+        )
+        await cleanup_pool.execute(f"DROP DATABASE IF EXISTS {unique_database}")
+        await cleanup_pool.close()
+        os.environ["PG_DATABASE"] = base_database
 
 
 @pytest.fixture()
@@ -78,8 +98,10 @@ async def container(
     init_migration: Any,  # noqa: ANN401
 ) -> AsyncGenerator[AsyncContainer]:  # noqa: ANN401
     container = make_async_container(
+        FastapiProvider(),
         PostgresProvider(),
         InfrastructureProvider(),
+        UsecaseProvider(),
     )
     try:
         yield container
@@ -88,17 +110,22 @@ async def container(
 
 
 @pytest.fixture()
-async def user_id(container: AsyncContainer) -> AsyncGenerator[uuid.UUID]:
+async def tm(container: AsyncContainer) -> AsyncGenerator[TransactionManagerProto]:
+    yield await container.get(TransactionManagerProto)
+
+
+@pytest.fixture()
+async def pool(container: AsyncContainer) -> AsyncGenerator[Pool]:
+    yield await container.get(Pool)
+
+
+@pytest.fixture()
+async def user_id(container: AsyncContainer) -> AsyncGenerator[types.UserID]:
     pool = await container.get(Pool)
     user_id: uuid.UUID = uuid7()
     async with pool.acquire() as conn:
         await conn.execute("INSERT INTO users(id) VALUES ($1)", user_id)
-    yield user_id
-
-
-@pytest.fixture()
-async def tm(container: AsyncContainer) -> AsyncGenerator[TransactionManagerProto]:
-    yield await container.get(TransactionManagerProto)
+    yield types.UserID(user_id)
 
 
 @pytest.fixture()
@@ -106,3 +133,31 @@ async def task_repository(
     container: AsyncContainer,
 ) -> AsyncGenerator[ports.TaskRepositoryProto]:
     yield await container.get(ports.TaskRepositoryProto)
+
+
+@pytest.fixture()
+async def user_repository(
+    container: AsyncContainer,
+) -> AsyncGenerator[ports.UserIdentityRepositoryProto]:
+    yield await container.get(ports.UserIdentityRepositoryProto)
+
+
+@pytest.fixture()
+async def telegram_identity_repository(
+    container: AsyncContainer,
+) -> AsyncGenerator[ports.TelegramIdentityRepositoryProto]:
+    yield await container.get(ports.TelegramIdentityRepositoryProto)
+
+
+@pytest.fixture()
+async def web_identity_repository(
+    container: AsyncContainer,
+) -> AsyncGenerator[ports.WebIdentityRepositoryProto]:
+    yield await container.get(ports.WebIdentityRepositoryProto)
+
+
+@pytest.fixture()
+async def user_session_repository(
+    container: AsyncContainer,
+) -> AsyncGenerator[ports.UserSessionRepositoryProto]:
+    yield await container.get(ports.UserSessionRepositoryProto)

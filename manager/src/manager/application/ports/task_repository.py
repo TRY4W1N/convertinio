@@ -1,4 +1,3 @@
-import uuid
 from typing import Protocol
 
 from common.application import schemas
@@ -6,7 +5,7 @@ from common.domain import enums
 from pglib.txmanager.proto import TransactionProto
 
 from manager.application import dto
-from manager.domain import models
+from manager.domain import models, types
 
 
 class TaskRepositoryProto(Protocol):
@@ -14,7 +13,7 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, obj: dto.TaskCreateDTO
     ) -> models.Task: ...
 
-    async def get(self, tx: TransactionProto, id: uuid.UUID) -> models.Task: ...
+    async def get(self, tx: TransactionProto, id: types.TaskID) -> models.Task: ...
 
     async def update_status(
         self,

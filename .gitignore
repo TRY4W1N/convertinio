@@ -12,6 +12,9 @@ __pycache__/
 .env
 
 # Tools
+htmlcov/
+.coverage
+coverage.xml
 deployment/dbmate
 
 # Any

@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import FastAPI
 
 from manager.config import ApplicationConfig
-from manager.presentation.http.controllers import task_router
+from manager.presentation.http.controllers import task_router, user_router
 
 
 def create_fastapi(
@@ -17,4 +17,5 @@ def create_fastapi(
         lifespan=lifespan,
     )
     app.include_router(task_router)
+    app.include_router(user_router)
     return app
