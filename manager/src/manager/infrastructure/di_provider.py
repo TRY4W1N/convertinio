@@ -8,14 +8,14 @@ from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
 from manager.application import ports
-from manager.infrastructure.broker.task_publisher import TaskPublisherRMQ
+from manager.infrastructure.broker import TaskPublisherRMQ
 from manager.infrastructure.repository import (
     TaskRepositoryPostgres,
     TelegramIdentityRepositoryPostgres,
     UserIdentityRepositoryPostgres,
     WebIdentityRepositoryPostgres,
 )
-from manager.infrastructure.security.password_hasher import PBKDF2PasswordHasher
+from manager.infrastructure.security import AuthorizationService, PBKDF2PasswordHasher
 
 logger = get_logger()
 
@@ -64,6 +64,10 @@ class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def password_hasher(self) -> ports.PasswordHasherProto:
         return PBKDF2PasswordHasher()
+
+    @provide(scope=Scope.APP)
+    def authorization_service(self) -> ports.AuthorizationServiceProto:
+        return AuthorizationService()
 
     @provide(scope=Scope.APP)
     def task_repository(self) -> ports.TaskRepositoryProto:

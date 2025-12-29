@@ -41,8 +41,13 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskGetUsecase:
-        return TaskGetUsecase(tm=pg_transaction_manager, task_repository=task_repository)
+        return TaskGetUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
 
     @provide(scope=Scope.APP)
     def task_file_upload(
@@ -50,12 +55,14 @@ class UsecaseProvider(Provider):
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
         file_storage: S3StorageProto,
+        authorization_service: ports.AuthorizationServiceProto,
         usecase_config: UsecaseConfig,
     ) -> TaskFileUploadUsecase:
         return TaskFileUploadUsecase(
             tm=pg_transaction_manager,
             file_storage=file_storage,
             task_repository=task_repository,
+            authorization_service=authorization_service,
             upload_dir_name=usecase_config.upload_dir_name,
             upload_file_ttl=usecase_config.upload_file_ttl,
         )
@@ -65,9 +72,12 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskMarkReadyUsecase:
         return TaskMarkReadyUsecase(
-            tm=pg_transaction_manager, task_repository=task_repository
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
         )
 
     @provide(scope=Scope.APP)
@@ -75,9 +85,12 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskMarkRejectUsecase:
         return TaskMarkRejectUsecase(
-            tm=pg_transaction_manager, task_repository=task_repository
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
         )
 
     @provide(scope=Scope.APP)

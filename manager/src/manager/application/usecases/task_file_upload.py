@@ -19,21 +19,31 @@ class TaskFileUploadUsecase:
         tm: TransactionManagerProto,
         file_storage: S3StorageProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
         upload_dir_name: str,
         upload_file_ttl: int,
     ) -> None:
         self.tm = tm
         self.task_repository = task_repository
         self.file_storage = file_storage
+        self.authorization_service = authorization_service
         self.upload_dir_name = upload_dir_name
         self.upload_file_ttl = upload_file_ttl
 
     async def execute(
-        self, obj: dto.TaskFileCreateDTO, file: FileStream
+        self,
+        obj: dto.TaskFileCreateDTO,
+        file: FileStream,
+        user_identity: models.UserIdentity,
     ) -> models.TaskFile:
         file_id = uuid7()
         file_path = f"{self.upload_dir_name}/{obj.task_id}/{file_id}"
         async with self.tm.begin() as tx:
+            is_owner = await self.authorization_service.is_owner_task(
+                tx=tx.to_type(), user_identity=user_identity, task_id=obj.task_id
+            )
+            if not is_owner:
+                raise errors.NotFoundError.from_id(obj.task_id)
             task_model = await self.task_repository.get(tx=tx.to_type(), id=obj.task_id)
             if task_model.status != enums.TaskStatus.CREATED:
                 raise errors.InvalidOperationError("task status must be `CREATED`")

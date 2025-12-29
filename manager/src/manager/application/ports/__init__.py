@@ -1,3 +1,4 @@
+from manager.application.ports.auth_service import AuthorizationServiceProto
 from manager.application.ports.password_hasher import PasswordHasherProto
 from manager.application.ports.task_publisher import TaskPublisherProto
 from manager.application.ports.task_repository import TaskRepositoryProto
@@ -11,6 +12,7 @@ from manager.application.ports.web_identity_repository import WebIdentityReposit
 
 __all__ = [
     "PasswordHasherProto",
+    "AuthorizationServiceProto",
     "TaskRepositoryProto",
     "UserIdentityRepositoryProto",
     "TaskPublisherProto",
