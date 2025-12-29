@@ -2,22 +2,24 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime
 
-from common.application import schemas, types
+from common.application import schemas
+from common.application import types as common_types
 from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, ports
+from manager.domain import types
 
 
 async def test_create_task(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,
-    user_id: uuid.UUID,
+    user_id: types.UserID,
 ) -> None:
     # Arrange
     task_type = enums.TaskType.SUBTITLING
-    task_params = types.ParamMap({"super": "param"})
+    task_params = common_types.ParamMap({"super": "param"})
     obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
 
     # Act
@@ -40,11 +42,11 @@ async def test_create_task(
 async def test_get_task(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,
-    user_id: uuid.UUID,
+    user_id: types.UserID,
 ) -> None:
     # Arrange
     task_type = enums.TaskType.SUBTITLING
-    task_params = types.ParamMap({"super": "param"})
+    task_params = common_types.ParamMap({"super": "param"})
     obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
     async with tm.begin() as tx:
         task_model = await task_repository.create(tx=tx.to_type(), obj=obj)
@@ -61,11 +63,11 @@ async def test_get_task(
 async def test_create_file(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,
-    user_id: uuid.UUID,
+    user_id: types.UserID,
 ) -> None:
     # Arrange
     task_type = enums.TaskType.SUBTITLING
-    task_params = types.ParamMap({"super": "param"})
+    task_params = common_types.ParamMap({"super": "param"})
     task_obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
     async with tm.begin() as tx:
         task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)
@@ -100,13 +102,13 @@ async def test_create_file(
 async def test_update_status(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,
-    user_id: uuid.UUID,
+    user_id: types.UserID,
 ) -> None:
     # Arrange
     task_obj = dto.TaskCreateDTO(
         user_id=user_id,
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"super": "param"}),
+        params=common_types.ParamMap({"super": "param"}),
     )
     async with tm.begin() as tx:
         task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)
@@ -131,13 +133,13 @@ async def test_update_status(
 async def test_update_status_many(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,
-    user_id: uuid.UUID,
+    user_id: types.UserID,
 ) -> None:
     # Arrange
     task_obj = dto.TaskCreateDTO(
         user_id=user_id,
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"super": "param"}),
+        params=common_types.ParamMap({"super": "param"}),
     )
     async with tm.begin() as tx:
         task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)
@@ -182,7 +184,7 @@ async def test_update_status_many(
 async def test_select_transfer(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,
-    user_id: uuid.UUID,
+    user_id: types.UserID,
 ) -> None:
     # Arrange
     transfer_status = enums.TaskStatus.READY_TO_QUEUE
@@ -190,7 +192,7 @@ async def test_select_transfer(
     task_obj = dto.TaskCreateDTO(
         user_id=user_id,
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"super": "param"}),
+        params=common_types.ParamMap({"super": "param"}),
     )
     async with tm.begin() as tx:
         task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)

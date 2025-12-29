@@ -14,6 +14,7 @@ __pycache__/
 # Tools
 htmlcov/
 .coverage
+coverage.xml
 deployment/dbmate
 
 # Any

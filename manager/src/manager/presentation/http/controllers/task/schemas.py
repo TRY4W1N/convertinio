@@ -1,17 +1,17 @@
 import uuid
 from datetime import datetime
 
-from common.application import types
+from common.application import types as common_types
 from common.domain import enums
 from pydantic import BaseModel
 
 from manager.application import dto
-from manager.domain import models
+from manager.domain import models, types
 
 
 class TaskCreateResponseSchema(BaseModel):
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: types.TaskID
+    user_id: types.UserID
     created_at: datetime
 
     @classmethod
@@ -25,17 +25,17 @@ class TaskCreateResponseSchema(BaseModel):
 
 class TaskCreateRequestSchema(BaseModel):
     type: enums.TaskType
-    params: types.ParamMap
+    params: common_types.ParamMap
 
-    def to_dto(self, user_id: uuid.UUID) -> dto.TaskCreateDTO:
+    def to_dto(self, user_id: types.UserID) -> dto.TaskCreateDTO:
         return dto.TaskCreateDTO(user_id=user_id, type=self.type, params=self.params)
 
 
 class TaskGetResponseSchema(BaseModel):
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: types.TaskID
+    user_id: types.UserID
     type: enums.TaskType
-    params: types.ParamMap
+    params: common_types.ParamMap
     status: enums.TaskStatus
     error: str | None
     msg: str | None
@@ -60,15 +60,13 @@ class TaskGetResponseSchema(BaseModel):
 class TaskFileUploadRequestSchema(BaseModel):
     typeof: str  # TODO TO ENUM
 
-    def to_dto(self, user_id: uuid.UUID, task_id: uuid.UUID) -> dto.TaskFileCreateDTO:
-        return dto.TaskFileCreateDTO(
-            user_id=user_id, task_id=task_id, typeof=self.typeof
-        )
+    def to_dto(self, task_id: types.TaskID) -> dto.TaskFileCreateDTO:
+        return dto.TaskFileCreateDTO(task_id=task_id, typeof=self.typeof)
 
 
 class TaskFileUploadResponseSchema(BaseModel):
     id: uuid.UUID
-    task_id: uuid.UUID
+    task_id: types.TaskID
     created_at: datetime
     updated_at: datetime
 
@@ -83,8 +81,8 @@ class TaskFileUploadResponseSchema(BaseModel):
 
 
 class TaskMarkReadyResponseSchema(BaseModel):
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: types.TaskID
+    user_id: types.UserID
     status: enums.TaskStatus
 
     @classmethod
@@ -95,8 +93,8 @@ class TaskMarkReadyResponseSchema(BaseModel):
 
 
 class TaskMarkRejectResponseSchema(BaseModel):
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: types.TaskID
+    user_id: types.UserID
     status: enums.TaskStatus
 
     @classmethod

@@ -1,5 +1,4 @@
 import logging
-import uuid
 from dataclasses import dataclass
 
 from common.domain import enums
@@ -7,6 +6,7 @@ from pglib.txmanager.proto import TransactionManagerProto
 from structlog import get_logger
 
 from manager.application import dto, errors, ports
+from manager.domain import types
 
 logger: logging.Logger = get_logger()
 
@@ -29,8 +29,8 @@ class TaskSendProcessingUsecase:
         self.task_repository = task_repository
 
     async def execute(self) -> TaskSendProcessingResult:
-        task_failure: list[uuid.UUID] = []
-        task_success: list[uuid.UUID] = []
+        task_failure: list[types.TaskID] = []
+        task_success: list[types.TaskID] = []
         async with self.tm.begin() as tx:
             tasks = await self.task_repository.select_transfer(
                 tx=tx.to_type(), status=enums.TaskStatus.READY_TO_QUEUE
@@ -49,14 +49,14 @@ class TaskSendProcessingUsecase:
                         e,
                         extra={"task_id": task.id},
                     )
-                    task_failure.append(task.id)
+                    task_failure.append(types.TaskID(task.id))
                     continue
                 else:
                     logger.info(
                         "Success send task to processing",
                         extra={"task_id": task.id, "file_count": len(task.files)},
                     )
-                task_success.append(task.id)
+                task_success.append(types.TaskID(task.id))
 
             update_failure_obj = dto.TaskUpdateStatusManyDTO(
                 ids=task_failure,

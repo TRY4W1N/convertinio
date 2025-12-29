@@ -28,6 +28,8 @@ pytest-asyncio = "^1.3.0"
 pytest-env = "^1.2.0"
 pyclean = "^3.4.0"
 mypy = "^1.19.0"
+ruff = "^0.14.10"
+pytest-cov = "^7.0.0"
 
 [build-system]
 requires = ["poetry-core"]
