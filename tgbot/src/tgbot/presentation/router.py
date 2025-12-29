@@ -13,6 +13,7 @@ from common.domain.enums import TaskType
 from dishka import AsyncContainer
 from structlog import get_logger
 
+from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
 from tgbot.application.usecases.subtitling import SubtitlingUsecase
 from tgbot.presentation import messages
 
@@ -66,9 +67,33 @@ def _menu_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
+def _user_id(message: Message) -> int:
+    if message.from_user is None:
+        raise ValueError("Message wait from user")
+    return message.from_user.id
+
+
+def _username(message: Message) -> str:
+    if message.from_user is None:
+        raise ValueError("Message wait from user")
+    user = message.from_user
+    return user.username or user.full_name
+
+
 @router.message(CommandStart())
-async def start_handler(message: Message, state: FSMContext) -> None:
+async def start_handler(
+    message: Message,
+    state: FSMContext,
+    container: AsyncContainer,
+) -> None:
     await state.clear()
+    user_id = _user_id(message)
+    username = _username(message)
+    usecase = await container.get(RegisterTelegramUsecase)
+    try:
+        await usecase.register(user_id, username)
+    except Exception:
+        logger.exception("Failed to register telegram user", user_id=user_id)
     await message.answer(
         messages.GREETING_TEXT,
         reply_markup=_task_type_keyboard(),
@@ -99,9 +124,10 @@ async def task_type_handler(
         )
         return
 
+    user_id = _user_id(message)
     usecase = await container.get(SubtitlingUsecase)
     try:
-        task_id = await usecase.create_task()
+        task_id = await usecase.create_task(user_id)
     except Exception:
         logger.exception("Failed to create task")
         await message.answer(messages.TASK_CREATE_ERROR_TEXT)
@@ -187,9 +213,10 @@ async def subtitling_confirm_send_handler(
         await message.answer(messages.GREETING_TEXT, reply_markup=_task_type_keyboard())
         return
 
+    user_id = _user_id(message)
     usecase = await container.get(SubtitlingUsecase)
     try:
-        await usecase.mark_ready(task_id)
+        await usecase.mark_ready(task_id, user_id)
     except Exception:
         logger.exception("Failed to mark task ready", task_id=task_id)
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
@@ -215,9 +242,10 @@ async def subtitling_confirm_cancel_handler(
         await message.answer(messages.GREETING_TEXT, reply_markup=_task_type_keyboard())
         return
 
+    user_id = _user_id(message)
     usecase = await container.get(SubtitlingUsecase)
     try:
-        await usecase.mark_reject(task_id)
+        await usecase.mark_reject(task_id, user_id)
     except Exception:
         logger.exception("Failed to mark task reject", task_id=task_id)
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)

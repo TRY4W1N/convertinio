@@ -50,3 +50,23 @@ class TaskMarkRejectResponseSchema(BaseModel):
     id: UUID
     user_id: UUID
     status: TaskStatus
+
+
+class TaskFileUploadResponseSchema(BaseModel):
+    id: UUID
+    task_id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class UserRegisterTelegramRequestSchema(BaseModel):
+    telegram_user_id: int
+    username: str
+
+
+class UserRegisterResponseSchema(BaseModel):
+    id: UUID
+    provider_type: str
+    provider_id: str
+    created_at: datetime
+    updated_at: datetime

@@ -7,7 +7,11 @@ CANCEL_TASK_LABEL = f"{CANCEL_TASK_TEXT} ❌"
 MENU_TEXT = "Выбрать задачу 🔄"
 
 TASK_TYPE_LABELS: dict[TaskType, str] = {
+    TaskType.CONVERTATION: "Конвертация 🔄",
+    TaskType.COMPRESSION: "Сжатие 📦",
     TaskType.SUBTITLING: "Субтитры 🎬",
+    TaskType.VIDEO_JOINING: "Склейка видео 🎞️",
+    TaskType.VIDEO_CUTTING: "Нарезка видео ✂️",
 }
 
 GREETING_TEXT = "Привет! Выбери тип задачи 👇"

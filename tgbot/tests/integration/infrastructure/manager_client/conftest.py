@@ -6,6 +6,10 @@ import pytest
 from aiohttp import web
 
 from tgbot.infrastructure.manager_client import ManagerClient
+from tgbot.infrastructure.manager_client.const import (
+    HEADER_BOT_API_TOKEN,
+    HEADER_BOT_TELEGRAM_ID,
+)
 
 
 @pytest.fixture()
@@ -33,6 +37,10 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
             return error_response
         payload = await request.json()
         state["task_create_payload"] = payload
+        state["task_create_headers"] = {
+            HEADER_BOT_API_TOKEN: request.headers.get(HEADER_BOT_API_TOKEN),
+            HEADER_BOT_TELEGRAM_ID: request.headers.get(HEADER_BOT_TELEGRAM_ID),
+        }
         response = {
             "id": str(uuid4()),
             "user_id": str(uuid4()),
@@ -45,6 +53,10 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         if error_response is not None:
             return error_response
         task_id = request.match_info["task_id"]
+        state["task_get_headers"] = {
+            HEADER_BOT_API_TOKEN: request.headers.get(HEADER_BOT_API_TOKEN),
+            HEADER_BOT_TELEGRAM_ID: request.headers.get(HEADER_BOT_TELEGRAM_ID),
+        }
         response = {
             "id": task_id,
             "user_id": str(uuid4()),
@@ -63,6 +75,10 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         if error_response is not None:
             return error_response
         task_id = request.match_info["task_id"]
+        state["task_mark_ready_headers"] = {
+            HEADER_BOT_API_TOKEN: request.headers.get(HEADER_BOT_API_TOKEN),
+            HEADER_BOT_TELEGRAM_ID: request.headers.get(HEADER_BOT_TELEGRAM_ID),
+        }
         response = {
             "id": task_id,
             "user_id": str(uuid4()),
@@ -75,6 +91,10 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         if error_response is not None:
             return error_response
         task_id = request.match_info["task_id"]
+        state["task_mark_reject_headers"] = {
+            HEADER_BOT_API_TOKEN: request.headers.get(HEADER_BOT_API_TOKEN),
+            HEADER_BOT_TELEGRAM_ID: request.headers.get(HEADER_BOT_TELEGRAM_ID),
+        }
         response = {
             "id": task_id,
             "user_id": str(uuid4()),
@@ -82,10 +102,30 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         }
         return web.json_response(response)
 
+    async def user_register_telegram(request: web.Request) -> web.Response:
+        error_response = _error_response("user_register_telegram_error")
+        if error_response is not None:
+            return error_response
+        payload = await request.json()
+        state["user_register_telegram_payload"] = payload
+        state["user_register_telegram_headers"] = {
+            HEADER_BOT_API_TOKEN: request.headers.get(HEADER_BOT_API_TOKEN),
+            HEADER_BOT_TELEGRAM_ID: request.headers.get(HEADER_BOT_TELEGRAM_ID),
+        }
+        response = {
+            "id": str(uuid4()),
+            "provider_type": "TELEGRAM",
+            "provider_id": str(payload.get("telegram_user_id", "")),
+            "created_at": datetime.now(tz=UTC).isoformat(),
+            "updated_at": datetime.now(tz=UTC).isoformat(),
+        }
+        return web.json_response(response)
+
     app.router.add_post(f"{base_path}/task/", task_create)
     app.router.add_get(f"{base_path}/task/{{task_id}}", task_get)
     app.router.add_post(f"{base_path}/task/{{task_id}}/ready", task_mark_ready)
     app.router.add_post(f"{base_path}/task/{{task_id}}/reject", task_mark_reject)
+    app.router.add_post(f"{base_path}/user/telegram/register", user_register_telegram)
 
     runner = web.AppRunner(app)
     await runner.setup()
@@ -109,5 +149,9 @@ async def manager_client(
     api_server: tuple[str, str, dict[str, object]],
 ) -> AsyncIterator[ManagerClient]:
     base_url, base_path, _ = api_server
-    async with ManagerClient(base_url=base_url, base_path=base_path) as client:
+    async with ManagerClient(
+        base_url=base_url,
+        base_path=base_path,
+        api_token="token-123",
+    ) as client:
         yield client

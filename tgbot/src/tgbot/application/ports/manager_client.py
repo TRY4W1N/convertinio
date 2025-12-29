@@ -7,6 +7,8 @@ from tgbot.application.schemas.manager.schemas import (
     TaskGetResponseSchema,
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
+    UserRegisterResponseSchema,
+    UserRegisterTelegramRequestSchema,
 )
 
 
@@ -14,10 +16,32 @@ class ManagerClientProtocol(Protocol):
     async def task_create(
         self,
         payload: TaskCreateRequestSchema,
+        *,
+        user_id: int,
     ) -> TaskCreateResponseSchema: ...
 
-    async def task_get(self, task_id: UUID) -> TaskGetResponseSchema: ...
+    async def task_get(
+        self,
+        task_id: UUID,
+        *,
+        user_id: int,
+    ) -> TaskGetResponseSchema: ...
 
-    async def task_mark_ready(self, task_id: UUID) -> TaskMarkReadyResponseSchema: ...
+    async def task_mark_ready(
+        self,
+        task_id: UUID,
+        *,
+        user_id: int,
+    ) -> TaskMarkReadyResponseSchema: ...
 
-    async def task_mark_reject(self, task_id: UUID) -> TaskMarkRejectResponseSchema: ...
+    async def task_mark_reject(
+        self,
+        task_id: UUID,
+        *,
+        user_id: int,
+    ) -> TaskMarkRejectResponseSchema: ...
+
+    async def user_register_telegram(
+        self,
+        payload: UserRegisterTelegramRequestSchema,
+    ) -> UserRegisterResponseSchema: ...

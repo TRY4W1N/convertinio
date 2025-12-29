@@ -23,6 +23,7 @@ class InfrastructureProvider(Provider):
         client = ManagerClient(
             base_url=manager_client_config.MANAGER_API_BASE_URL,
             base_path=manager_client_config.MANAGER_API_BASE_PATH,
+            api_token=manager_client_config.MANAGER_API_TOKEN,
             timeout=timeout,
         )
         try:

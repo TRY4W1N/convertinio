@@ -12,6 +12,11 @@ def task_id() -> UUID:
 
 
 @pytest.fixture()
+def user_id() -> int:
+    return 123
+
+
+@pytest.fixture()
 def manager_client(task_id: UUID) -> FakeManagerClient:
     return FakeManagerClient(task_id)
 
