@@ -5,6 +5,7 @@ import pytest
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import errors, ports
+from manager.domain import types
 
 
 async def test_create_user_creates_row(
@@ -46,7 +47,7 @@ async def test_get_user_missing_raises_not_found(
     user_repository: ports.UserIdentityRepositoryProto,
 ) -> None:
     # Arrange
-    missing_id = uuid.uuid4()
+    missing_id = types.UserID(uuid.uuid4())
 
     # Act / Assert
     async with tm.begin() as tx:

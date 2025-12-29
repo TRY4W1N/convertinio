@@ -4,7 +4,7 @@ from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors
-from manager.domain import models
+from manager.domain import models, types
 from manager.infrastructure.repository.utils import is_pg_err
 
 
@@ -42,7 +42,7 @@ class TelegramIdentityRepositoryPostgres:
 
         return models.TelegramIdentity(
             id=result.get("id"),
-            user_id=result.get("user_id"),
+            user_id=types.UserID(result.get("user_id")),
             telegram_user_id=result.get("telegram_user_id"),
             username=result.get("username"),
             created_at=result.get("created_at"),
@@ -65,7 +65,7 @@ class TelegramIdentityRepositoryPostgres:
 
         return models.TelegramIdentity(
             id=result.get("id"),
-            user_id=result.get("user_id"),
+            user_id=types.UserID(result.get("user_id")),
             telegram_user_id=result.get("telegram_user_id"),
             username=result.get("username"),
             created_at=result.get("created_at"),

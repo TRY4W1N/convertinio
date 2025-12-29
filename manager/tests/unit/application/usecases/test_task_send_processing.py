@@ -2,11 +2,13 @@ import uuid
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from common.application import schemas, types
+from common.application import schemas
+from common.application import types as common_types
 from common.domain import enums
 
 from manager.application import dto, errors
 from manager.application.usecases import TaskSendProcessingUsecase
+from manager.domain import types
 
 
 async def test_task_send_processing_empty_returns_zero() -> None:
@@ -45,15 +47,15 @@ async def test_task_send_processing_empty_returns_zero() -> None:
 async def test_task_send_processing_updates_success_and_failure() -> None:
     # Arrange
     task_success = schemas.TaskTransferSchema(
-        id=uuid.uuid4(),
+        id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"k": "v"}),
+        params=common_types.ParamMap({"k": "v"}),
         files=[],
     )
     task_failure = schemas.TaskTransferSchema(
-        id=uuid.uuid4(),
+        id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"k": "v"}),
+        params=common_types.ParamMap({"k": "v"}),
         files=[],
     )
     tx = Mock()
@@ -93,12 +95,12 @@ async def test_task_send_processing_updates_success_and_failure() -> None:
     failure_call = task_repository.update_status_many.await_args_list[0]
     success_call = task_repository.update_status_many.await_args_list[1]
     assert failure_call.kwargs["obj"] == dto.TaskUpdateStatusManyDTO(
-        ids=[task_failure.id],
+        ids=[types.TaskID(task_failure.id)],
         status=enums.TaskStatus.ERROR,
         error="Failure send to worker",
     )
     assert success_call.kwargs["obj"] == dto.TaskUpdateStatusManyDTO(
-        ids=[task_success.id],
+        ids=[types.TaskID(task_success.id)],
         status=enums.TaskStatus.IN_QUEUE,
     )
 
@@ -106,9 +108,9 @@ async def test_task_send_processing_updates_success_and_failure() -> None:
 async def test_task_send_processing_update_status_error_raises() -> None:
     # Arrange
     task = schemas.TaskTransferSchema(
-        id=uuid.uuid4(),
+        id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"k": "v"}),
+        params=common_types.ParamMap({"k": "v"}),
         files=[],
     )
     tx = Mock()

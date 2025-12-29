@@ -1,27 +1,29 @@
 import uuid
 from dataclasses import dataclass
 
-from common.application import types
+from common.application import types as common_types
 from common.domain import enums
+
+from manager.domain import types
 
 
 @dataclass(slots=True, frozen=True)
 class TaskCreateDTO:
-    user_id: uuid.UUID
+    user_id: types.UserID
     type: enums.TaskType
-    params: types.ParamMap
+    params: common_types.ParamMap
 
 
 @dataclass(slots=True, frozen=True)
 class TaskStatusDTO:
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: types.TaskID
+    user_id: types.UserID
     status: enums.TaskStatus
 
 
 @dataclass(slots=True, frozen=True)
 class TaskUpdateStatusDTO:
-    id: uuid.UUID
+    id: types.TaskID
     status: enums.TaskStatus
     error: str | None = None
     msg: str | None = None
@@ -29,7 +31,7 @@ class TaskUpdateStatusDTO:
 
 @dataclass(slots=True, frozen=True)
 class TaskUpdateStatusManyDTO:
-    ids: list[uuid.UUID]
+    ids: list[types.TaskID]
     status: enums.TaskStatus
     error: str | None = None
     msg: str | None = None
@@ -37,13 +39,13 @@ class TaskUpdateStatusManyDTO:
 
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateDTO:
-    task_id: uuid.UUID
+    task_id: types.TaskID
     typeof: str  # TODO TO ENUM
 
 
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateStorageDTO:
     id: uuid.UUID
-    task_id: uuid.UUID
+    task_id: types.TaskID
     typeof: str  # TODO TO ENUM
     path: str  # S3 path

@@ -1,10 +1,9 @@
-import uuid
 from datetime import datetime
 
 from pydantic import BaseModel
 
 from manager.application import dto
-from manager.domain import models
+from manager.domain import models, types
 
 
 class UserRegisterTelegramRequestSchema(BaseModel):
@@ -27,7 +26,7 @@ class UserRegisterWebRequestSchema(BaseModel):
 
 
 class UserRegisterResponseSchema(BaseModel):
-    id: uuid.UUID
+    id: types.UserID
     created_at: datetime
     updated_at: datetime
 

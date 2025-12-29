@@ -7,13 +7,13 @@ from common.domain import enums
 
 from manager.application import dto, errors
 from manager.application.usecases import TaskMarkReadyUsecase
-from manager.domain import models
+from manager.domain import models, types
 
 
 async def test_task_mark_ready_updates_status_for_owner() -> None:
     # Arrange
-    task_id = uuid.uuid4()
-    user_id = uuid.uuid4()
+    task_id = types.TaskID(uuid.uuid4())
+    user_id = types.UserID(uuid.uuid4())
     user_identity = models.UserIdentity(
         id=user_id,
         created_at=datetime.now(UTC),
@@ -57,9 +57,9 @@ async def test_task_mark_ready_updates_status_for_owner() -> None:
 
 async def test_task_mark_ready_not_owner_raises_not_found() -> None:
     # Arrange
-    task_id = uuid.uuid4()
+    task_id = types.TaskID(uuid.uuid4())
     user_identity = models.UserIdentity(
-        id=uuid.uuid4(),
+        id=types.UserID(uuid.uuid4()),
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )

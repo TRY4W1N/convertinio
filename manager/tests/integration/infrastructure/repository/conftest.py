@@ -14,6 +14,7 @@ from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
 from manager.application import ports
+from manager.domain import types
 from manager.infrastructure.di_provider import InfrastructureProvider
 
 
@@ -105,12 +106,12 @@ async def container(
 
 
 @pytest.fixture()
-async def user_id(container: AsyncContainer) -> AsyncGenerator[uuid.UUID]:
+async def user_id(container: AsyncContainer) -> AsyncGenerator[types.UserID]:
     pool = await container.get(Pool)
     user_id: uuid.UUID = uuid7()
     async with pool.acquire() as conn:
         await conn.execute("INSERT INTO users(id) VALUES ($1)", user_id)
-    yield user_id
+    yield types.UserID(user_id)
 
 
 @pytest.fixture()

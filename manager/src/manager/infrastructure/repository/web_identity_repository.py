@@ -4,7 +4,7 @@ from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors, ports
-from manager.domain import models
+from manager.domain import models, types
 from manager.infrastructure.repository.utils import is_pg_err
 
 
@@ -40,7 +40,7 @@ class WebIdentityRepositoryPostgres:
 
         return models.WebIdentity(
             id=result.get("id"),
-            user_id=result.get("user_id"),
+            user_id=types.UserID(result.get("user_id")),
             email=result.get("email"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
@@ -60,7 +60,7 @@ class WebIdentityRepositoryPostgres:
 
         return models.WebIdentity(
             id=result.get("id"),
-            user_id=result.get("user_id"),
+            user_id=types.UserID(result.get("user_id")),
             email=result.get("email"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
@@ -87,7 +87,7 @@ class WebIdentityRepositoryPostgres:
 
         return models.WebIdentity(
             id=result.get("id"),
-            user_id=result.get("user_id"),
+            user_id=types.UserID(result.get("user_id")),
             email=result.get("email"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),

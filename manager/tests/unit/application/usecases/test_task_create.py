@@ -2,22 +2,22 @@ import uuid
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock
 
-from common.application import types
+from common.application import types as common_types
 from common.domain import enums
 
 from manager.application import dto
 from manager.application.usecases import TaskCreateUsecase
-from manager.domain import models
+from manager.domain import models, types
 
 
 async def test_task_create_creates_task_and_commits() -> None:
     # Arrange
-    user_id = uuid.uuid4()
+    user_id = types.UserID(uuid.uuid4())
     task = models.Task(
-        id=uuid.uuid4(),
+        id=types.TaskID(uuid.uuid4()),
         user_id=user_id,
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"k": "v"}),
+        params=common_types.ParamMap({"k": "v"}),
         status=enums.TaskStatus.CREATED,
         error=None,
         msg=None,
@@ -27,7 +27,7 @@ async def test_task_create_creates_task_and_commits() -> None:
     obj = dto.TaskCreateDTO(
         user_id=user_id,
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"k": "v"}),
+        params=common_types.ParamMap({"k": "v"}),
     )
     tx = Mock()
     tx.__aenter__ = AsyncMock(return_value=tx)

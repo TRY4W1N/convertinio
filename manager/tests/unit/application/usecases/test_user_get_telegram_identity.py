@@ -3,14 +3,14 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock
 
 from manager.application.usecases import UserGetTelegramIdentityUsecase
-from manager.domain import models
+from manager.domain import models, types
 
 
 async def test_user_get_telegram_identity_returns_identity() -> None:
     # Arrange
     identity = models.TelegramIdentity(
         id=uuid.uuid4(),
-        user_id=uuid.uuid4(),
+        user_id=types.UserID(uuid.uuid4()),
         telegram_user_id=123,
         username="tg_user",
         created_at=datetime.now(UTC),

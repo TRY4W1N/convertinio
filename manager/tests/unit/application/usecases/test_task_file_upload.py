@@ -3,18 +3,18 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from common.application import types
+from common.application import types as common_types
 from common.domain import enums
 
 from manager.application import dto, errors
 from manager.application.usecases import TaskFileUploadUsecase
-from manager.domain import models
+from manager.domain import models, types
 
 
 async def test_task_file_upload_not_owner_raises_not_found() -> None:
     # Arrange
-    task_id = uuid.uuid4()
-    user_id = uuid.uuid4()
+    task_id = types.TaskID(uuid.uuid4())
+    user_id = types.UserID(uuid.uuid4())
     user_identity = models.UserIdentity(
         id=user_id,
         created_at=datetime.now(UTC),
@@ -58,8 +58,8 @@ async def test_task_file_upload_not_owner_raises_not_found() -> None:
 
 async def test_task_file_upload_success() -> None:
     # Arrange
-    task_id = uuid.uuid4()
-    user_id = uuid.uuid4()
+    task_id = types.TaskID(uuid.uuid4())
+    user_id = types.UserID(uuid.uuid4())
     user_identity = models.UserIdentity(
         id=user_id,
         created_at=datetime.now(UTC),
@@ -70,7 +70,7 @@ async def test_task_file_upload_success() -> None:
         id=task_id,
         user_id=user_id,
         type=enums.TaskType.SUBTITLING,
-        params=types.ParamMap({"k": "v"}),
+        params=common_types.ParamMap({"k": "v"}),
         status=enums.TaskStatus.CREATED,
         error=None,
         msg=None,

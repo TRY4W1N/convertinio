@@ -1,10 +1,8 @@
-import uuid
-
 from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
-from manager.domain import models
+from manager.domain import models, types
 
 
 class TaskMarkRejectUsecase:
@@ -19,7 +17,7 @@ class TaskMarkRejectUsecase:
         self.authorization_service = authorization_service
 
     async def execute(
-        self, task_id: uuid.UUID, user_identity: models.UserIdentity
+        self, task_id: types.TaskID, user_identity: models.UserIdentity
     ) -> dto.TaskStatusDTO:
         update_obj = dto.TaskUpdateStatusDTO(id=task_id, status=enums.TaskStatus.REJECT)
         async with self.tm.begin() as tx:

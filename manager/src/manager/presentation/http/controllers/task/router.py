@@ -13,7 +13,7 @@ from manager.application.usecases import (
     TaskMarkReadyUsecase,
     TaskMarkRejectUsecase,
 )
-from manager.domain import models
+from manager.domain import models, types
 from manager.presentation.http.controllers.task.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
@@ -31,7 +31,9 @@ task_router = APIRouter(prefix="/task", tags=["task"], route_class=DishkaRoute)
 async def task_create(
     obj: TaskCreateRequestSchema, uc: FromDishka[TaskCreateUsecase]
 ) -> TaskCreateResponseSchema:
-    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    user_id = types.UserID(
+        uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    )
     result = await uc.execute(obj=obj.to_dto(user_id=user_id))
     return TaskCreateResponseSchema.from_model(result)
 
@@ -41,10 +43,12 @@ async def task_get(
     task_id: uuid.UUID,
     uc: FromDishka[TaskGetUsecase],
 ) -> TaskGetResponseSchema:
-    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    user_id = types.UserID(
+        uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    )
     now = datetime.now(UTC)
     user_identity = models.UserIdentity(id=user_id, created_at=now, updated_at=now)
-    result = await uc.execute(id=task_id, user_identity=user_identity)
+    result = await uc.execute(id=types.TaskID(task_id), user_identity=user_identity)
     return TaskGetResponseSchema.from_model(result)
 
 
@@ -55,11 +59,13 @@ async def task_file_upload(
     uc: FromDishka[TaskFileUploadUsecase],
     file: UploadFile = File(...),  # noqa: B008
 ) -> TaskFileUploadResponseSchema:
-    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    user_id = types.UserID(
+        uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    )
     now = datetime.now(UTC)
     user_identity = models.UserIdentity(id=user_id, created_at=now, updated_at=now)
     result = await uc.execute(
-        obj=obj.to_dto(task_id=task_id),
+        obj=obj.to_dto(task_id=types.TaskID(task_id)),
         file=FileAsyncIterable(file=file),
         user_identity=user_identity,
     )
@@ -71,12 +77,14 @@ async def task_mark_ready(
     task_id: uuid.UUID,
     uc: FromDishka[TaskMarkReadyUsecase],
 ) -> TaskMarkReadyResponseSchema:
-    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    user_id = types.UserID(
+        uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    )
     now = datetime.now(UTC)
     user_identity = models.UserIdentity(id=user_id, created_at=now, updated_at=now)
     result = await uc.execute(
         user_identity=user_identity,
-        task_id=task_id,
+        task_id=types.TaskID(task_id),
     )
     return TaskMarkReadyResponseSchema.from_dto(result)
 
@@ -86,11 +94,13 @@ async def task_mark_reject(
     task_id: uuid.UUID,
     uc: FromDishka[TaskMarkRejectUsecase],
 ) -> TaskMarkRejectResponseSchema:
-    user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    user_id = types.UserID(
+        uuid.UUID("00000000-0000-0000-0000-000000000001")  # TODO MOCK
+    )
     now = datetime.now(UTC)
     user_identity = models.UserIdentity(id=user_id, created_at=now, updated_at=now)
     result = await uc.execute(
         user_identity=user_identity,
-        task_id=task_id,
+        task_id=types.TaskID(task_id),
     )
     return TaskMarkRejectResponseSchema.from_dto(result)

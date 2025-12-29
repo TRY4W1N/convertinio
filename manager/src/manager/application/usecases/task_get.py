@@ -1,9 +1,7 @@
-import uuid
-
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import errors, ports
-from manager.domain import models
+from manager.domain import models, types
 
 
 class TaskGetUsecase:
@@ -18,7 +16,7 @@ class TaskGetUsecase:
         self.authorization_service = authorization_service
 
     async def execute(
-        self, id: uuid.UUID, user_identity: models.UserIdentity
+        self, id: types.TaskID, user_identity: models.UserIdentity
     ) -> models.Task:
         async with self.tm.begin() as tx:
             is_owner = await self.authorization_service.is_owner_task(

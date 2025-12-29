@@ -1,9 +1,7 @@
-import uuid
-
 from pglib.txmanager import TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
 
-from manager.domain import models
+from manager.domain import models, types
 
 
 class AuthorizationService:
@@ -11,7 +9,7 @@ class AuthorizationService:
         self,
         tx: TransactionProto,
         user_identity: models.UserIdentity,
-        task_id: uuid.UUID,
+        task_id: types.TaskID,
     ) -> bool:
         query = """
         SELECT user_id
@@ -23,5 +21,5 @@ class AuthorizationService:
         except TransactionNoReturnError:
             return False
 
-        task_user_id: uuid.UUID = result.get("user_id")
+        task_user_id: types.UserID = result.get("user_id")
         return task_user_id == user_identity.id

@@ -6,13 +6,13 @@ import pytest
 
 from manager.application import dto, errors
 from manager.application.usecases import UserRegisterWebUsecase
-from manager.domain import models
+from manager.domain import models, types
 
 
 async def test_user_register_web_registers_and_commits() -> None:
     # Arrange
     user = models.UserIdentity(
-        id=uuid.uuid4(),
+        id=types.UserID(uuid.uuid4()),
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
@@ -59,7 +59,7 @@ async def test_user_register_web_registers_and_commits() -> None:
 async def test_user_register_web_duplicate_raises_error() -> None:
     # Arrange
     user = models.UserIdentity(
-        id=uuid.uuid4(),
+        id=types.UserID(uuid.uuid4()),
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )

@@ -6,14 +6,14 @@ import pytest
 
 from manager.application import errors
 from manager.application.usecases import UserGetWebIdentityUsecase
-from manager.domain import models
+from manager.domain import models, types
 
 
 async def test_user_get_web_identity_returns_identity() -> None:
     # Arrange
     identity = models.WebIdentity(
         id=uuid.uuid4(),
-        user_id=uuid.uuid4(),
+        user_id=types.UserID(uuid.uuid4()),
         email="user@example.com",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),

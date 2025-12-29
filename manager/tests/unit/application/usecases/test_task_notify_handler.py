@@ -6,19 +6,20 @@ from common.domain import enums
 
 from manager.application import dto
 from manager.application.usecases import TaskNotifyHandleUsecase
+from manager.domain import types
 
 
 async def test_task_notify_handler_updates_status_and_commits() -> None:
     # Arrange
     obj = schemas.TaskStatusSchema(
-        id=uuid.uuid4(),
+        id=types.TaskID(uuid.uuid4()),
         status=enums.TaskStatus.SUCCESS,
         error=None,
         msg="ok",
     )
     update_result = dto.TaskStatusDTO(
-        id=obj.id,
-        user_id=uuid.uuid4(),
+        id=types.TaskID(obj.id),
+        user_id=types.UserID(uuid.uuid4()),
         status=enums.TaskStatus.SUCCESS,
     )
     tx = Mock()
@@ -42,7 +43,7 @@ async def test_task_notify_handler_updates_status_and_commits() -> None:
     task_repository.update_status.assert_awaited_once_with(
         tx=tx,
         obj=dto.TaskUpdateStatusDTO(
-            id=obj.id,
+            id=types.TaskID(obj.id),
             status=obj.status,
             error=obj.error,
             msg=obj.msg,
@@ -54,14 +55,14 @@ async def test_task_notify_handler_updates_status_and_commits() -> None:
 async def test_task_notify_handler_error_status_returns_none() -> None:
     # Arrange
     obj = schemas.TaskStatusSchema(
-        id=uuid.uuid4(),
+        id=types.TaskID(uuid.uuid4()),
         status=enums.TaskStatus.ERROR,
         error="fail",
         msg="error",
     )
     update_result = dto.TaskStatusDTO(
-        id=obj.id,
-        user_id=uuid.uuid4(),
+        id=types.TaskID(obj.id),
+        user_id=types.UserID(uuid.uuid4()),
         status=enums.TaskStatus.ERROR,
     )
     tx = Mock()

@@ -1,5 +1,7 @@
 import uuid
 
+from manager.domain import types
+
 
 class TaskRepositoryError(Exception): ...
 
@@ -15,7 +17,10 @@ class TaskPublisherError(Exception): ...
 
 class NotFoundError(Exception):
     @classmethod
-    def from_id(cls, id: uuid.UUID | int | str) -> "NotFoundError":
+    def from_id(
+        cls,
+        id: types.TaskID | types.UserID | uuid.UUID | int | str,
+    ) -> "NotFoundError":
         return NotFoundError(f"Entity not found with id = {id}")
 
 

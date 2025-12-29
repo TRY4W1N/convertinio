@@ -1,9 +1,8 @@
-import uuid
 from typing import Protocol
 
 from pglib.txmanager.proto import TransactionProto
 
-from manager.domain import models
+from manager.domain import models, types
 
 
 class AuthorizationServiceProto(Protocol):
@@ -11,5 +10,5 @@ class AuthorizationServiceProto(Protocol):
         self,
         tx: TransactionProto,
         user_identity: models.UserIdentity,
-        task_id: uuid.UUID,
+        task_id: types.TaskID,
     ) -> bool: ...
