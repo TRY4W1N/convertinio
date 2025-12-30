@@ -1,6 +1,9 @@
 from manager.application.usecases.di_provider import UsecaseProvider
 from manager.application.usecases.task_create import TaskCreateUsecase
 from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
+from manager.application.usecases.task_file_upload_telegram import (
+    TaskFileUploadTelegramUsecase,
+)
 from manager.application.usecases.task_get import TaskGetUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
@@ -25,6 +28,7 @@ __all__ = [
     "TaskNotifyHandleUsecase",
     "TaskGetUsecase",
     "TaskFileUploadUsecase",
+    "TaskFileUploadTelegramUsecase",
     "TaskMarkReadyUsecase",
     "TaskMarkRejectUsecase",
     "TaskSendProcessingUsecase",

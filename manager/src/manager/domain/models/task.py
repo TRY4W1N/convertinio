@@ -25,7 +25,7 @@ class Task:
 class TaskFile:
     id: uuid.UUID
     task_id: types.TaskID
-    typeof: str  # TODO TO ENUM?
+    typeof: enums.FileType
     path: str
     created_at: datetime
     updated_at: datetime

@@ -73,7 +73,7 @@ async def test_create_file(
         task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)
         await tx.commit()
     task_file_id: uuid.UUID = uuid7()
-    task_file_typeof = "sabus_type"
+    task_file_typeof = enums.FileType.VIDEO
     task_file_path = "any_path"
     task_file_obj = dto.TaskFileCreateStorageDTO(
         id=task_file_id,
@@ -219,7 +219,7 @@ async def test_select_transfer(
             obj=dto.TaskFileCreateStorageDTO(
                 id=uuid7(),
                 task_id=task_model.id,
-                typeof="typeof_file_1",
+                typeof=enums.FileType.VIDEO,
                 path="path_3",
             ),
         )
@@ -228,7 +228,7 @@ async def test_select_transfer(
             obj=dto.TaskFileCreateStorageDTO(
                 id=uuid7(),
                 task_id=task_model.id,
-                typeof="typeof_file_2",
+                typeof=enums.FileType.SUBTITLE,
                 path="path_3",
             ),
         )
@@ -238,7 +238,7 @@ async def test_select_transfer(
             obj=dto.TaskFileCreateStorageDTO(
                 id=uuid7(),
                 task_id=task_model_2.id,
-                typeof="typeof_file_3",
+                typeof=enums.FileType.VIDEO,
                 path="path_3",
             ),
         )

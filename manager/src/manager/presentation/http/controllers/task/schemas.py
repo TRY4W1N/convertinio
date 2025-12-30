@@ -3,7 +3,7 @@ from datetime import datetime
 
 from common.application import types as common_types
 from common.domain import enums
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from manager.application import dto
 from manager.domain import models, types
@@ -58,7 +58,7 @@ class TaskGetResponseSchema(BaseModel):
 
 
 class TaskFileUploadRequestSchema(BaseModel):
-    typeof: str  # TODO TO ENUM
+    typeof: enums.FileType
 
     def to_dto(self, task_id: types.TaskID) -> dto.TaskFileCreateDTO:
         return dto.TaskFileCreateDTO(task_id=task_id, typeof=self.typeof)
@@ -77,6 +77,37 @@ class TaskFileUploadResponseSchema(BaseModel):
             task_id=model.task_id,
             created_at=model.created_at,
             updated_at=model.updated_at,
+        )
+
+
+class TaskFileUploadTelegramItemSchema(BaseModel):
+    file_type: enums.FileType
+    file_id: str
+
+    def to_dto(self) -> dto.TaskFileUploadTelegramItemDTO:
+        return dto.TaskFileUploadTelegramItemDTO(
+            file_id=self.file_id, typeof=self.file_type
+        )
+
+
+class TaskFileUploadTelegramRequestSchema(BaseModel):
+    files: list[TaskFileUploadTelegramItemSchema] = Field(min_length=1)
+
+    def to_dto(self, task_id: types.TaskID) -> dto.TaskFileUploadTelegramDTO:
+        return dto.TaskFileUploadTelegramDTO(
+            task_id=task_id, files=[item.to_dto() for item in self.files]
+        )
+
+
+class TaskFileUploadTelegramResponseSchema(BaseModel):
+    files: list[TaskFileUploadResponseSchema]
+
+    @classmethod
+    def from_models(
+        cls, models_list: list[models.TaskFile]
+    ) -> "TaskFileUploadTelegramResponseSchema":
+        return TaskFileUploadTelegramResponseSchema(
+            files=[TaskFileUploadResponseSchema.from_model(item) for item in models_list]
         )
 
 

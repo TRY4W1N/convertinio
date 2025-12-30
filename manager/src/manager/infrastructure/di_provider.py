@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterable
 
+from aiogram import Bot
 from common.broker import QUEUE_TASK_NOTIFY, QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
 from dishka import Provider, Scope, provide
 from rmqlib import RMQBroker, RMQConfig
@@ -17,6 +18,9 @@ from manager.infrastructure.repository import (
     WebIdentityRepositoryPostgres,
 )
 from manager.infrastructure.security import AuthorizationService, PBKDF2PasswordHasher
+from manager.infrastructure.storage.file_storage import FileStorage
+from manager.infrastructure.telegram.config import TelegramConfig
+from manager.infrastructure.telegram.file_storage import TelegramFileStorage
 
 logger = get_logger()
 
@@ -31,6 +35,10 @@ class InfrastructureProvider(Provider):
         return S3Config()
 
     @provide(scope=Scope.APP)
+    def telegram_config(self) -> TelegramConfig:
+        return TelegramConfig()
+
+    @provide(scope=Scope.APP)
     def broker(self, broker_config: RMQConfig) -> RMQBroker:
         return RMQBroker(
             logger=logger,
@@ -43,12 +51,34 @@ class InfrastructureProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
-    async def file_storage(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
+    async def s3_client(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
         client = MinioClient(config=s3_config)
         try:
             yield client
         finally:
             await client.close()
+
+    @provide(scope=Scope.APP)
+    def file_storage(self, s3_client: S3StorageProto) -> ports.FileStorageProto:
+        return FileStorage(s3_storage=s3_client)
+
+    @provide(scope=Scope.APP)
+    async def telegram_file_storage(
+        self, telegram_bot: Bot, telegram_config: TelegramConfig
+    ) -> AsyncIterable[ports.TelegramFileStorageProto]:
+        storage = TelegramFileStorage(
+            bot=telegram_bot,
+            timeout_seconds=telegram_config.TIMEOUT_SECONDS,
+        )
+        yield storage
+
+    @provide(scope=Scope.APP)
+    async def telegram_bot(self, telegram_config: TelegramConfig) -> AsyncIterable[Bot]:
+        bot = Bot(token=telegram_config.BOT_TOKEN)
+        try:
+            yield bot
+        finally:
+            await bot.session.close()
 
     @provide(scope=Scope.APP)
     def user_repository(self) -> ports.UserIdentityRepositoryProto:

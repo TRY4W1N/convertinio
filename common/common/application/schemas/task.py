@@ -8,7 +8,7 @@ from common.domain import enums
 
 class FileTransferSchema(BaseModel):
     id: uuid.UUID
-    typeof: str  # TODO TO ENUM?
+    typeof: enums.FileType
     path: str
 
 

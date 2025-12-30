@@ -15,6 +15,9 @@ class UserAlreadyExistsError(Exception): ...
 class TaskPublisherError(Exception): ...
 
 
+class TelegramFileError(Exception): ...
+
+
 class NotFoundError(Exception):
     @classmethod
     def from_id(

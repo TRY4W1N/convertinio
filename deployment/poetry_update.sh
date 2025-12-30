@@ -55,3 +55,10 @@ poetry lock
 poetry install
 cd -
 echo ""
+
+echo "Tgbot check"
+cd tgbot
+poetry lock
+poetry install
+cd -
+echo ""

@@ -1,0 +1,42 @@
+[tool.poetry]
+name = "tgbot"
+version = "0.1.0"
+description = ""
+authors = ["JaysesS <myfantasyisnotworking@vk.com>"]
+readme = "README.md"
+packages = [{include = "tgbot", from = "src"}]
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.15"
+common = {path = "../common"}
+logs = {path = "../libs/logs"}
+pydantic = "^2.12.5"
+pydantic-settings = "^2.12.0"
+dishka = "^1.7.2"
+uvloop = "^0.22.1"
+aiogram = "^3.23.0"
+aiohttp = "^3.13.2"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.0.1"
+pytest-asyncio = "^1.3.0"
+pytest-env = "^1.2.0"
+pytest-cov = "^6.3.0"
+pyclean = "^3.4.0"
+mypy = "^1.19.0"
+ruff = "^0.14.10"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+extend = "../pyproject.toml"
+src = ["src"]
+include = ["src/**.py", "tests/**.py"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.pytest_env]
+BOT_TOKEN = {value = "test", skip_if_set = true}

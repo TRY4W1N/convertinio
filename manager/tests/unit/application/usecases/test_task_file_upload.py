@@ -21,7 +21,7 @@ async def test_task_file_upload_not_owner_raises_not_found() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
     tx = Mock()
     tx.__aenter__ = AsyncMock(return_value=tx)
     tx.__aexit__ = AsyncMock(return_value=None)
@@ -66,7 +66,7 @@ async def test_task_file_upload_success() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
     task = models.Task(
         id=task_id,
         user_id=user_id,
@@ -81,7 +81,7 @@ async def test_task_file_upload_success() -> None:
     task_file = models.TaskFile(
         id=uuid.uuid4(),
         task_id=task_id,
-        typeof="input",
+        typeof=enums.FileType.VIDEO,
         path="work",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
@@ -123,6 +123,10 @@ async def test_task_file_upload_success() -> None:
         tx=tx, user_identity=user_identity, task_id=task_id
     )
     file_storage.upload.assert_awaited_once()
+    metadata = file_storage.upload.await_args.kwargs["metadata"]
+    assert isinstance(metadata, dto.FileUploadMetadataDTO)
+    assert metadata.file_type == obj.typeof
+    assert metadata.ttl_seconds == 10
     task_repository.create_file.assert_awaited_once()
     tx.commit.assert_awaited_once()
 
@@ -136,7 +140,7 @@ async def test_task_file_upload_invalid_status_raises() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
     task = models.Task(
         id=task_id,
         user_id=user_id,
@@ -192,7 +196,7 @@ async def test_task_file_upload_storage_error_raises() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
     task = models.Task(
         id=task_id,
         user_id=user_id,
@@ -248,7 +252,7 @@ async def test_task_file_upload_repository_error_deletes_file() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
     task = models.Task(
         id=task_id,
         user_id=user_id,
@@ -307,7 +311,7 @@ async def test_task_file_upload_repository_error_delete_fails() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof="input")
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
     task = models.Task(
         id=task_id,
         user_id=user_id,
