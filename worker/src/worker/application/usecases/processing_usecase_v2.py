@@ -1,0 +1,204 @@
+import logging
+import uuid
+
+from common.application import schemas
+from common.domain import enums
+from s3lib.proto import S3StorageProto
+from structlog import get_logger
+
+from worker.application import ports
+from worker.domain.dto.task_v2 import (
+    TaskCompressionParamsDTO,
+    TaskConvertationParamsDTO,
+    TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
+    TaskVideoJoiningParamsDTO,
+)
+
+logger: logging.Logger = get_logger()
+
+
+class ProcessingUsecaseV2:
+    def __init__(
+        self,
+        video_processor: ports.VideoProcessorProtoV2,
+        task_notifier: ports.TaskNotifierProto,
+        file_storage: S3StorageProto,
+    ) -> None:
+        self.video_processor = video_processor
+        self.task_notifier = task_notifier
+        self.file_storage = file_storage
+
+    async def process_subtitling(
+        self,
+        task_id: uuid.UUID,
+        files: list[schemas.FileTransferSchema],
+        params: TaskSubtitlingParamsDTO,
+    ) -> None:
+        try:
+            await self.task_notifier.notify(
+                message=schemas.TaskStatusSchema(
+                    id=task_id,
+                    status=enums.TaskStatus.PROCESSING,
+                )
+            )
+            video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
+            subtitle_file = self._get_file_by_type(files, enums.FileType.SUBTITLE)
+            if video_file is None or subtitle_file is None:
+                await self._notify_missing_files(
+                    task_id,
+                    enums.TaskType.SUBTITLING,
+                    has_video=video_file is not None,
+                    has_subtitle=subtitle_file is not None,
+                )
+                return
+            video_bytes = await self.file_storage.download(video_file.path)
+            subtitle_bytes = await self.file_storage.download(subtitle_file.path)
+            result = self.video_processor.process_subtitling(
+                task_id=task_id,
+                video=video_bytes,
+                srt=subtitle_bytes,
+                params=params,
+            )
+            logger.info(
+                "Processing subtitling task",
+                extra={
+                    "task_id": str(task_id),
+                    "font_size": params.font_size,
+                    "result_size": len(result),
+                },
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskStatusSchema(
+                    id=task_id,
+                    status=enums.TaskStatus.SUCCESS,
+                )
+            )
+        except Exception:
+            logger.exception(
+                "Subtitling processing failed",
+                extra={"task_id": str(task_id)},
+            )
+            await self._notify_processing_error(task_id)
+
+    async def process_compression(
+        self,
+        task_id: uuid.UUID,
+        params: TaskCompressionParamsDTO,
+    ) -> None:
+        try:
+            _ = params
+            await self._notify_not_implemented(task_id, enums.TaskType.COMPRESSION)
+        except Exception:
+            logger.exception(
+                "Compression processing failed",
+                extra={"task_id": str(task_id)},
+            )
+            await self._notify_processing_error(task_id)
+
+    async def process_convertation(
+        self,
+        task_id: uuid.UUID,
+        params: TaskConvertationParamsDTO,
+    ) -> None:
+        try:
+            _ = params
+            await self._notify_not_implemented(task_id, enums.TaskType.CONVERTATION)
+        except Exception:
+            logger.exception(
+                "Convertation processing failed",
+                extra={"task_id": str(task_id)},
+            )
+            await self._notify_processing_error(task_id)
+
+    async def process_video_joining(
+        self,
+        task_id: uuid.UUID,
+        params: TaskVideoJoiningParamsDTO,
+    ) -> None:
+        try:
+            _ = params
+            await self._notify_not_implemented(task_id, enums.TaskType.VIDEO_JOINING)
+        except Exception:
+            logger.exception(
+                "Video joining processing failed",
+                extra={"task_id": str(task_id)},
+            )
+            await self._notify_processing_error(task_id)
+
+    async def process_video_cutting(
+        self,
+        task_id: uuid.UUID,
+        params: TaskVideoCuttingParamsDTO,
+    ) -> None:
+        try:
+            _ = params
+            await self._notify_not_implemented(task_id, enums.TaskType.VIDEO_CUTTING)
+        except Exception:
+            logger.exception(
+                "Video cutting processing failed",
+                extra={"task_id": str(task_id)},
+            )
+            await self._notify_processing_error(task_id)
+
+    async def _notify_not_implemented(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+    ) -> None:
+        logger.error(
+            "Task processing is not implemented",
+            extra={"task_id": str(task_id), "task_type": task_type.name},
+        )
+        await self.task_notifier.notify(
+            message=schemas.TaskStatusSchema(
+                id=task_id,
+                status=enums.TaskStatus.ERROR,
+                msg="Task processing is not implemented",
+            )
+        )
+
+    async def _notify_processing_error(self, task_id: uuid.UUID) -> None:
+        await self.task_notifier.notify(
+            message=schemas.TaskStatusSchema(
+                id=task_id,
+                status=enums.TaskStatus.ERROR,
+                msg="Task processing error",
+            )
+        )
+
+    async def _notify_missing_files(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        *,
+        has_video: bool,
+        has_subtitle: bool,
+    ) -> None:
+        logger.error(
+            "Missing files for %s task",
+            task_type.name.lower(),
+            extra={
+                "task_id": str(task_id),
+                "task_type": task_type.name,
+                "has_video": has_video,
+                "has_subtitle": has_subtitle,
+            },
+        )
+        await self.task_notifier.notify(
+            message=schemas.TaskStatusSchema(
+                id=task_id,
+                status=enums.TaskStatus.ERROR,
+                msg=f"Missing files for {task_type.name.lower()} task",
+            )
+        )
+
+    @staticmethod
+    def _get_file_by_type(
+        files: list[schemas.FileTransferSchema],
+        file_type: enums.FileType,
+    ) -> schemas.FileTransferSchema | None:
+        for file in files:
+            if file.typeof == file_type:
+                return file
+        return None

@@ -2,7 +2,7 @@ from typing import Protocol
 
 from common.domain import enums
 
-from worker.domain.dto.task import TaskParams
+from worker.domain.dto.task_v1 import TaskParams
 
 
 class VideoProcessorProtoV1(Protocol):

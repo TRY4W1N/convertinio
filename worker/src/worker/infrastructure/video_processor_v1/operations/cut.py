@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import ffmpeg
 
-from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor_v1.dto.video import AudioParams, VideoParams
 
 
 def cutting_video(

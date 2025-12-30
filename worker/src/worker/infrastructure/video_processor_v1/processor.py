@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from common.domain import enums
 
-from worker.domain.dto.task import (
+from worker.domain.dto.task_v1 import (
     TaskCompressParamsDTO,
     TaskConvertParamsDTO,
     TaskCuttingParamsDTO,
@@ -15,26 +15,26 @@ from worker.domain.dto.task import (
     TaskSubtitlesParamsDTO,
 )
 from worker.domain.enum.task import VideoFormat
-from worker.infrastructure.video_processor import operations
-from worker.infrastructure.video_processor.const import (
+from worker.infrastructure.video_processor_v1 import operations
+from worker.infrastructure.video_processor_v1.const import (
     DEFAULT_ACODEC,
     DEFAULT_VCODEC,
     allowed_acodec_to_vcodec,
     allowed_vcodec,
 )
-from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
-from worker.infrastructure.video_processor.file_service import record_bytes_to_file
-from worker.infrastructure.video_processor.probe import (
+from worker.infrastructure.video_processor_v1.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor_v1.file_service import record_bytes_to_file
+from worker.infrastructure.video_processor_v1.probe import (
     get_audio_params,
     get_video_params,
 )
-from worker.infrastructure.video_processor.tools.audio_silence import (
+from worker.infrastructure.video_processor_v1.tools.audio_silence import (
     impose_silence_audio_with_ffmpeg,
 )
-from worker.infrastructure.video_processor.utils import get_video_type
+from worker.infrastructure.video_processor_v1.utils import get_video_type
 
 
-class VideoProcessorFFmpeg:
+class VideoProcessorFFmpegV1:
     def __init__(self, *, path_prefix: str = "worker-") -> None:
         self.path_prefix = path_prefix
 

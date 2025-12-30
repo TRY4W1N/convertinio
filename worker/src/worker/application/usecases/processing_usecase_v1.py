@@ -10,7 +10,7 @@ from worker.application import ports
 logger: logging.Logger = get_logger()
 
 
-class ProcessingUsecase:
+class ProcessingUsecaseV1:
     def __init__(
         self,
         video_processor: ports.VideoProcessorProtoV1,

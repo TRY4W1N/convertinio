@@ -9,9 +9,8 @@ from structlog import get_logger
 
 from worker.application import ports
 from worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
-from worker.infrastructure.video_processor.processor import (
-    VideoProcessorFFmpeg,
-)
+from worker.infrastructure.video_processor_v1.processor import VideoProcessorFFmpegV1
+from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFmpegV2
 
 logger = get_logger()
 
@@ -52,4 +51,8 @@ class InfrastructureProvider(Provider):
 
     @provide(scope=Scope.APP)
     def video_processor_v1(self) -> ports.VideoProcessorProtoV1:
-        return VideoProcessorFFmpeg()
+        return VideoProcessorFFmpegV1()
+
+    @provide(scope=Scope.APP)
+    def video_processor_v2(self) -> ports.VideoProcessorProtoV2:
+        return VideoProcessorFFmpegV2()

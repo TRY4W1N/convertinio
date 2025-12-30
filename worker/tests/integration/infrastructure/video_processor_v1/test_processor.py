@@ -6,14 +6,14 @@ import ffmpeg
 import magic
 from common.domain import enums
 
-from tests.integration.infrastructure.video_processor.dto import (
+from tests.integration.infrastructure.video_processor_v1.dto import (
     VideoParametersTestDTO,
 )
-from tests.integration.infrastructure.video_processor.utils import (
+from tests.integration.infrastructure.video_processor_v1.utils import (
     read_file,
     write_file,
 )
-from worker.domain.dto.task import (
+from worker.domain.dto.task_v1 import (
     TaskCompressParamsDTO,
     TaskConvertParamsDTO,
     TaskCuttingParamsDTO,
@@ -22,8 +22,8 @@ from worker.domain.dto.task import (
     VideoRefDTO,
 )
 from worker.domain.enum.task import CompressLevel, VideoFormat
-from worker.infrastructure.video_processor.const import mime_to_ext
-from worker.infrastructure.video_processor.processor import VideoProcessorFFmpeg
+from worker.infrastructure.video_processor_v1.const import mime_to_ext
+from worker.infrastructure.video_processor_v1.processor import VideoProcessorFFmpegV1
 
 
 def test_conversion_returns_expected_format(
@@ -37,7 +37,7 @@ def test_conversion_returns_expected_format(
     video_bytes = read_file(video_path)
 
     # Act
-    processor = VideoProcessorFFmpeg()
+    processor = VideoProcessorFFmpegV1()
     res = processor.process(video_bytes=video_bytes, task=task, task_type=task_type)
 
     # Assert
@@ -61,7 +61,7 @@ def test_cut_returns_trimmed_duration(
     video_bytes = read_file(filepath=video_path)
 
     # Act
-    processor = VideoProcessorFFmpeg()
+    processor = VideoProcessorFFmpegV1()
     res = processor.process(video_bytes=video_bytes, task=task, task_type=task_type)
 
     # Assert
@@ -83,7 +83,7 @@ def test_compress_reduces_size(
     input_size_mb = len(video_bytes) / (1024 * 1024)
 
     # Act
-    processor = VideoProcessorFFmpeg()
+    processor = VideoProcessorFFmpegV1()
     res = processor.process(video_bytes=video_bytes, task=task, task_type=task_type)
 
     # Assert
@@ -110,7 +110,7 @@ def test_subtitles_embeds_stream_and_content(
     video_bytes = read_file(video_path)
 
     # Act
-    processor = VideoProcessorFFmpeg()
+    processor = VideoProcessorFFmpegV1()
     res = processor.process(video_bytes=video_bytes, task=task, task_type=task_type)
 
     # Assert
@@ -167,7 +167,7 @@ def test_join_without_quality_preservation_returns_combined_duration(
     arrange_duration = duration_a + duration_b
 
     # Act
-    processor = VideoProcessorFFmpeg()
+    processor = VideoProcessorFFmpegV1()
     res = processor.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
     # Assert
@@ -197,7 +197,7 @@ def test_join_with_quality_preservation_returns_combined_duration(
     arrange_duration = duration_a + duration_b
 
     # Act
-    processor = VideoProcessorFFmpeg()
+    processor = VideoProcessorFFmpegV1()
     res = processor.process(video_bytes=v_a_bytes, task=task, task_type=task_type)
 
     # Assert

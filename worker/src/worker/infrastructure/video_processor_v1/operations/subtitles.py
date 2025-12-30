@@ -1,7 +1,7 @@
 import ffmpeg
 
-from worker.domain.dto.task import TaskSubtitlesParamsDTO
-from worker.infrastructure.video_processor.dto.video import VideoParams
+from worker.domain.dto.task_v1 import TaskSubtitlesParamsDTO
+from worker.infrastructure.video_processor_v1.dto.video import VideoParams
 
 
 def prepare_ass_header(*, task: TaskSubtitlesParamsDTO) -> str:

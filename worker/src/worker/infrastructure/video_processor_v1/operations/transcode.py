@@ -4,12 +4,12 @@ from typing import Any
 
 import ffmpeg
 
-from worker.infrastructure.video_processor.args_builder import (
+from worker.infrastructure.video_processor_v1.args_builder import (
     get_audio_kwargs,
     get_video_kwargs,
 )
-from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
-from worker.infrastructure.video_processor.profiles import (
+from worker.infrastructure.video_processor_v1.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor_v1.profiles import (
     normalize_profile_level,
 )
 

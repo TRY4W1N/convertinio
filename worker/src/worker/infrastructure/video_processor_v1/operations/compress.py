@@ -1,7 +1,7 @@
 import ffmpeg
 
 from worker.domain.enum.task import CompressLevel
-from worker.infrastructure.video_processor.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor_v1.dto.video import AudioParams, VideoParams
 
 COMPRESS_DICT = {
     CompressLevel.LIGHT: {

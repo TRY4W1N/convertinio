@@ -10,12 +10,12 @@ import ffmpeg
 import numpy as np
 import pytest
 
-from tests.integration.infrastructure.video_processor.dto import (
+from tests.integration.infrastructure.video_processor_v1.dto import (
     VideoParametersTestDTO,
 )
 from worker.domain.enum.task import VideoFormat
-from worker.infrastructure.video_processor.probe import get_video_params
-from worker.infrastructure.video_processor.tools.audio_silence import (
+from worker.infrastructure.video_processor_v1.probe import get_video_params
+from worker.infrastructure.video_processor_v1.tools.audio_silence import (
     impose_silence_audio_with_ffmpeg,
 )
 

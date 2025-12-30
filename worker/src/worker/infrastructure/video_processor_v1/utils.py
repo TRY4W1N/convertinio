@@ -1,7 +1,7 @@
 import magic
 
 from worker.domain.enum.task import VideoFormat
-from worker.infrastructure.video_processor.const import mime_to_ext
+from worker.infrastructure.video_processor_v1.const import mime_to_ext
 
 
 def get_video_type(*, video_bytes: bytes) -> str:
