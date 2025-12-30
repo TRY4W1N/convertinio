@@ -7,6 +7,7 @@ from s3lib import FileAsyncIterable
 
 from manager.application.usecases import (
     TaskCreateUsecase,
+    TaskFileUploadTelegramUsecase,
     TaskFileUploadUsecase,
     TaskGetUsecase,
     TaskMarkReadyUsecase,
@@ -26,6 +27,8 @@ from manager.presentation.http.controllers.task.schemas import (
     TaskCreateResponseSchema,
     TaskFileUploadRequestSchema,
     TaskFileUploadResponseSchema,
+    TaskFileUploadTelegramRequestSchema,
+    TaskFileUploadTelegramResponseSchema,
     TaskGetResponseSchema,
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
@@ -102,6 +105,31 @@ async def task_file_upload(
         user_identity=user_identity,
     )
     return TaskFileUploadResponseSchema.from_model(result)
+
+
+@task_router.post(
+    "/{task_id}/upload/telegram",
+    responses={
+        404: error_response(ERROR_CODE_NOT_FOUND),
+        409: error_response(ERROR_CODE_INVALID_OPERATION),
+        400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
+async def task_file_upload_telegram(
+    task_id: uuid.UUID,
+    obj: TaskFileUploadTelegramRequestSchema,
+    uc: FromDishka[TaskFileUploadTelegramUsecase],
+    user_identity: FromDishka[models.UserIdentity],
+) -> TaskFileUploadTelegramResponseSchema:
+    result = await uc.execute(
+        obj=obj.to_dto(task_id=types.TaskID(task_id)),
+        user_identity=user_identity,
+    )
+    return TaskFileUploadTelegramResponseSchema.from_models(result)
 
 
 @task_router.post(

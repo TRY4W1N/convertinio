@@ -7,7 +7,7 @@ readme = "README.md"
 packages = [{include = "manager", from = "src"}]
 
 [tool.poetry.dependencies]
-python = "^3.12"
+python = ">=3.12,<3.15"
 rmqlib = {path="../libs/rmqlib"}
 logs = {path="../libs/logs"}
 pglib = {path="../libs/pglib"}
@@ -21,6 +21,7 @@ fastapi = "^0.123.10"
 python-multipart = "^0.0.20"
 granian = "^2.6.0"
 apscheduler = "^3.11.1"
+aiogram = "^3.23.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.1"

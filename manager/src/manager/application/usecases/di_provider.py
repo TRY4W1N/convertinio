@@ -6,6 +6,9 @@ from manager.application import ports
 from manager.application.usecases.config import UsecaseConfig
 from manager.application.usecases.task_create import TaskCreateUsecase
 from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
+from manager.application.usecases.task_file_upload_telegram import (
+    TaskFileUploadTelegramUsecase,
+)
 from manager.application.usecases.task_get import TaskGetUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
@@ -67,6 +70,26 @@ class UsecaseProvider(Provider):
             file_storage=file_storage,
             task_repository=task_repository,
             authorization_service=authorization_service,
+            upload_dir_name=usecase_config.UPLOAD_DIR_NAME,
+            upload_file_ttl=usecase_config.UPLOAD_FILE_TTL,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_file_upload_telegram(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        file_storage: S3StorageProto,
+        authorization_service: ports.AuthorizationServiceProto,
+        telegram_file_storage: ports.TelegramFileStorageProto,
+        usecase_config: UsecaseConfig,
+    ) -> TaskFileUploadTelegramUsecase:
+        return TaskFileUploadTelegramUsecase(
+            tm=pg_transaction_manager,
+            file_storage=file_storage,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+            telegram_file_storage=telegram_file_storage,
             upload_dir_name=usecase_config.UPLOAD_DIR_NAME,
             upload_file_ttl=usecase_config.UPLOAD_FILE_TTL,
         )

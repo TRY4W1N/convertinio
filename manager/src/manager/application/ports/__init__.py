@@ -2,6 +2,7 @@ from manager.application.ports.auth_service import AuthorizationServiceProto
 from manager.application.ports.password_hasher import PasswordHasherProto
 from manager.application.ports.task_publisher import TaskPublisherProto
 from manager.application.ports.task_repository import TaskRepositoryProto
+from manager.application.ports.telegram_file_storage import TelegramFileStorageProto
 from manager.application.ports.telegram_identity_repository import (
     TelegramIdentityRepositoryProto,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "TaskRepositoryProto",
     "UserIdentityRepositoryProto",
     "TaskPublisherProto",
+    "TelegramFileStorageProto",
     "TelegramIdentityRepositoryProto",
     "WebIdentityRepositoryProto",
     "UserSessionRepositoryProto",

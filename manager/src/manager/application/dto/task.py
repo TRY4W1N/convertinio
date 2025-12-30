@@ -49,3 +49,15 @@ class TaskFileCreateStorageDTO:
     task_id: types.TaskID
     typeof: str  # TODO TO ENUM
     path: str  # S3 path
+
+
+@dataclass(slots=True, frozen=True)
+class TaskFileUploadTelegramItemDTO:
+    file_id: str
+    typeof: str  # TODO TO ENUM
+
+
+@dataclass(slots=True, frozen=True)
+class TaskFileUploadTelegramDTO:
+    task_id: types.TaskID
+    files: list[TaskFileUploadTelegramItemDTO]

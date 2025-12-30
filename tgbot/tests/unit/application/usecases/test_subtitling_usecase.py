@@ -4,6 +4,7 @@ import pytest
 from common.domain.enums import TaskType
 
 from tests.unit.application.usecases.stub import FakeManagerClient
+from tgbot.application.schemas.manager.schemas import TaskFileUploadTelegramRequestSchema
 from tgbot.application.usecases.subtitling import SubtitlingUsecase
 
 
@@ -57,3 +58,35 @@ async def test_mark_reject_calls_manager_client(
     # Assert
     assert manager_client.reject_ids == [task_id]
     assert manager_client.reject_telegram_ids == [user_id]
+
+
+@pytest.mark.asyncio()
+async def test_upload_telegram_files_sends_payload(
+    subtitling_usecase: SubtitlingUsecase,
+    manager_client: FakeManagerClient,
+    task_id: UUID,
+    user_id: int,
+) -> None:
+    # Arrange
+    video_file_id = "video-1"
+    subtitle_file_id = "subs-1"
+
+    # Act
+    await subtitling_usecase.upload_telegram_files(
+        task_id,
+        user_id,
+        video_file_id,
+        subtitle_file_id,
+    )
+
+    # Assert
+    assert manager_client.telegram_upload_ids == [task_id]
+    assert manager_client.telegram_upload_user_ids == [user_id]
+    assert len(manager_client.telegram_upload_payloads) == 1
+    payload = manager_client.telegram_upload_payloads[0]
+    assert isinstance(payload, TaskFileUploadTelegramRequestSchema)
+    assert [item.file_type for item in payload.files] == ["input", "subtitles"]
+    assert [item.file_id for item in payload.files] == [
+        video_file_id,
+        subtitle_file_id,
+    ]

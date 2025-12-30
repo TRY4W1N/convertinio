@@ -3,7 +3,11 @@ from uuid import UUID
 from common.domain.enums import TaskType
 
 from tgbot.application import ports
-from tgbot.application.schemas.manager.schemas import TaskCreateRequestSchema
+from tgbot.application.schemas.manager.schemas import (
+    TaskCreateRequestSchema,
+    TaskFileUploadTelegramItemSchema,
+    TaskFileUploadTelegramRequestSchema,
+)
 
 
 class SubtitlingUsecase:
@@ -27,5 +31,30 @@ class SubtitlingUsecase:
     async def mark_reject(self, task_id: UUID, user_id: int) -> None:
         await self._manager_client.task_mark_reject(
             task_id,
+            user_id=user_id,
+        )
+
+    async def upload_telegram_files(
+        self,
+        task_id: UUID,
+        user_id: int,
+        video_file_id: str,
+        subtitle_file_id: str,
+    ) -> None:
+        payload = TaskFileUploadTelegramRequestSchema(
+            files=[
+                TaskFileUploadTelegramItemSchema(
+                    file_type="input",
+                    file_id=video_file_id,
+                ),
+                TaskFileUploadTelegramItemSchema(
+                    file_type="subtitles",
+                    file_id=subtitle_file_id,
+                ),
+            ]
+        )
+        await self._manager_client.task_file_upload_telegram(
+            task_id,
+            payload,
             user_id=user_id,
         )

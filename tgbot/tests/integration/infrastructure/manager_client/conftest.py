@@ -102,6 +102,30 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
         }
         return web.json_response(response)
 
+    async def task_file_upload_telegram(request: web.Request) -> web.Response:
+        error_response = _error_response("task_file_upload_telegram_error")
+        if error_response is not None:
+            return error_response
+        task_id = request.match_info["task_id"]
+        payload = await request.json()
+        state["task_file_upload_telegram_payload"] = payload
+        state["task_file_upload_telegram_headers"] = {
+            HEADER_BOT_API_TOKEN: request.headers.get(HEADER_BOT_API_TOKEN),
+            HEADER_BOT_TELEGRAM_ID: request.headers.get(HEADER_BOT_TELEGRAM_ID),
+        }
+        response = {
+            "files": [
+                {
+                    "id": str(uuid4()),
+                    "task_id": task_id,
+                    "created_at": datetime.now(tz=UTC).isoformat(),
+                    "updated_at": datetime.now(tz=UTC).isoformat(),
+                }
+                for _ in payload.get("files", [])
+            ]
+        }
+        return web.json_response(response)
+
     async def user_register_telegram(request: web.Request) -> web.Response:
         error_response = _error_response("user_register_telegram_error")
         if error_response is not None:
@@ -125,6 +149,10 @@ async def api_server() -> AsyncIterator[tuple[str, str, dict[str, object]]]:
     app.router.add_get(f"{base_path}/task/{{task_id}}", task_get)
     app.router.add_post(f"{base_path}/task/{{task_id}}/ready", task_mark_ready)
     app.router.add_post(f"{base_path}/task/{{task_id}}/reject", task_mark_reject)
+    app.router.add_post(
+        f"{base_path}/task/{{task_id}}/upload/telegram",
+        task_file_upload_telegram,
+    )
     app.router.add_post(f"{base_path}/user/telegram/register", user_register_telegram)
 
     runner = web.AppRunner(app)

@@ -7,6 +7,8 @@ from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
     TaskFileUploadResponseSchema,
+    TaskFileUploadTelegramRequestSchema,
+    TaskFileUploadTelegramResponseSchema,
     TaskGetResponseSchema,
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
@@ -24,6 +26,9 @@ class FakeManagerClient:
         self.ready_telegram_ids: list[int] = []
         self.reject_ids: list[UUID] = []
         self.reject_telegram_ids: list[int] = []
+        self.telegram_upload_ids: list[UUID] = []
+        self.telegram_upload_payloads: list[TaskFileUploadTelegramRequestSchema] = []
+        self.telegram_upload_user_ids: list[int] = []
         self.register_payloads: list[UserRegisterTelegramRequestSchema] = []
 
     async def task_create(
@@ -102,6 +107,27 @@ class FakeManagerClient:
             task_id=task_id,
             created_at=datetime.now(tz=UTC),
             updated_at=datetime.now(tz=UTC),
+        )
+
+    async def task_file_upload_telegram(
+        self,
+        task_id: UUID,
+        payload: TaskFileUploadTelegramRequestSchema,
+        *,
+        user_id: int,
+    ) -> TaskFileUploadTelegramResponseSchema:
+        self.telegram_upload_ids.append(task_id)
+        self.telegram_upload_payloads.append(payload)
+        self.telegram_upload_user_ids.append(user_id)
+        return TaskFileUploadTelegramResponseSchema(
+            files=[
+                TaskFileUploadResponseSchema(
+                    id=uuid4(),
+                    task_id=task_id,
+                    created_at=datetime.now(tz=UTC),
+                    updated_at=datetime.now(tz=UTC),
+                )
+            ]
         )
 
     async def user_register_telegram(

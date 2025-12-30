@@ -221,13 +221,26 @@ async def subtitling_confirm_send_handler(
         await state.clear()
         await message.answer(messages.GREETING_TEXT, reply_markup=_task_type_keyboard())
         return
+    video_file_id = data.get("video_file_id")
+    subtitle_file_id = data.get("subtitle_file_id")
+    if not isinstance(video_file_id, str) or not isinstance(subtitle_file_id, str):
+        await message.answer(messages.TASK_STATUS_ERROR_TEXT)
+        await state.clear()
+        await message.answer(messages.GREETING_TEXT, reply_markup=_task_type_keyboard())
+        return
 
     user_id = _user_id(message)
     usecase = await container.get(SubtitlingUsecase)
     try:
+        await usecase.upload_telegram_files(
+            task_id,
+            user_id,
+            video_file_id,
+            subtitle_file_id,
+        )
         await usecase.mark_ready(task_id, user_id)
     except Exception:
-        logger.exception("Failed to mark task ready", task_id=task_id)
+        logger.exception("Failed to send files or mark task ready", task_id=task_id)
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         return
     await state.clear()

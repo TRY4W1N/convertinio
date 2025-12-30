@@ -8,6 +8,8 @@ from structlog import get_logger
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
+    TaskFileUploadTelegramRequestSchema,
+    TaskFileUploadTelegramResponseSchema,
     TaskGetResponseSchema,
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
@@ -113,6 +115,21 @@ class ManagerClient:
             user_id=user_id,
         )
         return TaskMarkRejectResponseSchema.model_validate(data)
+
+    async def task_file_upload_telegram(
+        self,
+        task_id: UUID,
+        payload: TaskFileUploadTelegramRequestSchema,
+        *,
+        user_id: int,
+    ) -> TaskFileUploadTelegramResponseSchema:
+        data = await self._request_json(
+            "POST",
+            f"/task/{task_id}/upload/telegram",
+            user_id=user_id,
+            json=payload.model_dump(mode="json"),
+        )
+        return TaskFileUploadTelegramResponseSchema.model_validate(data)
 
     async def user_register_telegram(
         self,

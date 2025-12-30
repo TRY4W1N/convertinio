@@ -40,6 +40,7 @@ def setup_error_handling(app: FastAPI) -> None:
             errors.TaskRepositoryError,
             errors.UserRepositoryError,
             errors.TaskPublisherError,
+            errors.TelegramFileError,
             HTTPException,
             RequestValidationError,
         ):
@@ -96,6 +97,13 @@ def setup_error_handling(app: FastAPI) -> None:
     async def task_publisher_error_handler(  # noqa: ANN202
         _request: Request,
         _exc: errors.TaskPublisherError,
+    ) -> JSONResponse:
+        return _code_response(status_code=500, code=ERROR_CODE_INFRASTRUCTURE_ERROR)
+
+    @app.exception_handler(errors.TelegramFileError)
+    async def telegram_file_error_handler(  # noqa: ANN202
+        _request: Request,
+        _exc: errors.TelegramFileError,
     ) -> JSONResponse:
         return _code_response(status_code=500, code=ERROR_CODE_INFRASTRUCTURE_ERROR)
 

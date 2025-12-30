@@ -4,6 +4,8 @@ from uuid import UUID
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
+    TaskFileUploadTelegramRequestSchema,
+    TaskFileUploadTelegramResponseSchema,
     TaskGetResponseSchema,
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
@@ -40,6 +42,14 @@ class ManagerClientProtocol(Protocol):
         *,
         user_id: int,
     ) -> TaskMarkRejectResponseSchema: ...
+
+    async def task_file_upload_telegram(
+        self,
+        task_id: UUID,
+        payload: TaskFileUploadTelegramRequestSchema,
+        *,
+        user_id: int,
+    ) -> TaskFileUploadTelegramResponseSchema: ...
 
     async def user_register_telegram(
         self,

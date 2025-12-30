@@ -76,6 +76,19 @@ class TaskFileUploadResponseSchema(BaseModel):
     updated_at: datetime
 
 
+class TaskFileUploadTelegramItemSchema(BaseModel):
+    file_type: str
+    file_id: str
+
+
+class TaskFileUploadTelegramRequestSchema(BaseModel):
+    files: list[TaskFileUploadTelegramItemSchema]
+
+
+class TaskFileUploadTelegramResponseSchema(BaseModel):
+    files: list[TaskFileUploadResponseSchema]
+
+
 class UserRegisterTelegramRequestSchema(BaseModel):
     telegram_user_id: int
     username: str

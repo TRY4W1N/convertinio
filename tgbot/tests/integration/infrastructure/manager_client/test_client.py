@@ -5,12 +5,15 @@ from common.domain.enums import TaskType
 
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
+    TaskFileUploadTelegramItemSchema,
+    TaskFileUploadTelegramRequestSchema,
     UserRegisterTelegramRequestSchema,
 )
 from tgbot.infrastructure.manager_client import (
     ManagerClient,
     ManagerClientError,
     ManagerClientInvalidBotTokenError,
+    ManagerClientInvalidOperationError,
     ManagerClientValidationError,
 )
 from tgbot.infrastructure.manager_client.const import (
@@ -93,6 +96,42 @@ async def test_task_mark_reject_parses_response(
 
 
 @pytest.mark.asyncio()
+async def test_task_file_upload_telegram_sends_payload_and_parses_response(
+    manager_client: ManagerClient,
+    api_server: tuple[str, str, dict[str, object]],
+) -> None:
+    # Arrange
+    _, _, state = api_server
+    task_id = uuid4()
+    payload = TaskFileUploadTelegramRequestSchema(
+        files=[
+            TaskFileUploadTelegramItemSchema(file_type="photo", file_id="file-1"),
+            TaskFileUploadTelegramItemSchema(file_type="video", file_id="file-2"),
+        ]
+    )
+
+    # Act
+    response = await manager_client.task_file_upload_telegram(
+        task_id,
+        payload,
+        user_id=777,
+    )
+
+    # Assert
+    assert len(response.files) == 2
+    assert state["task_file_upload_telegram_payload"] == {
+        "files": [
+            {"file_type": "photo", "file_id": "file-1"},
+            {"file_type": "video", "file_id": "file-2"},
+        ]
+    }
+    assert state["task_file_upload_telegram_headers"] == {
+        HEADER_BOT_API_TOKEN: "token-123",
+        HEADER_BOT_TELEGRAM_ID: "777",
+    }
+
+
+@pytest.mark.asyncio()
 async def test_task_create_raises_error_on_http_failure(
     manager_client: ManagerClient,
     api_server: tuple[str, str, dict[str, object]],
@@ -141,6 +180,38 @@ async def test_task_create_raises_typed_error_on_code_payload(
     assert exc_info.value.status == 403
     assert exc_info.value.payload == {"code": "invalid_bot_token"}
     assert str(exc_info.value) == "Invalid bot token."
+
+
+@pytest.mark.asyncio()
+async def test_task_file_upload_telegram_raises_typed_error(
+    manager_client: ManagerClient,
+    api_server: tuple[str, str, dict[str, object]],
+) -> None:
+    # Arrange
+    _, _, state = api_server
+    task_id = uuid4()
+    payload = TaskFileUploadTelegramRequestSchema(
+        files=[
+            TaskFileUploadTelegramItemSchema(file_type="photo", file_id="file-1"),
+        ]
+    )
+    state["task_file_upload_telegram_error"] = {
+        "status": 409,
+        "payload": {"code": "invalid_operation"},
+    }
+
+    # Act
+    with pytest.raises(ManagerClientInvalidOperationError) as exc_info:
+        await manager_client.task_file_upload_telegram(
+            task_id,
+            payload,
+            user_id=777,
+        )
+
+    # Assert
+    assert exc_info.value.status == 409
+    assert exc_info.value.payload == {"code": "invalid_operation"}
+    assert str(exc_info.value) == "Invalid operation for current task state."
 
 
 @pytest.mark.asyncio()
