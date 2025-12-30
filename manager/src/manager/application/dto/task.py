@@ -40,21 +40,21 @@ class TaskUpdateStatusManyDTO:
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateDTO:
     task_id: types.TaskID
-    typeof: str  # TODO TO ENUM
+    typeof: enums.FileType
 
 
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateStorageDTO:
     id: uuid.UUID
     task_id: types.TaskID
-    typeof: str  # TODO TO ENUM
+    typeof: enums.FileType
     path: str  # S3 path
 
 
 @dataclass(slots=True, frozen=True)
 class TaskFileUploadTelegramItemDTO:
     file_id: str
-    typeof: str  # TODO TO ENUM
+    typeof: enums.FileType
 
 
 @dataclass(slots=True, frozen=True)

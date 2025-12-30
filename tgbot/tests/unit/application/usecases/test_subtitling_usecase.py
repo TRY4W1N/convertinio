@@ -1,7 +1,7 @@
 from uuid import UUID
 
 import pytest
-from common.domain.enums import TaskType
+from common.domain.enums import FileType, TaskType
 
 from tests.unit.application.usecases.stub import FakeManagerClient
 from tgbot.application.schemas.manager.schemas import TaskFileUploadTelegramRequestSchema
@@ -85,7 +85,10 @@ async def test_upload_telegram_files_sends_payload(
     assert len(manager_client.telegram_upload_payloads) == 1
     payload = manager_client.telegram_upload_payloads[0]
     assert isinstance(payload, TaskFileUploadTelegramRequestSchema)
-    assert [item.file_type for item in payload.files] == ["input", "subtitles"]
+    assert [item.file_type for item in payload.files] == [
+        FileType.VIDEO,
+        FileType.SUBTITLE,
+    ]
     assert [item.file_id for item in payload.files] == [
         video_file_id,
         subtitle_file_id,

@@ -33,8 +33,12 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     obj = dto.TaskFileUploadTelegramDTO(
         task_id=task_id,
         files=[
-            dto.TaskFileUploadTelegramItemDTO(file_id="file-1", typeof="input"),
-            dto.TaskFileUploadTelegramItemDTO(file_id="file-2", typeof="input"),
+            dto.TaskFileUploadTelegramItemDTO(
+                file_id="file-1", typeof=enums.FileType.VIDEO
+            ),
+            dto.TaskFileUploadTelegramItemDTO(
+                file_id="file-2", typeof=enums.FileType.VIDEO
+            ),
         ],
     )
     task = models.Task(
@@ -51,7 +55,7 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     task_file_1 = models.TaskFile(
         id=uuid.uuid4(),
         task_id=task_id,
-        typeof="input",
+        typeof=enums.FileType.VIDEO,
         path="work",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
@@ -59,7 +63,7 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     task_file_2 = models.TaskFile(
         id=uuid.uuid4(),
         task_id=task_id,
-        typeof="input",
+        typeof=enums.FileType.VIDEO,
         path="work",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
@@ -122,7 +126,11 @@ async def test_task_file_upload_telegram_not_owner_raises_not_found() -> None:
     )
     obj = dto.TaskFileUploadTelegramDTO(
         task_id=task_id,
-        files=[dto.TaskFileUploadTelegramItemDTO(file_id="file-1", typeof="input")],
+        files=[
+            dto.TaskFileUploadTelegramItemDTO(
+                file_id="file-1", typeof=enums.FileType.VIDEO
+            )
+        ],
     )
     tx_check = _build_tx()
 
@@ -171,7 +179,11 @@ async def test_task_file_upload_telegram_invalid_status_raises() -> None:
     )
     obj = dto.TaskFileUploadTelegramDTO(
         task_id=task_id,
-        files=[dto.TaskFileUploadTelegramItemDTO(file_id="file-1", typeof="input")],
+        files=[
+            dto.TaskFileUploadTelegramItemDTO(
+                file_id="file-1", typeof=enums.FileType.VIDEO
+            )
+        ],
     )
     task = models.Task(
         id=task_id,
@@ -231,7 +243,11 @@ async def test_task_file_upload_telegram_storage_error_raises() -> None:
     )
     obj = dto.TaskFileUploadTelegramDTO(
         task_id=task_id,
-        files=[dto.TaskFileUploadTelegramItemDTO(file_id="file-1", typeof="input")],
+        files=[
+            dto.TaskFileUploadTelegramItemDTO(
+                file_id="file-1", typeof=enums.FileType.VIDEO
+            )
+        ],
     )
     task = models.Task(
         id=task_id,
@@ -291,7 +307,11 @@ async def test_task_file_upload_telegram_repository_error_deletes_file() -> None
     )
     obj = dto.TaskFileUploadTelegramDTO(
         task_id=task_id,
-        files=[dto.TaskFileUploadTelegramItemDTO(file_id="file-1", typeof="input")],
+        files=[
+            dto.TaskFileUploadTelegramItemDTO(
+                file_id="file-1", typeof=enums.FileType.VIDEO
+            )
+        ],
     )
     task = models.Task(
         id=task_id,

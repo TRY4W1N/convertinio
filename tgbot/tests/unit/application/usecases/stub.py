@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from common.domain.enums import TaskStatus, TaskType
+from common.domain.enums import FileType, TaskStatus, TaskType
 
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
@@ -96,7 +96,7 @@ class FakeManagerClient:
         self,
         task_id: UUID,
         *,
-        typeof: str,
+        typeof: FileType,
         filename: str,
         content: bytes,
         content_type: str | None = None,

@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from common.domain.enums import TaskStatus, TaskType
+from common.domain.enums import FileType, TaskStatus, TaskType
 from pydantic import BaseModel
 
 TaskParamValue = str | int | float | list[str] | list[int] | list[float]
@@ -77,7 +77,7 @@ class TaskFileUploadResponseSchema(BaseModel):
 
 
 class TaskFileUploadTelegramItemSchema(BaseModel):
-    file_type: str
+    file_type: FileType
     file_id: str
 
 

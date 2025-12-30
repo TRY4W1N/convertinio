@@ -1,7 +1,7 @@
 from uuid import UUID, uuid4
 
 import pytest
-from common.domain.enums import TaskType
+from common.domain.enums import FileType, TaskType
 
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,
@@ -105,8 +105,10 @@ async def test_task_file_upload_telegram_sends_payload_and_parses_response(
     task_id = uuid4()
     payload = TaskFileUploadTelegramRequestSchema(
         files=[
-            TaskFileUploadTelegramItemSchema(file_type="photo", file_id="file-1"),
-            TaskFileUploadTelegramItemSchema(file_type="video", file_id="file-2"),
+            TaskFileUploadTelegramItemSchema(file_type=FileType.VIDEO, file_id="file-1"),
+            TaskFileUploadTelegramItemSchema(
+                file_type=FileType.SUBTITLE, file_id="file-2"
+            ),
         ]
     )
 
@@ -121,8 +123,8 @@ async def test_task_file_upload_telegram_sends_payload_and_parses_response(
     assert len(response.files) == 2
     assert state["task_file_upload_telegram_payload"] == {
         "files": [
-            {"file_type": "photo", "file_id": "file-1"},
-            {"file_type": "video", "file_id": "file-2"},
+            {"file_type": "VIDEO", "file_id": "file-1"},
+            {"file_type": "SUBTITLE", "file_id": "file-2"},
         ]
     }
     assert state["task_file_upload_telegram_headers"] == {
@@ -192,7 +194,7 @@ async def test_task_file_upload_telegram_raises_typed_error(
     task_id = uuid4()
     payload = TaskFileUploadTelegramRequestSchema(
         files=[
-            TaskFileUploadTelegramItemSchema(file_type="photo", file_id="file-1"),
+            TaskFileUploadTelegramItemSchema(file_type=FileType.VIDEO, file_id="file-1"),
         ]
     )
     state["task_file_upload_telegram_error"] = {

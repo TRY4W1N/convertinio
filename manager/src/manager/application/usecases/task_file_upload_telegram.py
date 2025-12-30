@@ -68,7 +68,7 @@ class TaskFileUploadTelegramUsecase:
     async def _store_file(
         self,
         task_id: types.TaskID,
-        typeof: str,
+        typeof: enums.FileType,
         content: bytes,
     ) -> models.TaskFile:
         file_id = uuid7()

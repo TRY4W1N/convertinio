@@ -129,7 +129,7 @@ class TaskRepositoryPostgres:
                 query,
                 obj.id,
                 obj.task_id,
-                obj.typeof,
+                obj.typeof.value,
                 obj.path,
             )
         except TransactionError as e:
@@ -137,7 +137,7 @@ class TaskRepositoryPostgres:
         return models.TaskFile(
             id=result.get("id"),
             task_id=types.TaskID(result.get("task_id")),
-            typeof=result.get("typeof"),
+            typeof=enums.FileType(result.get("typeof")),
             path=result.get("path"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
@@ -184,7 +184,7 @@ class TaskRepositoryPostgres:
             files_map[types.TaskID(record.get("task_id"))].append(
                 schemas.FileTransferSchema(
                     id=record.get("id"),
-                    typeof=record.get("typeof"),
+                    typeof=enums.FileType(record.get("typeof")),
                     path=record.get("path"),
                 )
             )

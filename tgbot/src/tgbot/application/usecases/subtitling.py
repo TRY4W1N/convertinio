@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from common.domain.enums import TaskType
+from common.domain.enums import FileType, TaskType
 
 from tgbot.application import ports
 from tgbot.application.schemas.manager.schemas import (
@@ -44,11 +44,11 @@ class SubtitlingUsecase:
         payload = TaskFileUploadTelegramRequestSchema(
             files=[
                 TaskFileUploadTelegramItemSchema(
-                    file_type="input",
+                    file_type=FileType.VIDEO,
                     file_id=video_file_id,
                 ),
                 TaskFileUploadTelegramItemSchema(
-                    file_type="subtitles",
+                    file_type=FileType.SUBTITLE,
                     file_id=subtitle_file_id,
                 ),
             ]
