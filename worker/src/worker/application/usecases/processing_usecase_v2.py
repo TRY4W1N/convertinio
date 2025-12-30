@@ -24,10 +24,14 @@ class ProcessingUsecaseV2:
         video_processor: ports.VideoProcessorProtoV2,
         task_notifier: ports.TaskNotifierProto,
         file_storage: S3StorageProto,
+        upload_dir_name: str,
+        upload_file_ttl: int,
     ) -> None:
         self.video_processor = video_processor
         self.task_notifier = task_notifier
         self.file_storage = file_storage
+        self.upload_dir_name = upload_dir_name
+        self.upload_file_ttl = upload_file_ttl
 
     async def process_subtitling(
         self,
@@ -66,11 +70,19 @@ class ProcessingUsecaseV2:
                 srt=subtitle_bytes,
                 params=params,
             )
+            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
+            await self.file_storage.upload(
+                path=result_path,
+                content=result,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
             logger.info(
                 "Success processing subtitling task",
                 extra={
                     "task_id": str(task_id),
                     "result_size": len(result),
+                    "result_path": result_path,
                 },
             )
             await self.task_notifier.notify(

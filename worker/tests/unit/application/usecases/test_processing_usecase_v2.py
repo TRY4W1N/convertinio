@@ -29,10 +29,13 @@ async def test_process_subtitling_success_notifies_and_processes() -> None:
     task_notifier = AsyncMock()
     file_storage = AsyncMock()
     file_storage.download = AsyncMock(side_effect=[b"video", b"subs"])
+    file_storage.upload = AsyncMock()
     usecase = ProcessingUsecaseV2(
         video_processor=video_processor,
         task_notifier=task_notifier,
         file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
     )
 
     # Act
@@ -46,6 +49,10 @@ async def test_process_subtitling_success_notifies_and_processes() -> None:
     assert second_message.status == enums.TaskStatus.SUCCESS
     file_storage.download.assert_any_await("video.mp4")
     file_storage.download.assert_any_await("subs.srt")
+    assert file_storage.upload.await_count == 1
+    upload_kwargs = file_storage.upload.await_args.kwargs
+    assert upload_kwargs["ttl_seconds"] == 172800
+    assert upload_kwargs["path"].startswith(f"result/{task_id}/")
     video_processor.process_subtitling.assert_called_once_with(
         task_id=task_id,
         video=b"video",
@@ -68,10 +75,13 @@ async def test_process_subtitling_missing_files_notifies_error() -> None:
     video_processor = MagicMock()
     task_notifier = AsyncMock()
     file_storage = AsyncMock()
+    file_storage.upload = AsyncMock()
     usecase = ProcessingUsecaseV2(
         video_processor=video_processor,
         task_notifier=task_notifier,
         file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
     )
 
     # Act
@@ -85,6 +95,7 @@ async def test_process_subtitling_missing_files_notifies_error() -> None:
     assert second_message.status == enums.TaskStatus.ERROR
     assert second_message.msg == "Missing files for subtitling task"
     assert file_storage.download.await_count == 0
+    assert file_storage.upload.await_count == 0
     video_processor.process_subtitling.assert_not_called()
 
 
@@ -109,10 +120,13 @@ async def test_process_subtitling_processor_error_notifies_error() -> None:
     task_notifier = AsyncMock()
     file_storage = AsyncMock()
     file_storage.download = AsyncMock(side_effect=[b"video", b"subs"])
+    file_storage.upload = AsyncMock()
     usecase = ProcessingUsecaseV2(
         video_processor=video_processor,
         task_notifier=task_notifier,
         file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
     )
 
     # Act
@@ -125,3 +139,4 @@ async def test_process_subtitling_processor_error_notifies_error() -> None:
     assert first_message.status == enums.TaskStatus.PROCESSING
     assert second_message.status == enums.TaskStatus.ERROR
     assert second_message.msg == "Task processing error"
+    assert file_storage.upload.await_count == 0
