@@ -109,6 +109,14 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     task_repository.get.assert_awaited_once_with(tx=tx_check, id=task_id)
     assert telegram_file_storage.download.await_count == 2
     assert file_storage.upload.await_count == 2
+    metadata_first = file_storage.upload.await_args_list[0].kwargs["metadata"]
+    metadata_second = file_storage.upload.await_args_list[1].kwargs["metadata"]
+    assert isinstance(metadata_first, dto.FileUploadMetadataDTO)
+    assert isinstance(metadata_second, dto.FileUploadMetadataDTO)
+    assert metadata_first.file_type == enums.FileType.VIDEO
+    assert metadata_second.file_type == enums.FileType.VIDEO
+    assert metadata_first.ttl_seconds == 10
+    assert metadata_second.ttl_seconds == 10
     assert task_repository.create_file.await_count == 2
     tx_check.commit.assert_not_called()
     tx_1.commit.assert_awaited_once()

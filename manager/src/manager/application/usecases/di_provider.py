@@ -1,6 +1,5 @@
 from dishka import Provider, Scope, provide
 from pglib.txmanager.proto import TransactionManagerProto
-from s3lib.proto import S3StorageProto
 
 from manager.application import ports
 from manager.application.usecases.config import UsecaseConfig
@@ -61,7 +60,7 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
-        file_storage: S3StorageProto,
+        file_storage: ports.FileStorageProto,
         authorization_service: ports.AuthorizationServiceProto,
         usecase_config: UsecaseConfig,
     ) -> TaskFileUploadUsecase:
@@ -79,7 +78,7 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
-        file_storage: S3StorageProto,
+        file_storage: ports.FileStorageProto,
         authorization_service: ports.AuthorizationServiceProto,
         telegram_file_storage: ports.TelegramFileStorageProto,
         usecase_config: UsecaseConfig,

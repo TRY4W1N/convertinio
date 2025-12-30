@@ -123,6 +123,10 @@ async def test_task_file_upload_success() -> None:
         tx=tx, user_identity=user_identity, task_id=task_id
     )
     file_storage.upload.assert_awaited_once()
+    metadata = file_storage.upload.await_args.kwargs["metadata"]
+    assert isinstance(metadata, dto.FileUploadMetadataDTO)
+    assert metadata.file_type == obj.typeof
+    assert metadata.ttl_seconds == 10
     task_repository.create_file.assert_awaited_once()
     tx.commit.assert_awaited_once()
 

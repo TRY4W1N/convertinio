@@ -18,6 +18,7 @@ from manager.infrastructure.repository import (
     WebIdentityRepositoryPostgres,
 )
 from manager.infrastructure.security import AuthorizationService, PBKDF2PasswordHasher
+from manager.infrastructure.storage.file_storage import FileStorage
 from manager.infrastructure.telegram.config import TelegramConfig
 from manager.infrastructure.telegram.file_storage import TelegramFileStorage
 
@@ -50,12 +51,16 @@ class InfrastructureProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
-    async def file_storage(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
+    async def s3_client(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
         client = MinioClient(config=s3_config)
         try:
             yield client
         finally:
             await client.close()
+
+    @provide(scope=Scope.APP)
+    def file_storage(self, s3_client: S3StorageProto) -> ports.FileStorageProto:
+        return FileStorage(s3_storage=s3_client)
 
     @provide(scope=Scope.APP)
     async def telegram_file_storage(
