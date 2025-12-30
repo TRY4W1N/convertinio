@@ -51,5 +51,5 @@ class InfrastructureProvider(Provider):
         return TaskNotifierRMQ(publisher=publisher)
 
     @provide(scope=Scope.APP)
-    def video_processor(self) -> ports.VideoProcessorProto:
+    def video_processor_v1(self) -> ports.VideoProcessorProtoV1:
         return VideoProcessorFFmpeg()

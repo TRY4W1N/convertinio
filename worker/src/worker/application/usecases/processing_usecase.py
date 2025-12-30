@@ -13,7 +13,7 @@ logger: logging.Logger = get_logger()
 class ProcessingUsecase:
     def __init__(
         self,
-        video_processor: ports.VideoProcessorProto,
+        video_processor: ports.VideoProcessorProtoV1,
         task_notifier: ports.TaskNotifierProto,
         file_storage: S3StorageProto,
     ) -> None:
