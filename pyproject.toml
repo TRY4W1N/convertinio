@@ -14,7 +14,7 @@ packages = [
 
 [tool.poetry.dependencies]
 python = ">=3.12,<3.15"
-aiogram = "^3.23.0"
+
 
 [tool.poetry.group.dev.dependencies]
 mypy = "^1.19.0"
@@ -23,6 +23,7 @@ pre-commit = "^4.5.0"
 pyclean = "^3.4.0"
 pydantic = "^2.12.5"
 pytest = "^9.0.2"
+aiogram = "^3.23.0"
 fastapi = "^0.123.10"
 miniopy-async = "^1.23.4"
 common = {path="common", develop = true}
