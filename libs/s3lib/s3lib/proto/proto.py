@@ -1,5 +1,6 @@
 import uuid
-from typing import Protocol, Self
+from collections.abc import Mapping
+from typing import Any, Protocol, Self
 
 
 class FileProto(Protocol):
@@ -26,6 +27,7 @@ class S3StorageProto(Protocol):
         content: bytes | FileStream,
         content_type: str | None = None,
         ttl_seconds: int | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> None:
         """Upload file"""
         ...
@@ -35,6 +37,10 @@ class S3StorageProto(Protocol):
 
     async def delete(self, *paths: str) -> None:
         """Delete files"""
+        ...
+
+    async def get_metadata(self, path: str) -> dict[str, str]:
+        """Get file metadata"""
         ...
 
     async def is_expired(self, path: str) -> bool:
