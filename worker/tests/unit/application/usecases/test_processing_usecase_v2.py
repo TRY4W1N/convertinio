@@ -1,0 +1,127 @@
+import uuid
+from unittest.mock import AsyncMock, MagicMock
+
+from common.application import schemas
+from common.domain import enums
+
+from worker.application.usecases.processing_usecase_v2 import ProcessingUsecaseV2
+from worker.domain.dto.task_v2 import TaskSubtitlingParamsDTO
+
+
+async def test_process_subtitling_success_notifies_and_processes() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    files = [
+        schemas.FileTransferSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.VIDEO,
+            path="video.mp4",
+        ),
+        schemas.FileTransferSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.SUBTITLE,
+            path="subs.srt",
+        ),
+    ]
+    params = TaskSubtitlingParamsDTO(font_size=24)
+    video_processor = MagicMock()
+    video_processor.process_subtitling.return_value = b"processed"
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    file_storage.download = AsyncMock(side_effect=[b"video", b"subs"])
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+    )
+
+    # Act
+    await usecase.process_subtitling(task_id=task_id, files=files, params=params)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert second_message.status == enums.TaskStatus.SUCCESS
+    file_storage.download.assert_any_await("video.mp4")
+    file_storage.download.assert_any_await("subs.srt")
+    video_processor.process_subtitling.assert_called_once_with(
+        task_id=task_id,
+        video=b"video",
+        srt=b"subs",
+        params=params,
+    )
+
+
+async def test_process_subtitling_missing_files_notifies_error() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    files = [
+        schemas.FileTransferSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.VIDEO,
+            path="video.mp4",
+        )
+    ]
+    params = TaskSubtitlingParamsDTO(font_size=18)
+    video_processor = MagicMock()
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+    )
+
+    # Act
+    await usecase.process_subtitling(task_id=task_id, files=files, params=params)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.msg == "Missing files for subtitling task"
+    assert file_storage.download.await_count == 0
+    video_processor.process_subtitling.assert_not_called()
+
+
+async def test_process_subtitling_processor_error_notifies_error() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    files = [
+        schemas.FileTransferSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.VIDEO,
+            path="video.mp4",
+        ),
+        schemas.FileTransferSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.SUBTITLE,
+            path="subs.srt",
+        ),
+    ]
+    params = TaskSubtitlingParamsDTO(font_size=12)
+    video_processor = MagicMock()
+    video_processor.process_subtitling.side_effect = RuntimeError("boom")
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    file_storage.download = AsyncMock(side_effect=[b"video", b"subs"])
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+    )
+
+    # Act
+    await usecase.process_subtitling(task_id=task_id, files=files, params=params)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.msg == "Task processing error"

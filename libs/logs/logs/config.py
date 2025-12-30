@@ -64,7 +64,6 @@ def configure_logging() -> structlog.BoundLogger:
         structlog.stdlib.ExtraAdder(),
         structlog.dev.set_exc_info,
         structlog.processors.TimeStamper(fmt="%Y-%m-%d %H:%M:%S.%fZ"),
-        structlog.processors.dict_tracebacks,
         structlog.processors.CallsiteParameterAdder(
             (
                 structlog.processors.CallsiteParameter.FUNC_NAME,
@@ -73,6 +72,8 @@ def configure_logging() -> structlog.BoundLogger:
             )
         ),
     )
+    if config.enable_json_format_log:
+        common_processors = common_processors + (structlog.processors.dict_tracebacks,)  # type: ignore
     structlog_processors = (
         structlog.processors.StackInfoRenderer(),
         structlog.stdlib.PositionalArgumentsFormatter(),

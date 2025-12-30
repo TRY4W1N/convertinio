@@ -35,6 +35,12 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileTransferSchema],
         params: TaskSubtitlingParamsDTO,
     ) -> None:
+        logger.info(
+            "Start processing subtitling task",
+            extra={
+                "task_id": str(task_id),
+            },
+        )
         try:
             await self.task_notifier.notify(
                 message=schemas.TaskStatusSchema(
@@ -61,10 +67,9 @@ class ProcessingUsecaseV2:
                 params=params,
             )
             logger.info(
-                "Processing subtitling task",
+                "Success processing subtitling task",
                 extra={
                     "task_id": str(task_id),
-                    "font_size": params.font_size,
                     "result_size": len(result),
                 },
             )
