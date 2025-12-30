@@ -80,7 +80,7 @@ mkdir -p *service*/data/postgres
 ```bash
 # К примеру хотим дебажить `worker`
 # В первом терминале
-docker run --name convertinio-debug-container -it convertinio/worker /bin/sh -c "while true; do sleep 60; done"
+docker run --name convertinio-debug-container -it convertinio/worker /bin/sh -c "while true; do sleep 60; done" --rm
 # Во втором терминале
 docker exec -it convertinio-debug-container /bin/bash
 # Выполняем команды внутри контейнера.. смотрим файлы и т.д..

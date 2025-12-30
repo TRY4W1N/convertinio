@@ -24,7 +24,14 @@ COPY ./${SERVICE_NAME}/poetry.lock ./${SERVICE_NAME}/pyproject.toml ./
 RUN poetry install --only main --no-interaction
 
 
-FROM python:3.12-slim AS runtime_stage
+FROM python:3.12-slim AS ffmpeg_base
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+
+FROM ffmpeg_base AS runtime_stage
 
 ARG DST_APP
 ARG SERVICE_NAME
