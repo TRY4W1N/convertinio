@@ -5,3 +5,6 @@ docker build -f worker/Dockerfile -t convertinio/worker:latest .
 
 echo "\n\nBuild manager.."
 docker build -f manager/Dockerfile -t convertinio/manager:latest .
+
+echo "\n\nBuild tgbot.."
+docker build -f tgbot/Dockerfile -t convertinio/tgbot:latest .

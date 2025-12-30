@@ -1,4 +1,3 @@
-import uuid
 from collections import defaultdict
 from typing import Any
 
@@ -9,7 +8,7 @@ from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors
-from manager.domain import models
+from manager.domain import models, types
 
 
 class TaskRepositoryPostgres:
@@ -37,8 +36,8 @@ class TaskRepositoryPostgres:
             raise errors.TaskRepositoryError(f"Task create error: {e}") from e
 
         return models.Task(
-            id=result.get("id"),
-            user_id=result.get("user_id"),
+            id=types.TaskID(result.get("id")),
+            user_id=types.UserID(result.get("user_id")),
             type=enums.TaskType[result.get("type")],
             params=result.get("params"),
             status=enums.TaskStatus[result.get("status")],
@@ -48,7 +47,7 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
-    async def get(self, tx: TransactionProto, id: uuid.UUID) -> models.Task:
+    async def get(self, tx: TransactionProto, id: types.TaskID) -> models.Task:
         query = """
         SELECT
             id, user_id, type, params, status, error, msg, created_at, updated_at
@@ -60,8 +59,8 @@ class TaskRepositoryPostgres:
             raise errors.NotFoundError.from_id(id) from e
 
         return models.Task(
-            id=result.get("id"),
-            user_id=result.get("user_id"),
+            id=types.TaskID(result.get("id")),
+            user_id=types.UserID(result.get("user_id")),
             type=enums.TaskType[result.get("type")],
             params=result.get("params"),
             status=enums.TaskStatus[result.get("status")],
@@ -87,8 +86,8 @@ class TaskRepositoryPostgres:
         except TransactionNoReturnError as e:
             raise errors.NotFoundError.from_id(obj.id) from e
         return dto.TaskStatusDTO(
-            id=result.get("id"),
-            user_id=result.get("user_id"),
+            id=types.TaskID(result.get("id")),
+            user_id=types.UserID(result.get("user_id")),
             status=enums.TaskStatus[result.get("status")],
         )
 
@@ -130,15 +129,15 @@ class TaskRepositoryPostgres:
                 query,
                 obj.id,
                 obj.task_id,
-                obj.typeof,
+                obj.typeof.value,
                 obj.path,
             )
         except TransactionError as e:
             raise errors.TaskRepositoryError(f"Task file create error: {e}") from e
         return models.TaskFile(
             id=result.get("id"),
-            task_id=result.get("task_id"),
-            typeof=result.get("typeof"),
+            task_id=types.TaskID(result.get("task_id")),
+            typeof=enums.FileType(result.get("typeof")),
             path=result.get("path"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
@@ -162,7 +161,7 @@ class TaskRepositoryPostgres:
                 f"Select tasks for transfer error: {e}"
             ) from e
 
-        task_ids = [record.get("id") for record in task_records]
+        task_ids = [types.TaskID(record.get("id")) for record in task_records]
         query_files = """
         SELECT
             id, task_id, typeof, path
@@ -178,22 +177,24 @@ class TaskRepositoryPostgres:
                 f"Select files for transfer error: {e}"
             ) from e
 
-        files_map: dict[uuid.UUID, list[schemas.FileTransferSchema]] = defaultdict(list)
+        files_map: dict[types.TaskID, list[schemas.FileTransferSchema]] = defaultdict(
+            list
+        )
         for record in files_records:
-            files_map[record.get("task_id")].append(
+            files_map[types.TaskID(record.get("task_id"))].append(
                 schemas.FileTransferSchema(
                     id=record.get("id"),
-                    typeof=record.get("typeof"),
+                    typeof=enums.FileType(record.get("typeof")),
                     path=record.get("path"),
                 )
             )
 
         result: list[schemas.TaskTransferSchema] = [
             schemas.TaskTransferSchema(
-                id=record.get("id"),
+                id=types.TaskID(record.get("id")),
                 type=enums.TaskType[record.get("type")],
                 params=record.get("params"),
-                files=files_map[record.get("id")],
+                files=files_map[types.TaskID(record.get("id"))],
             )
             for record in task_records
         ]

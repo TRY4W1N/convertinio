@@ -6,6 +6,7 @@ from pglib.txmanager.proto import TransactionManagerProto
 from structlog import get_logger
 
 from manager.application import dto, ports
+from manager.domain import types
 
 logger: logging.Logger = get_logger()
 
@@ -28,7 +29,7 @@ class TaskNotifyHandleUsecase:
             },
         )
         update_obj = dto.TaskUpdateStatusDTO(
-            id=obj.id,
+            id=types.TaskID(obj.id),
             status=obj.status,
             error=obj.error,
             msg=obj.msg,

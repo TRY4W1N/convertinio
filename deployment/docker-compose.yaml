@@ -1,4 +1,11 @@
 services:
+
+  tgbot:
+    image: convertinio/tgbot
+    container_name: convertinio-tgbot
+    restart: unless-stopped
+    env_file:
+      - .env.tgbot
   worker:
     image: convertinio/worker
     container_name: convertinio-worker

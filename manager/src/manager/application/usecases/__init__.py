@@ -1,11 +1,26 @@
 from manager.application.usecases.di_provider import UsecaseProvider
 from manager.application.usecases.task_create import TaskCreateUsecase
 from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
+from manager.application.usecases.task_file_upload_telegram import (
+    TaskFileUploadTelegramUsecase,
+)
 from manager.application.usecases.task_get import TaskGetUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
+from manager.application.usecases.user_get_telegram_identity import (
+    UserGetTelegramIdentityUsecase,
+)
+from manager.application.usecases.user_get_web_identity import UserGetWebIdentityUsecase
+from manager.application.usecases.user_get_web_identity_by_session import (
+    UserGetWebIdentityBySessionUsecase,
+)
+from manager.application.usecases.user_register_telegram import (
+    UserRegisterTelegramUsecase,
+)
+from manager.application.usecases.user_register_web import UserRegisterWebUsecase
+from manager.application.usecases.user_web_login import UserWebLoginUsecase
 
 __all__ = [
     "UsecaseProvider",
@@ -13,7 +28,14 @@ __all__ = [
     "TaskNotifyHandleUsecase",
     "TaskGetUsecase",
     "TaskFileUploadUsecase",
+    "TaskFileUploadTelegramUsecase",
     "TaskMarkReadyUsecase",
     "TaskMarkRejectUsecase",
     "TaskSendProcessingUsecase",
+    "UserGetTelegramIdentityUsecase",
+    "UserGetWebIdentityUsecase",
+    "UserGetWebIdentityBySessionUsecase",
+    "UserRegisterTelegramUsecase",
+    "UserRegisterWebUsecase",
+    "UserWebLoginUsecase",
 ]

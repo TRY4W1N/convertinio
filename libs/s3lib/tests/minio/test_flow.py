@@ -59,3 +59,22 @@ async def test_upload_with_ttl_and_expiration(client_minio: MinioClient) -> None
     await asyncio.sleep(2)
     assert await client_minio.is_expired(path=name) is True
     await client_minio.delete(name)
+
+
+async def test_upload_with_metadata_and_get_metadata(
+    client_minio: MinioClient,
+) -> None:
+    # Arrange
+    name = "file_meta.txt"
+    content = b"meta test"
+    metadata = {"source": "tests", "attempt": 1}
+
+    # Act
+    await client_minio.upload(path=name, content=content, metadata=metadata)
+
+    # Assert
+    result = await client_minio.get_metadata(name)
+    assert result["source"] == "tests"
+    assert result["attempt"] == "1"
+    assert "expires_at" in result
+    await client_minio.delete(name)

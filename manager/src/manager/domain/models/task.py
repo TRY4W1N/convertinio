@@ -2,16 +2,18 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from common.application import types
+from common.application import types as common_types
 from common.domain import enums
+
+from manager.domain import types
 
 
 @dataclass(slots=True, frozen=True)
 class Task:
-    id: uuid.UUID
-    user_id: uuid.UUID
+    id: types.TaskID
+    user_id: types.UserID
     type: enums.TaskType
-    params: types.ParamMap
+    params: common_types.ParamMap
     status: enums.TaskStatus
     error: str | None  # TODO TO ENUM?
     msg: str | None
@@ -22,8 +24,8 @@ class Task:
 @dataclass(slots=True, frozen=True)
 class TaskFile:
     id: uuid.UUID
-    task_id: uuid.UUID
-    typeof: str  # TODO TO ENUM?
+    task_id: types.TaskID
+    typeof: enums.FileType
     path: str
     created_at: datetime
     updated_at: datetime

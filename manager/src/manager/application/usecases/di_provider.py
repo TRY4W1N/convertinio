@@ -1,16 +1,30 @@
 from dishka import Provider, Scope, provide
 from pglib.txmanager.proto import TransactionManagerProto
-from s3lib.proto import S3StorageProto
 
 from manager.application import ports
 from manager.application.usecases.config import UsecaseConfig
 from manager.application.usecases.task_create import TaskCreateUsecase
 from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
+from manager.application.usecases.task_file_upload_telegram import (
+    TaskFileUploadTelegramUsecase,
+)
 from manager.application.usecases.task_get import TaskGetUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
+from manager.application.usecases.user_get_telegram_identity import (
+    UserGetTelegramIdentityUsecase,
+)
+from manager.application.usecases.user_get_web_identity import UserGetWebIdentityUsecase
+from manager.application.usecases.user_get_web_identity_by_session import (
+    UserGetWebIdentityBySessionUsecase,
+)
+from manager.application.usecases.user_register_telegram import (
+    UserRegisterTelegramUsecase,
+)
+from manager.application.usecases.user_register_web import UserRegisterWebUsecase
+from manager.application.usecases.user_web_login import UserWebLoginUsecase
 
 
 class UsecaseProvider(Provider):
@@ -33,23 +47,50 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskGetUsecase:
-        return TaskGetUsecase(tm=pg_transaction_manager, task_repository=task_repository)
+        return TaskGetUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
 
     @provide(scope=Scope.APP)
     def task_file_upload(
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
-        file_storage: S3StorageProto,
+        file_storage: ports.FileStorageProto,
+        authorization_service: ports.AuthorizationServiceProto,
         usecase_config: UsecaseConfig,
     ) -> TaskFileUploadUsecase:
         return TaskFileUploadUsecase(
             tm=pg_transaction_manager,
             file_storage=file_storage,
             task_repository=task_repository,
-            upload_dir_name=usecase_config.upload_dir_name,
-            upload_file_ttl=usecase_config.upload_file_ttl,
+            authorization_service=authorization_service,
+            upload_dir_name=usecase_config.UPLOAD_DIR_NAME,
+            upload_file_ttl=usecase_config.UPLOAD_FILE_TTL,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_file_upload_telegram(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        file_storage: ports.FileStorageProto,
+        authorization_service: ports.AuthorizationServiceProto,
+        telegram_file_storage: ports.TelegramFileStorageProto,
+        usecase_config: UsecaseConfig,
+    ) -> TaskFileUploadTelegramUsecase:
+        return TaskFileUploadTelegramUsecase(
+            tm=pg_transaction_manager,
+            file_storage=file_storage,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+            telegram_file_storage=telegram_file_storage,
+            upload_dir_name=usecase_config.UPLOAD_DIR_NAME,
+            upload_file_ttl=usecase_config.UPLOAD_FILE_TTL,
         )
 
     @provide(scope=Scope.APP)
@@ -57,9 +98,12 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskMarkReadyUsecase:
         return TaskMarkReadyUsecase(
-            tm=pg_transaction_manager, task_repository=task_repository
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
         )
 
     @provide(scope=Scope.APP)
@@ -67,9 +111,12 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskMarkRejectUsecase:
         return TaskMarkRejectUsecase(
-            tm=pg_transaction_manager, task_repository=task_repository
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
         )
 
     @provide(scope=Scope.APP)
@@ -93,4 +140,82 @@ class UsecaseProvider(Provider):
     ) -> TaskNotifyHandleUsecase:
         return TaskNotifyHandleUsecase(
             tm=pg_transaction_manager, task_repository=task_repository
+        )
+
+    @provide(scope=Scope.APP)
+    def user_register_telegram(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        user_repository: ports.UserIdentityRepositoryProto,
+        telegram_identity_repository: ports.TelegramIdentityRepositoryProto,
+    ) -> UserRegisterTelegramUsecase:
+        return UserRegisterTelegramUsecase(
+            tm=pg_transaction_manager,
+            user_repository=user_repository,
+            telegram_identity_repository=telegram_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_get_telegram_identity(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        telegram_identity_repository: ports.TelegramIdentityRepositoryProto,
+    ) -> UserGetTelegramIdentityUsecase:
+        return UserGetTelegramIdentityUsecase(
+            tm=pg_transaction_manager,
+            telegram_identity_repository=telegram_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_register_web(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        user_repository: ports.UserIdentityRepositoryProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        password_hasher: ports.PasswordHasherProto,
+    ) -> UserRegisterWebUsecase:
+        return UserRegisterWebUsecase(
+            tm=pg_transaction_manager,
+            user_repository=user_repository,
+            web_identity_repository=web_identity_repository,
+            password_hasher=password_hasher,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_get_web_identity(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+    ) -> UserGetWebIdentityUsecase:
+        return UserGetWebIdentityUsecase(
+            tm=pg_transaction_manager,
+            web_identity_repository=web_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_get_web_identity_by_session(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        user_session_repository: ports.UserSessionRepositoryProto,
+    ) -> UserGetWebIdentityBySessionUsecase:
+        return UserGetWebIdentityBySessionUsecase(
+            tm=pg_transaction_manager,
+            web_identity_repository=web_identity_repository,
+            user_session_repository=user_session_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_web_login(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        web_identity_repository: ports.WebIdentityRepositoryProto,
+        user_session_repository: ports.UserSessionRepositoryProto,
+        usecase_config: UsecaseConfig,
+    ) -> UserWebLoginUsecase:
+        return UserWebLoginUsecase(
+            tm=pg_transaction_manager,
+            web_identity_repository=web_identity_repository,
+            user_session_repository=user_session_repository,
+            config=usecase_config,
         )

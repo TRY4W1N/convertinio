@@ -43,6 +43,10 @@ repos:
         args: ["--config-file", "pyproject.toml", "manager/"]
 
       - <<: *mypy
+        name: "mypy: tgbot"
+        args: ["--config-file", "pyproject.toml", "tgbot/"]
+
+      - <<: *mypy
         name: "mypy: libs logs"
         args: ["--config-file", "pyproject.toml", "libs/logs/"]
 

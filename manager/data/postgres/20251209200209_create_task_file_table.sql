@@ -2,7 +2,7 @@
 CREATE TABLE task_files (
     id UUID PRIMARY KEY,
     task_id UUID NOT NULL,
-    typeof TEXT NOT NULL,
+    typeof file_type NOT NULL,
     path TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

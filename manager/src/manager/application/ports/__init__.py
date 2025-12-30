@@ -1,9 +1,29 @@
+from manager.application.ports.auth_service import AuthorizationServiceProto
+from manager.application.ports.file_storage import FileStorageProto
+from manager.application.ports.password_hasher import PasswordHasherProto
 from manager.application.ports.task_publisher import TaskPublisherProto
 from manager.application.ports.task_repository import TaskRepositoryProto
-from manager.application.ports.user_repository import UserRepositoryProto
+from manager.application.ports.telegram_file_storage import TelegramFileStorageProto
+from manager.application.ports.telegram_identity_repository import (
+    TelegramIdentityRepositoryProto,
+)
+from manager.application.ports.user_identity_repository import (
+    UserIdentityRepositoryProto,
+)
+from manager.application.ports.user_session_repository import (
+    UserSessionRepositoryProto,
+)
+from manager.application.ports.web_identity_repository import WebIdentityRepositoryProto
 
 __all__ = [
+    "PasswordHasherProto",
+    "FileStorageProto",
+    "AuthorizationServiceProto",
     "TaskRepositoryProto",
-    "UserRepositoryProto",
+    "UserIdentityRepositoryProto",
     "TaskPublisherProto",
+    "TelegramFileStorageProto",
+    "TelegramIdentityRepositoryProto",
+    "WebIdentityRepositoryProto",
+    "UserSessionRepositoryProto",
 ]

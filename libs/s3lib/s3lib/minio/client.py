@@ -2,6 +2,7 @@ import asyncio
 import io
 import logging
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -52,6 +53,7 @@ class MinioClient:
         content: bytes | io.BytesIO | FileStream,
         content_type: str | None = None,
         ttl_seconds: int | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> None:
         """Upload file and store TTL in metadata if provided."""
         if not isinstance(path, str):
@@ -64,7 +66,10 @@ class MinioClient:
             ttl_seconds = self.config.file_default_ttl
 
         expires_at = int(datetime.now(UTC).timestamp()) + ttl_seconds
-        metadata = {"expires_at": str(expires_at)}
+        prepared_metadata = {
+            str(key): str(value) for key, value in (metadata or {}).items()
+        }
+        prepared_metadata["expires_at"] = str(expires_at)
 
         content_size = -1
         if isinstance(content, bytes):
@@ -77,7 +82,7 @@ class MinioClient:
                 "bucket_name": self.config.bucket,
                 "bucket_filepath": path,
                 "file_content_type": content_type,
-                "file_metadata": metadata,
+                "file_metadata": prepared_metadata,
             },
         )
 
@@ -97,7 +102,7 @@ class MinioClient:
                     data=content,
                     content_type=content_type,
                     length=content_size,
-                    metadata=metadata,
+                    metadata=prepared_metadata,
                 )
             except Exception as e:
                 raise S3Error(f"Error on upload file `{path}`: {e}") from e
@@ -107,7 +112,7 @@ class MinioClient:
             bucket_name=self.config.bucket,
             object_name=path,
             content_type=content_type,
-            metadata=metadata,
+            metadata=prepared_metadata,
         ) as uploader:
             tasks: list[Any] = []
             part_number = 1
@@ -159,15 +164,26 @@ class MinioClient:
             raise S3Error(f"Error on download file, read content `{path}`: {e}") from e
         return content
 
-    async def is_expired(self, path: str) -> bool:
-        """Check TTL file"""
+    async def get_metadata(self, path: str) -> dict[str, str]:
+        """Get file metadata."""
         try:
             stat = await self._client.stat_object(
                 bucket_name=self.config.bucket, object_name=path
             )
         except Exception as e:
-            raise S3Error(f"Error on check expire file `{path}`: {e}") from e
-        expires_at = stat.metadata.get("x-amz-meta-expires_at")
+            raise S3Error(f"Error on get file metadata `{path}`: {e}") from e
+        result: dict[str, str] = {}
+        for key, value in (stat.metadata or {}).items():
+            normalized = key
+            if normalized.startswith("x-amz-meta-"):
+                normalized = normalized[len("x-amz-meta-") :]
+            result[normalized] = value
+        return result
+
+    async def is_expired(self, path: str) -> bool:
+        """Check TTL file"""
+        metadata = await self.get_metadata(path)
+        expires_at = metadata.get("expires_at")
         return expires_at is not None and int(expires_at) < int(
             datetime.now(UTC).timestamp()
         )
