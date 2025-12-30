@@ -18,21 +18,14 @@ from tgbot.infrastructure.manager_client.const import (
     HEADER_BOT_API_TOKEN,
     HEADER_BOT_TELEGRAM_ID,
 )
+from tgbot.infrastructure.manager_client.errors import (
+    build_error_message,
+    error_class,
+    extract_error_code,
+    is_known_error_code,
+)
 
 logger = get_logger()
-
-
-class ManagerClientError(RuntimeError):
-    def __init__(
-        self,
-        *,
-        status: int,
-        message: str,
-        payload: Any | None = None,  # noqa: ANN401
-    ) -> None:
-        super().__init__(message)
-        self.status = status
-        self.payload = payload
 
 
 class ManagerClient:
@@ -173,18 +166,31 @@ class ManagerClient:
             ) as response:
                 if response.status >= 400:
                     payload = await self._read_payload(response)
-                    logger.error(
-                        "Manager API error",
+                    error_code = extract_error_code(payload)
+                    if not is_known_error_code(error_code):
+                        logger.error(
+                            "Manager API error",
+                            status=response.status,
+                            method=method,
+                            url=url,
+                            payload=payload,
+                        )
+                    message = build_error_message(
                         status=response.status,
                         method=method,
                         url=url,
                         payload=payload,
+                        error_code=error_code,
                     )
-                    message = f"Manager API error {response.status} for {method} {url}"
-                    raise ManagerClientError(
+                    exc_type = error_class(
+                        status=response.status,
+                        error_code=error_code,
+                    )
+                    raise exc_type(
                         status=response.status,
                         message=message,
                         payload=payload,
+                        error_code=error_code,
                     )
                 return await self._read_payload(response)
         except aiohttp.ClientError:

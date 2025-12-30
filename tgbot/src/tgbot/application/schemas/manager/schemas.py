@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from common.domain.enums import TaskStatus, TaskType
@@ -11,10 +12,26 @@ class ValidationError(BaseModel):
     loc: list[str | int]
     msg: str
     type: str
+    input: Any | None = None  # noqa: ANN401
 
 
 class HTTPValidationError(BaseModel):
     detail: list[ValidationError] | None = None
+
+
+class ValidationErrorItemSchema(BaseModel):
+    loc: list[str | int]
+    msg: str
+    type: str
+    input: Any | None = None  # noqa: ANN401
+
+
+class ValidationErrorResponseSchema(BaseModel):
+    detail: list[ValidationErrorItemSchema]
+
+
+class ErrorResponseSchema(BaseModel):
+    code: str
 
 
 class TaskCreateRequestSchema(BaseModel):

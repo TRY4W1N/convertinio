@@ -24,6 +24,7 @@ class FakeManagerClient:
         self.ready_telegram_ids: list[int] = []
         self.reject_ids: list[UUID] = []
         self.reject_telegram_ids: list[int] = []
+        self.register_payloads: list[UserRegisterTelegramRequestSchema] = []
 
     async def task_create(
         self,
@@ -107,6 +108,7 @@ class FakeManagerClient:
         self,
         payload: UserRegisterTelegramRequestSchema,
     ) -> UserRegisterResponseSchema:
+        self.register_payloads.append(payload)
         return UserRegisterResponseSchema(
             id=uuid4(),
             provider_type="TELEGRAM",

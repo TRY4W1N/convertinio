@@ -15,6 +15,7 @@ TASK_TYPE_LABELS: dict[TaskType, str] = {
 }
 
 GREETING_TEXT = "Привет! Выбери тип задачи 👇"
+ALREADY_REGISTERED_TEXT = "С возвращением! Выбери тип задачи 👇"
 ONLY_SUBTITLING_TEXT = "Пока поддерживается только «Субтитры»."
 VIDEO_REQUEST_TEXT = "Отправь видеофайл 🎥"
 VIDEO_REQUIRED_TEXT = "Нужно видео 🎬 Пришли видеофайл."

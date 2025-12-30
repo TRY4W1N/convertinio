@@ -15,6 +15,9 @@ from structlog import get_logger
 
 from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
 from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.infrastructure.manager_client import (
+    ManagerClientUserAlreadyExistsError,
+)
 from tgbot.presentation import messages
 
 router = Router()
@@ -92,6 +95,12 @@ async def start_handler(
     usecase = await container.get(RegisterTelegramUsecase)
     try:
         await usecase.register(user_id, username)
+    except ManagerClientUserAlreadyExistsError:
+        await message.answer(
+            messages.ALREADY_REGISTERED_TEXT,
+            reply_markup=_task_type_keyboard(),
+        )
+        return
     except Exception:
         logger.exception("Failed to register telegram user", user_id=user_id)
     await message.answer(
