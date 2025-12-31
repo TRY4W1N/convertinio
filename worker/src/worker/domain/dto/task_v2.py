@@ -9,6 +9,12 @@ class TaskSubtitlingParamsDTO:
 
 
 @dataclass(slots=True, frozen=True)
+class VideoProcessingResultDTO:
+    content: bytes
+    fmt: VideoFormat
+
+
+@dataclass(slots=True, frozen=True)
 class TaskCompressionParamsDTO:
     level: CompressLevel
 

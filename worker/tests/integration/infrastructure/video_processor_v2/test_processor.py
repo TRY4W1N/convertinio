@@ -38,10 +38,10 @@ def test_process_subtitling(
     )
 
     # Assert
-    assert isinstance(result, bytes)
-    assert result
+    assert isinstance(result.content, bytes)
+    assert result.content
     output_path = tmp_path / "output.mp4"
-    output_path.write_bytes(result)
+    output_path.write_bytes(result.content)
     output_probe = ffmpeg.probe(str(output_path))
     format_name = output_probe["format"]["format_name"]
     output_duration = float(output_probe["format"]["duration"])
@@ -69,10 +69,10 @@ def test_process_compression(
     )
 
     # Assert
-    assert isinstance(result, bytes)
-    assert result
+    assert isinstance(result.content, bytes)
+    assert result.content
     output_path = tmp_path / "output.mp4"
-    output_path.write_bytes(result)
+    output_path.write_bytes(result.content)
     output_probe = ffmpeg.probe(str(output_path))
     format_name = output_probe["format"]["format_name"]
     output_duration = float(output_probe["format"]["duration"])
@@ -100,10 +100,10 @@ def test_process_convertation(
     )
 
     # Assert
-    assert isinstance(result, bytes)
-    assert result
+    assert isinstance(result.content, bytes)
+    assert result.content
     output_path = tmp_path / "output.mkv"
-    output_path.write_bytes(result)
+    output_path.write_bytes(result.content)
     output_probe = ffmpeg.probe(str(output_path))
     format_name = output_probe["format"]["format_name"]
     output_duration = float(output_probe["format"]["duration"])

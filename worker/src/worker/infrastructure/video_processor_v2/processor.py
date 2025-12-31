@@ -11,6 +11,7 @@ from worker.domain.dto.task_v2 import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    VideoProcessingResultDTO,
 )
 from worker.domain.enum.task import CompressLevel, VideoFormat
 
@@ -74,7 +75,7 @@ class VideoProcessorFFmpegV2:
         video: bytes,
         srt: bytes,
         params: TaskSubtitlingParamsDTO,
-    ) -> bytes:
+    ) -> VideoProcessingResultDTO:
         logger.debug(
             "Starting subtitle burn-in",
             extra={"task_id": str(task_id), "font_size": params.font_size},
@@ -135,14 +136,14 @@ class VideoProcessorFFmpegV2:
             raise OSError("Deleting directory error") from e
 
         logger.debug("Subtitle burn-in completed")
-        return content
+        return VideoProcessingResultDTO(content=content, fmt=video_format)
 
     def process_compression(
         self,
         task_id: uuid.UUID,
         video: bytes,
         params: TaskCompressionParamsDTO,
-    ) -> bytes:
+    ) -> VideoProcessingResultDTO:
         logger.debug(
             "Starting video compression",
             extra={"task_id": str(task_id), "level": params.level.value},
@@ -197,14 +198,14 @@ class VideoProcessorFFmpegV2:
             raise OSError("Deleting directory error") from e
 
         logger.debug("Video compression completed")
-        return content
+        return VideoProcessingResultDTO(content=content, fmt=video_format)
 
     def process_convertation(
         self,
         task_id: uuid.UUID,
         video: bytes,
         params: TaskConvertationParamsDTO,
-    ) -> bytes:
+    ) -> VideoProcessingResultDTO:
         logger.debug(
             "Starting video convertation",
             extra={"task_id": str(task_id), "to_format": params.to_format.value},
@@ -242,4 +243,4 @@ class VideoProcessorFFmpegV2:
             raise OSError("Deleting directory error") from e
 
         logger.debug("Video convertation completed")
-        return content
+        return VideoProcessingResultDTO(content=content, fmt=params.to_format)

@@ -85,7 +85,7 @@ class ProcessingUsecaseV2:
             result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
             await self.file_storage.upload(
                 path=result_path,
-                content=result,
+                content=result.content,
                 ttl_seconds=self.upload_file_ttl,
                 metadata={"file_type": enums.FileType.VIDEO.value},
             )
@@ -93,7 +93,7 @@ class ProcessingUsecaseV2:
                 "Success processing subtitling task",
                 extra={
                     "task_id": str(task_id),
-                    "result_size": len(result),
+                    "result_size": len(result.content),
                     "result_path": result_path,
                 },
             )
@@ -158,7 +158,7 @@ class ProcessingUsecaseV2:
             result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
             await self.file_storage.upload(
                 path=result_path,
-                content=result,
+                content=result.content,
                 ttl_seconds=self.upload_file_ttl,
                 metadata={"file_type": enums.FileType.VIDEO.value},
             )
@@ -166,7 +166,7 @@ class ProcessingUsecaseV2:
                 "Success processing compression task",
                 extra={
                     "task_id": str(task_id),
-                    "result_size": len(result),
+                    "result_size": len(result.content),
                     "result_path": result_path,
                 },
             )
@@ -231,7 +231,7 @@ class ProcessingUsecaseV2:
             result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
             await self.file_storage.upload(
                 path=result_path,
-                content=result,
+                content=result.content,
                 ttl_seconds=self.upload_file_ttl,
                 metadata={"file_type": enums.FileType.VIDEO.value},
             )
@@ -239,7 +239,7 @@ class ProcessingUsecaseV2:
                 "Success processing convertation task",
                 extra={
                     "task_id": str(task_id),
-                    "result_size": len(result),
+                    "result_size": len(result.content),
                     "result_path": result_path,
                 },
             )

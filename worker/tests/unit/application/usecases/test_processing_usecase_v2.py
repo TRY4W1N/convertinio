@@ -9,6 +9,7 @@ from worker.domain.dto.task_v2 import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    VideoProcessingResultDTO,
 )
 from worker.domain.enum.task import CompressLevel, VideoFormat
 
@@ -30,7 +31,10 @@ async def test_process_subtitling_success_notifies_and_processes() -> None:
     ]
     params = TaskSubtitlingParamsDTO(font_size=24)
     video_processor = MagicMock()
-    video_processor.process_subtitling.return_value = b"processed"
+    video_processor.process_subtitling.return_value = VideoProcessingResultDTO(
+        content=b"processed",
+        fmt=VideoFormat.MP4,
+    )
     task_notifier = AsyncMock()
     file_storage = AsyncMock()
     file_storage.download = AsyncMock(side_effect=[b"video", b"subs"])
@@ -169,7 +173,10 @@ async def test_process_compression_success_notifies_and_processes() -> None:
     ]
     params = TaskCompressionParamsDTO(level=CompressLevel.STRONG)
     video_processor = MagicMock()
-    video_processor.process_compression.return_value = b"compressed"
+    video_processor.process_compression.return_value = VideoProcessingResultDTO(
+        content=b"compressed",
+        fmt=VideoFormat.MP4,
+    )
     task_notifier = AsyncMock()
     file_storage = AsyncMock()
     file_storage.download = AsyncMock(return_value=b"video")
@@ -254,7 +261,10 @@ async def test_process_convertation_success_notifies_and_processes() -> None:
     ]
     params = TaskConvertationParamsDTO(to_format=VideoFormat.MKV)
     video_processor = MagicMock()
-    video_processor.process_convertation.return_value = b"converted"
+    video_processor.process_convertation.return_value = VideoProcessingResultDTO(
+        content=b"converted",
+        fmt=VideoFormat.MKV,
+    )
     task_notifier = AsyncMock()
     file_storage = AsyncMock()
     file_storage.download = AsyncMock(return_value=b"video")
