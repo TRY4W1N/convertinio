@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from worker.domain.enum.task import CompressLevel, VideoFormat
+
 
 @dataclass(slots=True, frozen=True)
 class TaskSubtitlingParamsDTO:
@@ -8,12 +10,12 @@ class TaskSubtitlingParamsDTO:
 
 @dataclass(slots=True, frozen=True)
 class TaskCompressionParamsDTO:
-    pass
+    level: CompressLevel
 
 
 @dataclass(slots=True, frozen=True)
 class TaskConvertationParamsDTO:
-    pass
+    to_format: VideoFormat
 
 
 @dataclass(slots=True, frozen=True)

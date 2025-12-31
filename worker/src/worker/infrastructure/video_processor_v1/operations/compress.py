@@ -24,6 +24,10 @@ COMPRESS_DICT = {
         "preset": "veryslow",
         "crf": 32,
     },
+    CompressLevel.SHAKAL: {
+        "preset": "ultrafast",
+        "crf": 44,
+    },
 }
 
 
@@ -33,6 +37,7 @@ AUDIO_BITRATE = {
     CompressLevel.MEDIUM: "96k",
     CompressLevel.STRONG: "64k",
     CompressLevel.ULTRA: "48k",
+    CompressLevel.SHAKAL: "16k",
 }
 
 

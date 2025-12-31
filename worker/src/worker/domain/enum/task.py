@@ -7,6 +7,7 @@ class CompressLevel(Enum):
     MEDIUM = "MEDIUM"
     STRONG = "STRONG"
     ULTRA = "ULTRA"
+    SHAKAL = "SHAKAL"
 
 
 class VideoFormat(Enum):

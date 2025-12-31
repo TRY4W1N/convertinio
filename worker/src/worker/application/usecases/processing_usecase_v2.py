@@ -56,11 +56,22 @@ class ProcessingUsecaseV2:
             video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
             subtitle_file = self._get_file_by_type(files, enums.FileType.SUBTITLE)
             if video_file is None or subtitle_file is None:
-                await self._notify_missing_files(
-                    task_id,
-                    enums.TaskType.SUBTITLING,
-                    has_video=video_file is not None,
-                    has_subtitle=subtitle_file is not None,
+                logger.error(
+                    "Missing files for subtitling task",
+                    extra={
+                        "task_id": str(task_id),
+                        "task_type": enums.TaskType.SUBTITLING.name,
+                        "has_video": video_file is not None,
+                        "has_subtitle": subtitle_file is not None,
+                    },
+                )
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.SUBTITLING,
+                        status=enums.TaskStatus.ERROR,
+                        msg="Missing files for subtitling task",
+                    )
                 )
                 return
             video_bytes = await self.file_storage.download(video_file.path)
@@ -104,11 +115,69 @@ class ProcessingUsecaseV2:
     async def process_compression(
         self,
         task_id: uuid.UUID,
+        files: list[schemas.FileTransferSchema],
         params: TaskCompressionParamsDTO,
     ) -> None:
         try:
-            _ = params
-            await self._notify_not_implemented(task_id, enums.TaskType.COMPRESSION)
+            logger.info(
+                "Start processing compression task",
+                extra={"task_id": str(task_id), "level": params.level.value},
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.COMPRESSION,
+                    status=enums.TaskStatus.PROCESSING,
+                )
+            )
+            video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
+            if video_file is None:
+                logger.error(
+                    "Missing files for compression task",
+                    extra={
+                        "task_id": str(task_id),
+                        "task_type": enums.TaskType.COMPRESSION.name,
+                        "has_video": False,
+                    },
+                )
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.COMPRESSION,
+                        status=enums.TaskStatus.ERROR,
+                        msg="Missing files for compression task",
+                    )
+                )
+                return
+            video_bytes = await self.file_storage.download(video_file.path)
+            result = self.video_processor.process_compression(
+                task_id=task_id,
+                video=video_bytes,
+                params=params,
+            )
+            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
+            await self.file_storage.upload(
+                path=result_path,
+                content=result,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+            logger.info(
+                "Success processing compression task",
+                extra={
+                    "task_id": str(task_id),
+                    "result_size": len(result),
+                    "result_path": result_path,
+                },
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.COMPRESSION,
+                    status=enums.TaskStatus.SUCCESS,
+                    result=schemas.TaskCompressionResultSchema(video_path=result_path),
+                )
+            )
         except Exception:
             logger.exception(
                 "Compression processing failed",
@@ -119,11 +188,69 @@ class ProcessingUsecaseV2:
     async def process_convertation(
         self,
         task_id: uuid.UUID,
+        files: list[schemas.FileTransferSchema],
         params: TaskConvertationParamsDTO,
     ) -> None:
         try:
-            _ = params
-            await self._notify_not_implemented(task_id, enums.TaskType.CONVERTATION)
+            logger.info(
+                "Start processing convertation task",
+                extra={"task_id": str(task_id), "to_format": params.to_format.value},
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.CONVERTATION,
+                    status=enums.TaskStatus.PROCESSING,
+                )
+            )
+            video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
+            if video_file is None:
+                logger.error(
+                    "Missing files for convertation task",
+                    extra={
+                        "task_id": str(task_id),
+                        "task_type": enums.TaskType.CONVERTATION.name,
+                        "has_video": False,
+                    },
+                )
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.CONVERTATION,
+                        status=enums.TaskStatus.ERROR,
+                        msg="Missing files for convertation task",
+                    )
+                )
+                return
+            video_bytes = await self.file_storage.download(video_file.path)
+            result = self.video_processor.process_convertation(
+                task_id=task_id,
+                video=video_bytes,
+                params=params,
+            )
+            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
+            await self.file_storage.upload(
+                path=result_path,
+                content=result,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+            logger.info(
+                "Success processing convertation task",
+                extra={
+                    "task_id": str(task_id),
+                    "result_size": len(result),
+                    "result_path": result_path,
+                },
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.CONVERTATION,
+                    status=enums.TaskStatus.SUCCESS,
+                    result=schemas.TaskConvertationResultSchema(video_path=result_path),
+                )
+            )
         except Exception:
             logger.exception(
                 "Convertation processing failed",
@@ -188,33 +315,6 @@ class ProcessingUsecaseV2:
                 type=task_type,
                 status=enums.TaskStatus.ERROR,
                 msg="Task processing error",
-            )
-        )
-
-    async def _notify_missing_files(
-        self,
-        task_id: uuid.UUID,
-        task_type: enums.TaskType,
-        *,
-        has_video: bool,
-        has_subtitle: bool,
-    ) -> None:
-        logger.error(
-            "Missing files for %s task",
-            task_type.name.lower(),
-            extra={
-                "task_id": str(task_id),
-                "task_type": task_type.name,
-                "has_video": has_video,
-                "has_subtitle": has_subtitle,
-            },
-        )
-        await self.task_notifier.notify(
-            message=schemas.TaskNotifyResult(
-                id=task_id,
-                type=task_type,
-                status=enums.TaskStatus.ERROR,
-                msg=f"Missing files for {task_type.name.lower()} task",
             )
         )
 

@@ -12,7 +12,11 @@ from pydantic import ValidationError
 from structlog import get_logger
 
 from worker.application.usecases import ProcessingUsecaseV2
-from worker.domain.const.task_params import DEFAULT_SUBTITLE_FONT_SIZE
+from worker.domain.const.task_params import (
+    DEFAULT_COMPRESSION_LEVEL,
+    DEFAULT_CONVERTATION_FORMAT,
+    DEFAULT_SUBTITLE_FONT_SIZE,
+)
 from worker.domain.dto.task_v2 import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
@@ -20,6 +24,7 @@ from worker.domain.dto.task_v2 import (
     TaskVideoCuttingParamsDTO,
     TaskVideoJoiningParamsDTO,
 )
+from worker.domain.enum.task import CompressLevel, VideoFormat
 
 logger: logging.Logger = get_logger()
 processing_router = RabbitRouter()
@@ -65,14 +70,37 @@ def _handler_for_task(
                 params=params,
             )
         case TaskType.COMPRESSION:
+            raw_level = obj.params.get("level")
+            level: CompressLevel | None = None
+            if isinstance(raw_level, CompressLevel):
+                level = raw_level
+            elif isinstance(raw_level, str):
+                normalized_level = raw_level.upper()
+                level = CompressLevel.__members__.get(normalized_level)
+            if level is None:
+                level = DEFAULT_COMPRESSION_LEVEL
             return lambda: uc.process_compression(
                 task_id=obj.id,
-                params=TaskCompressionParamsDTO(),
+                files=obj.files,
+                params=TaskCompressionParamsDTO(level=level),
             )
         case TaskType.CONVERTATION:
+            raw_format = obj.params.get("to_format")
+            to_format: VideoFormat | None = None
+            if isinstance(raw_format, VideoFormat):
+                to_format = raw_format
+            elif isinstance(raw_format, str):
+                normalized_format = raw_format.lower()
+                try:
+                    to_format = VideoFormat(normalized_format)
+                except ValueError:
+                    to_format = None
+            if to_format is None:
+                to_format = DEFAULT_CONVERTATION_FORMAT
             return lambda: uc.process_convertation(
                 task_id=obj.id,
-                params=TaskConvertationParamsDTO(),
+                files=obj.files,
+                params=TaskConvertationParamsDTO(to_format=to_format),
             )
         case TaskType.VIDEO_JOINING:
             return lambda: uc.process_video_joining(

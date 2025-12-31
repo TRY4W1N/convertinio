@@ -7,10 +7,24 @@ import uuid
 import ffmpeg
 from structlog import get_logger
 
-from worker.domain.dto.task_v2 import TaskSubtitlingParamsDTO
-from worker.domain.enum.task import VideoFormat
+from worker.domain.dto.task_v2 import (
+    TaskCompressionParamsDTO,
+    TaskConvertationParamsDTO,
+    TaskSubtitlingParamsDTO,
+)
+from worker.domain.enum.task import CompressLevel, VideoFormat
 
 logger: logging.Logger = get_logger()
+
+
+_COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
+    CompressLevel.LIGHT: {"preset": "fast", "crf": 18, "audio_bitrate": "192k"},
+    CompressLevel.MODERATE: {"preset": "medium", "crf": 22, "audio_bitrate": "128k"},
+    CompressLevel.MEDIUM: {"preset": "slow", "crf": 26, "audio_bitrate": "96k"},
+    CompressLevel.STRONG: {"preset": "slower", "crf": 28, "audio_bitrate": "64k"},
+    CompressLevel.ULTRA: {"preset": "veryslow", "crf": 32, "audio_bitrate": "48k"},
+    CompressLevel.SHAKAL: {"preset": "ultrafast", "crf": 44, "audio_bitrate": "16k"},
+}
 
 
 def _get_video_type(input_path: str) -> VideoFormat:
@@ -121,4 +135,111 @@ class VideoProcessorFFmpegV2:
             raise OSError("Deleting directory error") from e
 
         logger.debug("Subtitle burn-in completed")
+        return content
+
+    def process_compression(
+        self,
+        task_id: uuid.UUID,
+        video: bytes,
+        params: TaskCompressionParamsDTO,
+    ) -> bytes:
+        logger.debug(
+            "Starting video compression",
+            extra={"task_id": str(task_id), "level": params.level.value},
+        )
+        tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
+        logger.debug("Temporary directory created", extra={"tmpdir": tmpdir})
+
+        input_path = os.path.join(tmpdir, "input")
+        logger.debug("Input/output paths prepared")
+
+        try:
+            logger.debug("Writing input video file")
+            with open(input_path, "wb") as video_file:
+                video_file.write(video)
+
+            video_format = _get_video_type(input_path=input_path)
+            logger.debug(
+                "Detected video format",
+                extra={"video_format": video_format.value},
+            )
+
+            output_path = os.path.join(tmpdir, f"output.{video_format.value}")
+            preset = _COMPRESS_PRESETS[params.level]
+            logger.info(
+                "Running ffmpeg to compress video",
+                extra={"input_path": input_path, "level": params.level.value},
+            )
+            stmt = (
+                ffmpeg.input(input_path)
+                .output(
+                    output_path,
+                    vcodec="libx264",
+                    crf=preset["crf"],
+                    preset=preset["preset"],
+                    **{"b:a": preset["audio_bitrate"], "acodec": "aac"},
+                )
+                .overwrite_output()
+            )
+            _run_ffmpeg(stmt)
+
+            logger.debug("Reading processed output", extra={"output_path": output_path})
+            with open(output_path, "rb") as out_file:
+                content = out_file.read()
+        except Exception:
+            logger.error("Compression failed", extra={"tmpdir": tmpdir})
+            raise
+
+        logger.debug("Cleaning up temporary directory", extra={"tmpdir": tmpdir})
+        try:
+            shutil.rmtree(tmpdir)
+        except OSError as e:
+            raise OSError("Deleting directory error") from e
+
+        logger.debug("Video compression completed")
+        return content
+
+    def process_convertation(
+        self,
+        task_id: uuid.UUID,
+        video: bytes,
+        params: TaskConvertationParamsDTO,
+    ) -> bytes:
+        logger.debug(
+            "Starting video convertation",
+            extra={"task_id": str(task_id), "to_format": params.to_format.value},
+        )
+        tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
+        logger.debug("Temporary directory created", extra={"tmpdir": tmpdir})
+
+        input_path = os.path.join(tmpdir, "input")
+        logger.debug("Input/output paths prepared")
+
+        try:
+            logger.debug("Writing input video file")
+            with open(input_path, "wb") as video_file:
+                video_file.write(video)
+
+            output_path = os.path.join(tmpdir, f"output.{params.to_format.value}")
+            logger.info(
+                "Running ffmpeg to convert video",
+                extra={"input_path": input_path, "to_format": params.to_format.value},
+            )
+            stmt = ffmpeg.input(input_path).output(output_path).overwrite_output()
+            _run_ffmpeg(stmt)
+
+            logger.debug("Reading processed output", extra={"output_path": output_path})
+            with open(output_path, "rb") as out_file:
+                content = out_file.read()
+        except Exception:
+            logger.error("Convertation failed", extra={"tmpdir": tmpdir})
+            raise
+
+        logger.debug("Cleaning up temporary directory", extra={"tmpdir": tmpdir})
+        try:
+            shutil.rmtree(tmpdir)
+        except OSError as e:
+            raise OSError("Deleting directory error") from e
+
+        logger.debug("Video convertation completed")
         return content
