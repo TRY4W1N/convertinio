@@ -3,7 +3,7 @@ from typing import Protocol
 from pglib.txmanager.proto import TransactionProto
 
 from manager.application import dto
-from manager.domain import models
+from manager.domain import models, types
 
 
 class TelegramIdentityRepositoryProto(Protocol):
@@ -13,4 +13,8 @@ class TelegramIdentityRepositoryProto(Protocol):
 
     async def get_by_telegram_user_id(
         self, tx: TransactionProto, telegram_user_id: int
+    ) -> models.TelegramIdentity: ...
+
+    async def get_by_user_id(
+        self, tx: TransactionProto, user_id: types.UserID
     ) -> models.TelegramIdentity: ...

@@ -46,7 +46,11 @@ async def test_process_subtitling_success_notifies_and_processes() -> None:
     first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
     second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
     assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.SUBTITLING
     assert second_message.status == enums.TaskStatus.SUCCESS
+    assert second_message.type == enums.TaskType.SUBTITLING
+    assert second_message.result is not None
+    assert second_message.result.video_path.startswith(f"result/{task_id}/")
     file_storage.download.assert_any_await("video.mp4")
     file_storage.download.assert_any_await("subs.srt")
     assert file_storage.upload.await_count == 1
@@ -92,8 +96,11 @@ async def test_process_subtitling_missing_files_notifies_error() -> None:
     first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
     second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
     assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.SUBTITLING
     assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.type == enums.TaskType.SUBTITLING
     assert second_message.msg == "Missing files for subtitling task"
+    assert second_message.result is None
     assert file_storage.download.await_count == 0
     assert file_storage.upload.await_count == 0
     video_processor.process_subtitling.assert_not_called()
@@ -137,6 +144,9 @@ async def test_process_subtitling_processor_error_notifies_error() -> None:
     first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
     second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
     assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.SUBTITLING
     assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.type == enums.TaskType.SUBTITLING
     assert second_message.msg == "Task processing error"
+    assert second_message.result is None
     assert file_storage.upload.await_count == 0

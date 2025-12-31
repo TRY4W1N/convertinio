@@ -18,7 +18,7 @@ class TaskNotifyHandleUsecase:
         self.tm = tm
         self.task_repository = task_repository
 
-    async def execute(self, obj: schemas.TaskStatusSchema) -> None:
+    async def execute(self, obj: schemas.TaskNotifyResult) -> None:
         logger.debug(
             "Handle notify message",
             extra={
@@ -34,10 +34,20 @@ class TaskNotifyHandleUsecase:
             error=obj.error,
             msg=obj.msg,
         )
+        result_path = self._extract_result_path(obj.result)
+
         async with self.tm.begin() as tx:
             update_result = await self.task_repository.update_status(
                 tx=tx.to_type(), obj=update_obj
             )
+            if result_path is not None:
+                await self.task_repository.create_result_file(
+                    tx=tx.to_type(),
+                    obj=dto.TaskFileCreateResultDTO(
+                        task_id=types.TaskID(obj.id),
+                        path=result_path,
+                    ),
+                )
             await tx.commit()
 
         if update_result.status == enums.TaskStatus.ERROR:
@@ -56,3 +66,11 @@ class TaskNotifyHandleUsecase:
             "Task update status",
             extra={"task_id": update_result.id, "status": update_result.status.name},
         )
+
+    @staticmethod
+    def _extract_result_path(
+        result: schemas.TaskNotifyResultUnion | None,
+    ) -> str | None:
+        if result is None:
+            return None
+        return result.video_path

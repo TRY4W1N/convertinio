@@ -47,8 +47,9 @@ class ProcessingUsecaseV2:
         )
         try:
             await self.task_notifier.notify(
-                message=schemas.TaskStatusSchema(
+                message=schemas.TaskNotifyResult(
                     id=task_id,
+                    type=enums.TaskType.SUBTITLING,
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
@@ -86,9 +87,11 @@ class ProcessingUsecaseV2:
                 },
             )
             await self.task_notifier.notify(
-                message=schemas.TaskStatusSchema(
+                message=schemas.TaskNotifyResult(
                     id=task_id,
+                    type=enums.TaskType.SUBTITLING,
                     status=enums.TaskStatus.SUCCESS,
+                    result=schemas.TaskSubtitlingResultSchema(video_path=result_path),
                 )
             )
         except Exception:
@@ -96,7 +99,7 @@ class ProcessingUsecaseV2:
                 "Subtitling processing failed",
                 extra={"task_id": str(task_id)},
             )
-            await self._notify_processing_error(task_id)
+            await self._notify_processing_error(task_id, enums.TaskType.SUBTITLING)
 
     async def process_compression(
         self,
@@ -111,7 +114,7 @@ class ProcessingUsecaseV2:
                 "Compression processing failed",
                 extra={"task_id": str(task_id)},
             )
-            await self._notify_processing_error(task_id)
+            await self._notify_processing_error(task_id, enums.TaskType.COMPRESSION)
 
     async def process_convertation(
         self,
@@ -126,7 +129,7 @@ class ProcessingUsecaseV2:
                 "Convertation processing failed",
                 extra={"task_id": str(task_id)},
             )
-            await self._notify_processing_error(task_id)
+            await self._notify_processing_error(task_id, enums.TaskType.CONVERTATION)
 
     async def process_video_joining(
         self,
@@ -141,7 +144,7 @@ class ProcessingUsecaseV2:
                 "Video joining processing failed",
                 extra={"task_id": str(task_id)},
             )
-            await self._notify_processing_error(task_id)
+            await self._notify_processing_error(task_id, enums.TaskType.VIDEO_JOINING)
 
     async def process_video_cutting(
         self,
@@ -156,7 +159,7 @@ class ProcessingUsecaseV2:
                 "Video cutting processing failed",
                 extra={"task_id": str(task_id)},
             )
-            await self._notify_processing_error(task_id)
+            await self._notify_processing_error(task_id, enums.TaskType.VIDEO_CUTTING)
 
     async def _notify_not_implemented(
         self,
@@ -168,17 +171,21 @@ class ProcessingUsecaseV2:
             extra={"task_id": str(task_id), "task_type": task_type.name},
         )
         await self.task_notifier.notify(
-            message=schemas.TaskStatusSchema(
+            message=schemas.TaskNotifyResult(
                 id=task_id,
+                type=task_type,
                 status=enums.TaskStatus.ERROR,
                 msg="Task processing is not implemented",
             )
         )
 
-    async def _notify_processing_error(self, task_id: uuid.UUID) -> None:
+    async def _notify_processing_error(
+        self, task_id: uuid.UUID, task_type: enums.TaskType
+    ) -> None:
         await self.task_notifier.notify(
-            message=schemas.TaskStatusSchema(
+            message=schemas.TaskNotifyResult(
                 id=task_id,
+                type=task_type,
                 status=enums.TaskStatus.ERROR,
                 msg="Task processing error",
             )
@@ -203,8 +210,9 @@ class ProcessingUsecaseV2:
             },
         )
         await self.task_notifier.notify(
-            message=schemas.TaskStatusSchema(
+            message=schemas.TaskNotifyResult(
                 id=task_id,
+                type=task_type,
                 status=enums.TaskStatus.ERROR,
                 msg=f"Missing files for {task_type.name.lower()} task",
             )

@@ -16,7 +16,7 @@ from rmqlib import RMQBroker
 from s3lib.proto import S3StorageProto
 from structlog import get_logger
 
-from manager.application.usecases import TaskSendProcessingUsecase
+from manager.application.usecases import TaskSendProcessingUsecase, TaskSendResultUsecase
 from manager.config import ApplicationConfig
 from manager.container import build_container
 from manager.presentation import create_fastapi, subscribers_router
@@ -50,10 +50,19 @@ def create_app() -> FastAPI:
 
         # Scheduler setup
         send_processing_usecase = await container.get(TaskSendProcessingUsecase)
+        send_result_usecase = await container.get(TaskSendResultUsecase)
         scheduler.add_job(
             send_processing_usecase.execute,
             trigger=CronTrigger.from_crontab(
                 application_config.TASK_SEND_PROCESSING_CRONTAB
+            ),
+            max_instances=1,
+            next_run_time=datetime.now(),
+        )
+        scheduler.add_job(
+            send_result_usecase.execute,
+            trigger=CronTrigger.from_crontab(
+                application_config.TASK_SEND_RESULT_CRONTAB
             ),
             max_instances=1,
             next_run_time=datetime.now(),

@@ -7,6 +7,9 @@ class FileStorage:
     def __init__(self, s3_storage: S3StorageProto) -> None:
         self._s3_storage = s3_storage
 
+    async def download(self, path: str) -> bytes:
+        return await self._s3_storage.download(path)
+
     async def upload(
         self,
         path: str,

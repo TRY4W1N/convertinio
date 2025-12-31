@@ -19,8 +19,39 @@ class TaskTransferSchema(BaseModel):
     files: list[FileTransferSchema]
 
 
-class TaskStatusSchema(BaseModel):
+class TaskSubtitlingResultSchema(BaseModel):
+    video_path: str
+
+
+class TaskCompressionResultSchema(BaseModel):
+    video_path: str
+
+
+class TaskConvertationResultSchema(BaseModel):
+    video_path: str
+
+
+class TaskVideoJoiningResultSchema(BaseModel):
+    video_path: str
+
+
+class TaskVideoCuttingResultSchema(BaseModel):
+    video_path: str
+
+
+TaskNotifyResultUnion = (
+    TaskSubtitlingResultSchema
+    | TaskCompressionResultSchema
+    | TaskConvertationResultSchema
+    | TaskVideoJoiningResultSchema
+    | TaskVideoCuttingResultSchema
+)
+
+
+class TaskNotifyResult(BaseModel):
     id: uuid.UUID
+    type: enums.TaskType
     status: enums.TaskStatus
     error: str | None = None
     msg: str | None = None
+    result: TaskNotifyResultUnion | None = None

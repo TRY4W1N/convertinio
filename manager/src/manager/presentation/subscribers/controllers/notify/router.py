@@ -24,7 +24,7 @@ async def notify_handler(
     uc: FromDishka[TaskNotifyHandleUsecase],
 ) -> None:
     try:
-        obj = schemas.TaskStatusSchema(**payload)
+        obj = schemas.TaskNotifyResult(**payload)
     except ValidationError as e:
         logger.error(
             "Failed to parse message on notify handler:\n%s",

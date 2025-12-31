@@ -31,11 +31,18 @@ class TelegramFileStorage:
 
         return self._read_content(file_obj)
 
-    async def upload(self, chat_id: int, filename: str, content: bytes) -> str:
+    async def upload(
+        self,
+        chat_id: int,
+        filename: str,
+        content: bytes,
+        message: str | None = None,
+    ) -> str:
         try:
-            message = await self._bot.send_document(
+            response = await self._bot.send_document(
                 chat_id=chat_id,
                 document=BufferedInputFile(content, filename=filename),
+                caption=message,
                 request_timeout=int(self._timeout_seconds),
             )
         except (TelegramBadRequest, TelegramNotFound) as exc:
@@ -44,7 +51,7 @@ class TelegramFileStorage:
             logger.exception("Telegram file upload failed", extra={"chat_id": chat_id})
             raise errors.TelegramFileError("Telegram file upload failed") from exc
 
-        document = message.document
+        document = response.document
         if document is None or not document.file_id:
             raise errors.TelegramFileError("Telegram file upload returned empty file_id")
 

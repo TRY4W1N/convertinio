@@ -27,5 +27,9 @@ class ProcessingUsecaseV1:
             extra={"task_id": str(obj.id), "type": obj.type.name, "params": obj.params},
         )
         await self.task_notifier.notify(
-            message=schemas.TaskStatusSchema(id=obj.id, status=enums.TaskStatus.SUCCESS)
+            message=schemas.TaskNotifyResult(
+                id=obj.id,
+                type=obj.type,
+                status=enums.TaskStatus.SUCCESS,
+            )
         )

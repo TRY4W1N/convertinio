@@ -52,6 +52,19 @@ class TaskFileCreateStorageDTO:
 
 
 @dataclass(slots=True, frozen=True)
+class TaskFileCreateResultDTO:
+    task_id: types.TaskID
+    path: str  # S3 path
+
+
+@dataclass(slots=True, frozen=True)
+class TaskResultTransferDTO:
+    task_id: types.TaskID
+    user_id: types.UserID
+    path: str  # S3 path
+
+
+@dataclass(slots=True, frozen=True)
 class TaskFileUploadTelegramItemDTO:
     file_id: str
     typeof: enums.FileType
