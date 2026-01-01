@@ -1,6 +1,6 @@
 import magic
+from common.domain.enums import VideoFormat
 
-from worker.domain.enum.task import VideoFormat
 from worker.infrastructure.video_processor_v1.const import mime_to_ext
 
 

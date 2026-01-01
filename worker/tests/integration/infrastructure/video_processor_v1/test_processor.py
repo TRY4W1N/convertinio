@@ -5,6 +5,7 @@ from pathlib import Path
 import ffmpeg
 import magic
 from common.domain import enums
+from common.domain.enums import CompressLevel, VideoFormat
 
 from tests.integration.infrastructure.video_processor_v1.dto import (
     VideoParametersTestDTO,
@@ -21,7 +22,6 @@ from worker.domain.dto.task_v1 import (
     TaskSubtitlesParamsDTO,
     VideoRefDTO,
 )
-from worker.domain.enum.task import CompressLevel, VideoFormat
 from worker.infrastructure.video_processor_v1.const import mime_to_ext
 from worker.infrastructure.video_processor_v1.processor import VideoProcessorFFmpegV1
 

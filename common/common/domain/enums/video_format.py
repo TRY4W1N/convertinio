@@ -1,15 +1,6 @@
 from enum import Enum
 
 
-class CompressLevel(Enum):
-    LIGHT = "LIGHT"
-    MODERATE = "MODERATE"
-    MEDIUM = "MEDIUM"
-    STRONG = "STRONG"
-    ULTRA = "ULTRA"
-    SHAKAL = "SHAKAL"
-
-
 class VideoFormat(Enum):
     MP4 = "mp4"
     MKV = "mkv"

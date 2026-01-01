@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from worker.domain.enum.task import CompressLevel, VideoFormat
+from common.domain.enums import CompressLevel, VideoFormat
 
 
 @dataclass(slots=True, frozen=True)

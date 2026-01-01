@@ -1,6 +1,6 @@
 import ffmpeg
+from common.domain.enums import CompressLevel
 
-from worker.domain.enum.task import CompressLevel
 from worker.infrastructure.video_processor_v1.dto.video import AudioParams, VideoParams
 
 COMPRESS_DICT = {

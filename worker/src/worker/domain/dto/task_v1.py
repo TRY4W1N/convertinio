@@ -2,7 +2,7 @@ import datetime
 import time
 from dataclasses import dataclass, field
 
-from worker.domain.enum.task import CompressLevel
+from common.domain.enums import CompressLevel
 
 
 @dataclass(slots=True, frozen=True)

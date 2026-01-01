@@ -2,6 +2,7 @@ import uuid
 from pathlib import Path
 
 import ffmpeg
+from common.domain.enums import CompressLevel, VideoFormat
 
 from tests.integration.infrastructure.video_processor_v2.const import (
     ASSETS_DIR,
@@ -11,7 +12,6 @@ from worker.domain.dto.task_v2 import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
 )
-from worker.domain.enum.task import CompressLevel, VideoFormat
 from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFmpegV2
 
 

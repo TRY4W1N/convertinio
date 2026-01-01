@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Callable
 
 from common.domain import enums
+from common.domain.enums import VideoFormat
 
 from worker.domain.dto.task_v1 import (
     TaskCompressParamsDTO,
@@ -14,7 +15,6 @@ from worker.domain.dto.task_v1 import (
     TaskParams,
     TaskSubtitlesParamsDTO,
 )
-from worker.domain.enum.task import VideoFormat
 from worker.infrastructure.video_processor_v1 import operations
 from worker.infrastructure.video_processor_v1.const import (
     DEFAULT_ACODEC,

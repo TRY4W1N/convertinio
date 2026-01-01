@@ -4,7 +4,7 @@ from typing import Any
 
 from common.application import schemas
 from common.broker import QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
-from common.domain.enums import TaskType
+from common.domain.enums import CompressLevel, TaskType, VideoFormat
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
@@ -24,7 +24,6 @@ from worker.domain.dto.task_v2 import (
     TaskVideoCuttingParamsDTO,
     TaskVideoJoiningParamsDTO,
 )
-from worker.domain.enum.task import CompressLevel, VideoFormat
 
 logger: logging.Logger = get_logger()
 processing_router = RabbitRouter()
