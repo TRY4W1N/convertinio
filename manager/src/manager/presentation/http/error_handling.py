@@ -3,8 +3,8 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from logs import get_logger
 from starlette.responses import Response
-from structlog import get_logger
 
 from manager.application import errors
 from manager.presentation.http.const import (

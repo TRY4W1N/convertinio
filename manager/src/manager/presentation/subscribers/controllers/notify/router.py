@@ -1,4 +1,3 @@
-import logging
 from typing import Any
 
 from common.application import schemas
@@ -6,12 +5,12 @@ from common.broker import QUEUE_TASK_NOTIFY, ROOT_EXCHANGE
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
+from logs import bind_context_value, clear_log_context, get_logger
 from pydantic import ValidationError
-from structlog import get_logger
 
 from manager.application.usecases import TaskNotifyHandleUsecase
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 notify_router = RabbitRouter()
 
 
@@ -29,8 +28,11 @@ async def notify_handler(
         logger.error(
             "Failed to parse message on notify handler:\n%s",
             e,
-            extra={"payload": payload},
+            payload=payload,
         )
         return
-
-    await uc.execute(obj=obj)
+    bind_context_value("task_id", obj.id)
+    try:
+        await uc.execute(obj=obj)
+    finally:
+        clear_log_context("task_id")

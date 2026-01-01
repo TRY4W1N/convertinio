@@ -6,7 +6,7 @@ from aiogram.types import Message
 from common.domain.const import DEFAULT_CONVERTATION_FORMAT
 from common.domain.enums import VideoFormat
 from dishka import AsyncContainer
-from structlog import get_logger
+from logs import get_logger
 
 from tgbot.application.usecases import ConvertationUsecase
 from tgbot.infrastructure.manager_client import ManagerClientUnauthorizedError
@@ -145,10 +145,14 @@ async def convertation_confirm_send_handler(
     except ManagerClientUnauthorizedError:
         raise
     except Exception:
-        logger.exception("Failed to send files or mark task ready", task_id=task_id)
+        logger.exception(
+            "Failed to send files or mark task ready",
+            task_id=str(task_id),
+        )
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         return
     await state.clear()
+    logger.info("Task sent")
     await message.answer(
         messages.TASK_SENT_TEXT,
         reply_markup=task_type_keyboard(),
@@ -176,10 +180,11 @@ async def convertation_confirm_cancel_handler(
     except ManagerClientUnauthorizedError:
         raise
     except Exception:
-        logger.exception("Failed to mark task reject", task_id=task_id)
+        logger.exception("Failed to mark task reject", task_id=str(task_id))
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         return
     await state.clear()
+    logger.info("Task canceled")
     await message.answer(
         messages.TASK_CANCELED_TEXT,
         reply_markup=task_type_keyboard(),

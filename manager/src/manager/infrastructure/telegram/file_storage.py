@@ -3,7 +3,7 @@ from typing import BinaryIO
 from aiogram import Bot
 from aiogram.exceptions import AiogramError, TelegramBadRequest, TelegramNotFound
 from aiogram.types import BufferedInputFile
-from structlog import get_logger
+from logs import get_logger
 
 from manager.application import errors
 
@@ -23,7 +23,7 @@ class TelegramFileStorage:
         except (TelegramBadRequest, TelegramNotFound) as exc:
             raise errors.NotFoundError.from_id(file_id) from exc
         except AiogramError as exc:
-            logger.exception("Telegram file download failed", extra={"file_id": file_id})
+            logger.exception("Telegram file download failed", file_id=file_id)
             raise errors.TelegramFileError("Telegram file download failed") from exc
 
         if file_obj is None:
@@ -48,7 +48,7 @@ class TelegramFileStorage:
         except (TelegramBadRequest, TelegramNotFound) as exc:
             raise errors.NotFoundError.from_id(chat_id) from exc
         except AiogramError as exc:
-            logger.exception("Telegram file upload failed", extra={"chat_id": chat_id})
+            logger.exception("Telegram file upload failed", chat_id=chat_id)
             raise errors.TelegramFileError("Telegram file upload failed") from exc
 
         document = response.document

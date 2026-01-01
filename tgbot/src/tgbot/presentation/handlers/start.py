@@ -9,7 +9,7 @@ from common.domain.const import (
 )
 from common.domain.enums import TaskType
 from dishka import AsyncContainer
-from structlog import get_logger
+from logs import get_logger
 
 from tgbot.application.usecases import RegisterTelegramUsecase
 from tgbot.infrastructure.manager_client import (

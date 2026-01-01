@@ -1,4 +1,3 @@
-import logging
 import uuid
 
 from common.application import schemas
@@ -10,12 +9,12 @@ from common.domain.dto import (
     TaskVideoCuttingParamsDTO,
     TaskVideoJoiningParamsDTO,
 )
+from logs import get_logger
 from s3lib.proto import S3StorageProto
-from structlog import get_logger
 
 from worker.application import ports
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 class ProcessingUsecaseV2:
@@ -41,9 +40,7 @@ class ProcessingUsecaseV2:
     ) -> None:
         logger.info(
             "Start processing subtitling task",
-            extra={
-                "task_id": str(task_id),
-            },
+            task_id=str(task_id),
         )
         try:
             await self.task_notifier.notify(
@@ -58,12 +55,10 @@ class ProcessingUsecaseV2:
             if video_file is None or subtitle_file is None:
                 logger.error(
                     "Missing files for subtitling task",
-                    extra={
-                        "task_id": str(task_id),
-                        "task_type": enums.TaskType.SUBTITLING.name,
-                        "has_video": video_file is not None,
-                        "has_subtitle": subtitle_file is not None,
-                    },
+                    task_id=str(task_id),
+                    task_type=enums.TaskType.SUBTITLING.name,
+                    has_video=video_file is not None,
+                    has_subtitle=subtitle_file is not None,
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
@@ -91,11 +86,9 @@ class ProcessingUsecaseV2:
             )
             logger.info(
                 "Success processing subtitling task",
-                extra={
-                    "task_id": str(task_id),
-                    "result_size": len(result.content),
-                    "result_path": result_path,
-                },
+                task_id=str(task_id),
+                result_size=len(result.content),
+                result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
@@ -108,7 +101,7 @@ class ProcessingUsecaseV2:
         except Exception:
             logger.exception(
                 "Subtitling processing failed",
-                extra={"task_id": str(task_id)},
+                task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.SUBTITLING)
 
@@ -121,7 +114,8 @@ class ProcessingUsecaseV2:
         try:
             logger.info(
                 "Start processing compression task",
-                extra={"task_id": str(task_id), "level": params.level.value},
+                task_id=str(task_id),
+                level=params.level.value,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
@@ -134,11 +128,9 @@ class ProcessingUsecaseV2:
             if video_file is None:
                 logger.error(
                     "Missing files for compression task",
-                    extra={
-                        "task_id": str(task_id),
-                        "task_type": enums.TaskType.COMPRESSION.name,
-                        "has_video": False,
-                    },
+                    task_id=str(task_id),
+                    task_type=enums.TaskType.COMPRESSION.name,
+                    has_video=False,
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
@@ -164,11 +156,9 @@ class ProcessingUsecaseV2:
             )
             logger.info(
                 "Success processing compression task",
-                extra={
-                    "task_id": str(task_id),
-                    "result_size": len(result.content),
-                    "result_path": result_path,
-                },
+                task_id=str(task_id),
+                result_size=len(result.content),
+                result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
@@ -181,7 +171,7 @@ class ProcessingUsecaseV2:
         except Exception:
             logger.exception(
                 "Compression processing failed",
-                extra={"task_id": str(task_id)},
+                task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.COMPRESSION)
 
@@ -194,7 +184,8 @@ class ProcessingUsecaseV2:
         try:
             logger.info(
                 "Start processing convertation task",
-                extra={"task_id": str(task_id), "to_format": params.to_format.value},
+                task_id=str(task_id),
+                to_format=params.to_format.value,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
@@ -207,11 +198,9 @@ class ProcessingUsecaseV2:
             if video_file is None:
                 logger.error(
                     "Missing files for convertation task",
-                    extra={
-                        "task_id": str(task_id),
-                        "task_type": enums.TaskType.CONVERTATION.name,
-                        "has_video": False,
-                    },
+                    task_id=str(task_id),
+                    task_type=enums.TaskType.CONVERTATION.name,
+                    has_video=False,
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
@@ -237,11 +226,9 @@ class ProcessingUsecaseV2:
             )
             logger.info(
                 "Success processing convertation task",
-                extra={
-                    "task_id": str(task_id),
-                    "result_size": len(result.content),
-                    "result_path": result_path,
-                },
+                task_id=str(task_id),
+                result_size=len(result.content),
+                result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
@@ -254,7 +241,7 @@ class ProcessingUsecaseV2:
         except Exception:
             logger.exception(
                 "Convertation processing failed",
-                extra={"task_id": str(task_id)},
+                task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.CONVERTATION)
 
@@ -269,7 +256,7 @@ class ProcessingUsecaseV2:
         except Exception:
             logger.exception(
                 "Video joining processing failed",
-                extra={"task_id": str(task_id)},
+                task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.VIDEO_JOINING)
 
@@ -284,7 +271,7 @@ class ProcessingUsecaseV2:
         except Exception:
             logger.exception(
                 "Video cutting processing failed",
-                extra={"task_id": str(task_id)},
+                task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.VIDEO_CUTTING)
 
@@ -295,7 +282,8 @@ class ProcessingUsecaseV2:
     ) -> None:
         logger.error(
             "Task processing is not implemented",
-            extra={"task_id": str(task_id), "task_type": task_type.name},
+            task_id=str(task_id),
+            task_type=task_type.name,
         )
         await self.task_notifier.notify(
             message=schemas.TaskNotifyResult(

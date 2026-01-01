@@ -1,12 +1,10 @@
-import logging
-
 from aiogram import Bot
 from aiogram.exceptions import AiogramError, TelegramBadRequest, TelegramNotFound
-from structlog import get_logger
+from logs import get_logger
 
 from manager.application import errors
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 class TelegramNotifier:
@@ -26,6 +24,6 @@ class TelegramNotifier:
         except AiogramError as exc:
             logger.exception(
                 "Telegram notify failed",
-                extra={"chat_id": chat_id},
+                chat_id=chat_id,
             )
             raise errors.TelegramNotifyError("Telegram notify failed") from exc

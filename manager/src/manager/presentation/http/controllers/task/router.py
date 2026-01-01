@@ -3,6 +3,7 @@ from typing import Annotated
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, File, Query, UploadFile
+from logs import get_logger
 from s3lib import FileAsyncIterable
 
 from manager.application.usecases import (
@@ -39,6 +40,7 @@ from manager.presentation.http.error_responses import (
 )
 
 task_router = APIRouter(prefix="/task", tags=["task"], route_class=DishkaRoute)
+logger = get_logger()
 
 
 @task_router.post(
@@ -57,6 +59,11 @@ async def task_create(
     user_identity: FromDishka[models.UserIdentity],
 ) -> TaskCreateResponseSchema:
     result = await uc.execute(obj=obj.to_dto(user_id=user_identity.id))
+    logger.info(
+        "Task created",
+        task_id=str(result.id),
+        task_type=result.type.name,
+    )
     return TaskCreateResponseSchema.from_model(result)
 
 

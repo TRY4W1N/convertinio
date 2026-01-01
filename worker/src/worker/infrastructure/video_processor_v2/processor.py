@@ -1,4 +1,3 @@
-import logging
 import os
 import shutil
 import tempfile
@@ -11,11 +10,11 @@ from common.domain.dto import (
     TaskSubtitlingParamsDTO,
 )
 from common.domain.enums import CompressLevel, VideoFormat
-from structlog import get_logger
+from logs import get_logger
 
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
@@ -78,10 +77,11 @@ class VideoProcessorFFmpegV2:
     ) -> VideoProcessingResultDTO:
         logger.debug(
             "Starting subtitle burn-in",
-            extra={"task_id": str(task_id), "font_size": params.font_size},
+            task_id=str(task_id),
+            font_size=params.font_size,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", extra={"tmpdir": tmpdir})
+        logger.debug("Temporary directory created", tmpdir=tmpdir)
 
         input_path = os.path.join(tmpdir, "input")
         subtitle_path = os.path.join(tmpdir, "subtitles.srt")
@@ -99,14 +99,15 @@ class VideoProcessorFFmpegV2:
             video_format = _get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
-                extra={"video_format": video_format.value},
+                video_format=video_format.value,
             )
 
             output_path = os.path.join(tmpdir, f"output.{video_format.value}")
 
             logger.info(
                 "Running ffmpeg to burn subtitles",
-                extra={"input_path": input_path, "subtitle_path": subtitle_path},
+                input_path=input_path,
+                subtitle_path=subtitle_path,
             )
             stream = ffmpeg.input(input_path)
             stream = stream.filter(
@@ -122,14 +123,14 @@ class VideoProcessorFFmpegV2:
             ).overwrite_output()
             _run_ffmpeg(stmt)
 
-            logger.debug("Reading processed output", extra={"output_path": output_path})
+            logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
         except Exception:
-            logger.error("Subtitling failed", extra={"tmpdir": tmpdir})
+            logger.error("Subtitling failed", tmpdir=tmpdir)
             raise
 
-        logger.debug("Cleaning up temporary directory", extra={"tmpdir": tmpdir})
+        logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
         try:
             shutil.rmtree(tmpdir)
         except OSError as e:
@@ -146,10 +147,11 @@ class VideoProcessorFFmpegV2:
     ) -> VideoProcessingResultDTO:
         logger.debug(
             "Starting video compression",
-            extra={"task_id": str(task_id), "level": params.level.value},
+            task_id=str(task_id),
+            level=params.level.value,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", extra={"tmpdir": tmpdir})
+        logger.debug("Temporary directory created", tmpdir=tmpdir)
 
         input_path = os.path.join(tmpdir, "input")
         logger.debug("Input/output paths prepared")
@@ -162,14 +164,15 @@ class VideoProcessorFFmpegV2:
             video_format = _get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
-                extra={"video_format": video_format.value},
+                video_format=video_format.value,
             )
 
             output_path = os.path.join(tmpdir, f"output.{video_format.value}")
             preset = _COMPRESS_PRESETS[params.level]
             logger.info(
                 "Running ffmpeg to compress video",
-                extra={"input_path": input_path, "level": params.level.value},
+                input_path=input_path,
+                level=params.level.value,
             )
             stmt = (
                 ffmpeg.input(input_path)
@@ -184,14 +187,14 @@ class VideoProcessorFFmpegV2:
             )
             _run_ffmpeg(stmt)
 
-            logger.debug("Reading processed output", extra={"output_path": output_path})
+            logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
         except Exception:
-            logger.error("Compression failed", extra={"tmpdir": tmpdir})
+            logger.error("Compression failed", tmpdir=tmpdir)
             raise
 
-        logger.debug("Cleaning up temporary directory", extra={"tmpdir": tmpdir})
+        logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
         try:
             shutil.rmtree(tmpdir)
         except OSError as e:
@@ -208,10 +211,11 @@ class VideoProcessorFFmpegV2:
     ) -> VideoProcessingResultDTO:
         logger.debug(
             "Starting video convertation",
-            extra={"task_id": str(task_id), "to_format": params.to_format.value},
+            task_id=str(task_id),
+            to_format=params.to_format.value,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", extra={"tmpdir": tmpdir})
+        logger.debug("Temporary directory created", tmpdir=tmpdir)
 
         input_path = os.path.join(tmpdir, "input")
         logger.debug("Input/output paths prepared")
@@ -224,19 +228,20 @@ class VideoProcessorFFmpegV2:
             output_path = os.path.join(tmpdir, f"output.{params.to_format.value}")
             logger.info(
                 "Running ffmpeg to convert video",
-                extra={"input_path": input_path, "to_format": params.to_format.value},
+                input_path=input_path,
+                to_format=params.to_format.value,
             )
             stmt = ffmpeg.input(input_path).output(output_path).overwrite_output()
             _run_ffmpeg(stmt)
 
-            logger.debug("Reading processed output", extra={"output_path": output_path})
+            logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
         except Exception:
-            logger.error("Convertation failed", extra={"tmpdir": tmpdir})
+            logger.error("Convertation failed", tmpdir=tmpdir)
             raise
 
-        logger.debug("Cleaning up temporary directory", extra={"tmpdir": tmpdir})
+        logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
         try:
             shutil.rmtree(tmpdir)
         except OSError as e:

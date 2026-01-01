@@ -1,14 +1,13 @@
-import logging
 from dataclasses import dataclass
 
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
 from s3lib.exception import S3Error
-from structlog import get_logger
 
 from manager.application import errors, ports
 from manager.domain import types
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 @dataclass(slots=True, frozen=True)
@@ -51,11 +50,9 @@ class TaskSendResultUsecase:
                 except errors.NotFoundError:
                     logger.warning(
                         "Result sending for non-telegram user is not implemented",
-                        extra={
-                            "task_id": result.task_id,
-                            "user_id": result.user_id,
-                            "file_path": result.path,
-                        },
+                        task_id=str(result.task_id),
+                        user_id=result.user_id,
+                        file_path=result.path,
                     )
                     result_failure.append(result.task_id)
                     continue
@@ -72,22 +69,18 @@ class TaskSendResultUsecase:
                     logger.exception(
                         "Error on send result to user: %s",
                         e,
-                        extra={
-                            "task_id": result.task_id,
-                            "user_id": result.user_id,
-                            "file_path": result.path,
-                        },
+                        task_id=str(result.task_id),
+                        user_id=result.user_id,
+                        file_path=result.path,
                     )
                     result_failure.append(result.task_id)
                     continue
                 else:
                     logger.info(
                         "Success send result to user",
-                        extra={
-                            "task_id": result.task_id,
-                            "user_id": result.user_id,
-                            "file_path": result.path,
-                        },
+                        task_id=str(result.task_id),
+                        user_id=result.user_id,
+                        file_path=result.path,
                     )
                 result_success.append(result.task_id)
 

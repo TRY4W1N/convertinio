@@ -3,9 +3,8 @@ import logging
 import uvloop
 from dishka.integrations.faststream import setup_dishka
 from faststream import FastStream
-from logs import configure_logging
+from logs import configure_logging, get_logger
 from rmqlib import RMQBroker
-from structlog import get_logger
 
 from worker.config import ApplicationConfig
 from worker.container import build_container

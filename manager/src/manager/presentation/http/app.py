@@ -1,6 +1,7 @@
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from logs import bind_context_value, clear_log_context
 
 from manager.config import ApplicationConfig
 from manager.presentation.http.controllers import task_router, user_router
@@ -18,6 +19,18 @@ def create_fastapi(
         lifespan=lifespan,
     )
     setup_error_handling(app)
+
+    @app.middleware("http")
+    async def bind_task_context(  # noqa: ANN202
+        request: Request,
+        call_next: Any,  # noqa: ANN401
+    ) -> Any:  # noqa: ANN401
+        task_id = request.path_params.get("task_id")
+        bind_context_value("task_id", task_id)
+        try:
+            return await call_next(request)
+        finally:
+            clear_log_context("task_id")
 
     app.include_router(task_router)
     app.include_router(user_router)

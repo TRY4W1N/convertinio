@@ -5,7 +5,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from common.domain.const import DEFAULT_SUBTITLE_FONT_SIZE
 from dishka import AsyncContainer
-from structlog import get_logger
+from logs import get_logger
 
 from tgbot.application.usecases import SubtitlingUsecase
 from tgbot.infrastructure.manager_client import ManagerClientUnauthorizedError
@@ -217,10 +217,14 @@ async def subtitling_confirm_send_handler(
     except ManagerClientUnauthorizedError:
         raise
     except Exception:
-        logger.exception("Failed to send files or mark task ready", task_id=task_id)
+        logger.exception(
+            "Failed to send files or mark task ready",
+            task_id=str(task_id),
+        )
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         return
     await state.clear()
+    logger.info("Task sent")
     await message.answer(
         messages.TASK_SENT_TEXT,
         reply_markup=task_type_keyboard(),
@@ -248,10 +252,11 @@ async def subtitling_confirm_cancel_handler(
     except ManagerClientUnauthorizedError:
         raise
     except Exception:
-        logger.exception("Failed to mark task reject", task_id=task_id)
+        logger.exception("Failed to mark task reject", task_id=str(task_id))
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         return
     await state.clear()
+    logger.info("Task canceled")
     await message.answer(
         messages.TASK_CANCELED_TEXT,
         reply_markup=task_type_keyboard(),

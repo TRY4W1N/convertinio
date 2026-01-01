@@ -1,14 +1,12 @@
-import logging
-
 from common.application import schemas
 from common.domain import enums
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
-from structlog import get_logger
 
 from manager.application import dto, ports
 from manager.domain import types
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 class TaskNotifyHandleUsecase:
@@ -21,12 +19,10 @@ class TaskNotifyHandleUsecase:
     async def execute(self, obj: schemas.TaskNotifyResult) -> None:
         logger.debug(
             "Handle notify message",
-            extra={
-                "task_id": obj.id,
-                "status": obj.status.name,
-                "error": obj.error,
-                "msg": obj.msg,
-            },
+            task_id=str(obj.id),
+            status=obj.status.name,
+            error=obj.error,
+            msg=obj.msg,
         )
         update_obj = dto.TaskUpdateStatusDTO(
             id=types.TaskID(obj.id),
@@ -54,17 +50,16 @@ class TaskNotifyHandleUsecase:
             logger.error(
                 "Handle task error: %s",
                 obj.msg,
-                extra={
-                    "task_id": update_result.id,
-                    "status": update_result.status.name,
-                    "error": obj.error,
-                    "msg": obj.msg,
-                },
+                task_id=str(update_result.id),
+                status=update_result.status.name,
+                error=obj.error,
+                msg=obj.msg,
             )
             return
         logger.info(
             "Task update status",
-            extra={"task_id": update_result.id, "status": update_result.status.name},
+            task_id=str(update_result.id),
+            status=update_result.status.name,
         )
 
     @staticmethod

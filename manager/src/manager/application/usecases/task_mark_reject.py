@@ -1,8 +1,11 @@
 from common.domain import enums
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, errors, ports
 from manager.domain import models, types
+
+logger = get_logger()
 
 
 class TaskMarkRejectUsecase:
@@ -30,4 +33,5 @@ class TaskMarkRejectUsecase:
                 tx=tx.to_type(), obj=update_obj
             )
             await tx.commit()
+        logger.info("Task rejected")
         return obj

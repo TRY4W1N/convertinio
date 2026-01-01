@@ -3,7 +3,7 @@ from typing import Any
 from uuid import UUID
 
 import aiohttp
-from structlog import get_logger
+from logs import get_logger
 
 from tgbot.application.schemas.manager.schemas import (
     TaskCreateRequestSchema,

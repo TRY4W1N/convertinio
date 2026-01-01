@@ -11,10 +11,9 @@ from fastapi import FastAPI
 from granian import Granian
 from granian.constants import Interfaces
 from granian.log import LogLevels
-from logs import GRANIAN_LOG_FORMAT, configure_granian, configure_logging
+from logs import GRANIAN_LOG_FORMAT, configure_granian, configure_logging, get_logger
 from rmqlib import RMQBroker
 from s3lib.proto import S3StorageProto
-from structlog import get_logger
 
 from manager.application.usecases import TaskSendProcessingUsecase, TaskSendResultUsecase
 from manager.config import ApplicationConfig
@@ -96,7 +95,7 @@ def on_shutdown() -> None:
 
 
 if __name__ == "__main__":
-    logger = configure_logging()
+    logger = configure_logging()  # type: ignore[assignment]
     configure_granian("manager")
 
     server = Granian(

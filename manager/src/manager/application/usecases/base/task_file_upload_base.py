@@ -1,16 +1,14 @@
-import logging
-
 from common.domain import enums
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto, _Transaction
 from s3lib.exception import S3Error
 from s3lib.proto import FileStream
-from structlog import get_logger
 from uuid_extensions import uuid7
 
 from manager.application import dto, errors, ports
 from manager.domain import models, types
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 class BaseTaskFileUploadUsecase:
@@ -67,10 +65,8 @@ class BaseTaskFileUploadUsecase:
             logger.exception(
                 "Error on add file to storage: %s",
                 exc,
-                extra={
-                    "task_id": task_id,
-                    "task_file_path": file_path,
-                },
+                task_id=str(task_id),
+                task_file_path=file_path,
             )
             raise
 
@@ -86,10 +82,8 @@ class BaseTaskFileUploadUsecase:
             logger.exception(
                 "Error on add file to task repository: %s",
                 repository_err,
-                extra={
-                    "task_id": task_id,
-                    "task_file_path": file_path,
-                },
+                task_id=str(task_id),
+                task_file_path=file_path,
             )
             try:
                 await self.file_storage.delete(file_path)
@@ -97,10 +91,8 @@ class BaseTaskFileUploadUsecase:
                 logger.exception(
                     "Error on delete file on storage, compensating action: %s",
                     storage_err,
-                    extra={
-                        "task_id": task_id,
-                        "task_file_path": file_path,
-                    },
+                    task_id=str(task_id),
+                    task_file_path=file_path,
                 )
             raise repository_err
         return task_file_model

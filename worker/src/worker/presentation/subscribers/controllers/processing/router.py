@@ -1,4 +1,3 @@
-import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -20,12 +19,12 @@ from common.domain.enums import CompressLevel, TaskType, VideoFormat
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
+from logs import bind_context_value, clear_log_context, get_logger
 from pydantic import ValidationError
-from structlog import get_logger
 
 from worker.application.usecases import ProcessingUsecaseV2
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 processing_router = RabbitRouter()
 
 
@@ -43,14 +42,18 @@ async def processing_handler(
         logger.error(
             "Failed to parse message on processing handler:\n%s",
             e,
-            extra={"payload": payload},
+            payload=payload,
         )
         return
 
-    handler = _handler_for_task(uc, obj)
-    if handler is None:
-        return
-    await handler()
+    bind_context_value("task_id", obj.id)
+    try:
+        handler = _handler_for_task(uc, obj)
+        if handler is None:
+            return
+        await handler()
+    finally:
+        clear_log_context("task_id")
 
 
 def _handler_for_task(
@@ -114,6 +117,7 @@ def _handler_for_task(
         case _:
             logger.warning(
                 "Unsupported task type for processing",
-                extra={"task_id": str(obj.id), "task_type": obj.type.name},
+                task_id=str(obj.id),
+                task_type=obj.type.name,
             )
             return None

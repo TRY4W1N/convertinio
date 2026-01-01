@@ -2,10 +2,10 @@ from collections.abc import AsyncIterable
 
 from common.broker import QUEUE_TASK_NOTIFY, QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
 from dishka import Provider, Scope, provide
+from logs import get_logger
 from rmqlib import RMQBroker, RMQConfig
 from s3lib import MinioClient, S3Config
 from s3lib.proto import S3StorageProto
-from structlog import get_logger
 
 from worker.application import ports
 from worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
@@ -27,7 +27,7 @@ class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def broker(self, broker_config: RMQConfig) -> RMQBroker:
         return RMQBroker(
-            logger=logger,
+            logger=logger,  # type: ignore[arg-type]
             config=broker_config,
             exchange=ROOT_EXCHANGE,
             queues=[

@@ -1,13 +1,11 @@
-import logging
-
 from common.application import schemas
 from common.domain import enums
+from logs import get_logger
 from s3lib.proto import S3StorageProto
-from structlog import get_logger
 
 from worker.application import ports
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 class ProcessingUsecaseV1:
@@ -24,7 +22,9 @@ class ProcessingUsecaseV1:
     async def execute(self, obj: schemas.TaskTransferSchema) -> None:
         logger.info(
             "Processing usecase call!",
-            extra={"task_id": str(obj.id), "type": obj.type.name, "params": obj.params},
+            task_id=str(obj.id),
+            type=obj.type.name,
+            params=obj.params,
         )
         await self.task_notifier.notify(
             message=schemas.TaskNotifyResult(

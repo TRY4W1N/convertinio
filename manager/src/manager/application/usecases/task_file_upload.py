@@ -1,9 +1,12 @@
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
 from s3lib.proto import FileStream
 
 from manager.application import dto, ports
 from manager.application.usecases.base import BaseTaskFileUploadUsecase
 from manager.domain import models
+
+logger = get_logger()
 
 
 class TaskFileUploadUsecase(BaseTaskFileUploadUsecase):
@@ -42,5 +45,10 @@ class TaskFileUploadUsecase(BaseTaskFileUploadUsecase):
                 task_id=obj.task_id,
                 typeof=obj.typeof,
                 content=file,
+            )
+            logger.info(
+                "Task file uploaded",
+                file_id=str(task_file_model.id),
+                file_type=task_file_model.typeof.value,
             )
             return task_file_model
