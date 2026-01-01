@@ -53,20 +53,28 @@ infrastructure:
   grafana:
     GF_SECURITY_ADMIN_USER: "admin"
     GF_SECURITY_ADMIN_PASSWORD: "admin"
-    GF_LOG_LEVEL: "warn"
+    GF_LOG_LEVEL: "error"
   vector:
-    VECTOR_LOG_LEVEL: "warn"
+    VECTOR_LOG_LEVEL: "error"
     LOKI_URL: "http://loki:3100"
   loki:
     LOKI_RETENTION_DAYS: 14
-    LOKI_LOG_LEVEL: "warn"
+    LOKI_LOG_LEVEL: "error"
+  victoria_metrics:
+    VM_RETENTION_PERIOD: "14d"
+    VM_LOG_LEVEL: "ERROR"
   postgres:
     POSTGRES_USER: "postgres"
     POSTGRES_PASSWORD: "postgres"
     POSTGRES_DB: "convertinio_manager"
+    PG_LOG_MIN_MESSAGES: "error"
   rabbit:
     RABBITMQ_DEFAULT_USER: "default"
     RABBITMQ_DEFAULT_PASS: "default"
+    RABBITMQ_LOG_LEVEL: "error"
   minio:
     MINIO_ROOT_USER: "defaultUser"
     MINIO_ROOT_PASSWORD: "defaultPassword"
+    MINIO_LOG_LEVEL: "ERROR"
+  cadvisor:
+    CADVISOR_LOG_VERBOSITY: "0"
