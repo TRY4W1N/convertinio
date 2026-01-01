@@ -18,7 +18,9 @@ TASK_TYPE_LABELS: dict[TaskType, str] = {
 
 GREETING_TEXT = "Привет! Выбери тип задачи 👇"
 ALREADY_REGISTERED_TEXT = "С возвращением! Выбери тип задачи 👇"
-ONLY_SUBTITLING_TEXT = "Пока поддерживается только «Субтитры». 🎬"
+UNSUPPORTED_TASK_TEXT = (
+    "Пока поддерживаются только «Субтитры», «Сжатие» и «Конвертация». 🔧"
+)
 VIDEO_REQUEST_TEXT = "Отправь видеофайл 🎥"
 VIDEO_REQUIRED_TEXT = "Нужно видео 🎬 Пришли видеофайл."
 SUBTITLES_REQUEST_TEXT = (
@@ -38,9 +40,26 @@ TASK_CANCELED_TEXT = "Задача отменена. ❌"
 TASK_ID_MISSING_TEXT = "Не найден идентификатор задачи. Начни заново. 🔄"
 TASK_CREATE_ERROR_TEXT = "Не удалось создать задачу. Попробуй позже. ⚠️"
 TASK_STATUS_ERROR_TEXT = "Не удалось отправить задачу. Попробуй позже. ⚠️"
+PARAMS_KEEP_DEFAULT_TEXT = "Оставить по умолчанию"
+PARAMS_CHANGE_TEXT = "Изменить"
+PARAMS_KEEP_DEFAULT_LABEL = f"{PARAMS_KEEP_DEFAULT_TEXT} ✅"
+PARAMS_CHANGE_LABEL = f"{PARAMS_CHANGE_TEXT} ⚙️"
+PARAMS_DEFAULTS_TEXT = "Параметры по умолчанию:\n{params}\n\nХочешь изменить параметры?"
+FONT_SIZE_REQUEST_TEXT = "Укажи размер шрифта (от 1 до 100)"
+FONT_SIZE_INVALID_TEXT = "Размер шрифта должен быть числом от 1 до 100."
+COMPRESSION_LEVEL_REQUEST_TEXT = "Выбери уровень сжатия:"
+COMPRESSION_LEVEL_INVALID_TEXT = "Нужен уровень сжатия из списка кнопок."
+CONVERTATION_FORMAT_REQUEST_TEXT = "Выбери формат конвертации:"
+CONVERTATION_FORMAT_INVALID_TEXT = "Нужен формат из списка кнопок."
 UNAUTHORIZED_TEXT = (
     "Не удалось авторизоваться. 🔒\n\nВоспользуйся командой /start и попробуй снова!"  # noqa: E501
 )
+
+PARAM_LABELS: dict[str, str] = {
+    "font_size": "Размер шрифта",
+    "level": "Уровень сжатия",
+    "to_format": "Итоговый формат",
+}
 
 
 def task_type_labels() -> list[str]:
@@ -55,3 +74,11 @@ def task_type_from_label(label: str) -> TaskType | None:
         if label == task_type.value:
             return task_type
     return None
+
+
+def format_params(params: list[tuple[str, str | int]]) -> str:
+    lines = [
+        f"{mono(PARAM_LABELS.get(key, key))}: {mono(str(value))}"
+        for key, value in params
+    ]
+    return "\n".join(lines)

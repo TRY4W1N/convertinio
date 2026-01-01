@@ -59,3 +59,7 @@ make run
 - Name tests by behavior and expected outcome
 - Prefer unit tests; add integration tests when behavior spans layers
 - Keep tests deterministic, fast, and isolated from network/IO
+
+## Additional
+
+- Use `Usecase` instead of `UseCase` in naming

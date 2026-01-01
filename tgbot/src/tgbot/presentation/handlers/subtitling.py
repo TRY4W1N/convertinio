@@ -3,10 +3,11 @@ from uuid import UUID
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
+from common.domain.const import DEFAULT_SUBTITLE_FONT_SIZE
 from dishka import AsyncContainer
 from structlog import get_logger
 
-from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.application.usecases import SubtitlingUsecase
 from tgbot.infrastructure.manager_client import ManagerClientUnauthorizedError
 from tgbot.presentation import messages
 from tgbot.presentation.formatting import mono
@@ -14,6 +15,7 @@ from tgbot.presentation.helpers import user_id
 from tgbot.presentation.keyboards import (
     confirm_keyboard,
     menu_keyboard,
+    params_decision_keyboard,
     task_type_keyboard,
 )
 from tgbot.presentation.states import SubtitlingStates
@@ -72,13 +74,113 @@ async def subtitling_subtitles_handler(
     )
     await state.set_state(SubtitlingStates.confirm)
     data = await state.get_data()
+    font_size = data.get("font_size")
+    params_text = messages.format_params(
+        [("font_size", font_size if isinstance(font_size, int) else "?")]
+    )
     await message.answer(
         f"{messages.CONFIRM_TEXT}\n\n"
         f"Видео: {mono(data.get('video_file_name'))}\n"
         f"Субтитры: {mono(data.get('subtitle_file_name'))}\n\n"
+        f"Параметры:\n{params_text}\n\n"
         f"{messages.SEND_CONFIRM_TEXT}",
         reply_markup=confirm_keyboard(),
     )
+
+
+@router.message(SubtitlingStates.waiting_params_decision)
+async def subtitling_params_decision_handler(
+    message: Message,
+    state: FSMContext,
+    container: AsyncContainer,
+) -> None:
+    if message.text == messages.PARAMS_CHANGE_LABEL:
+        await state.set_state(SubtitlingStates.waiting_font_size)
+        await message.answer(
+            messages.FONT_SIZE_REQUEST_TEXT,
+            reply_markup=menu_keyboard(),
+        )
+        return
+    if message.text != messages.PARAMS_KEEP_DEFAULT_LABEL:
+        font_size = await _get_font_size_from_state(state)
+        params_text = messages.format_params([("font_size", font_size)])
+        await message.answer(
+            messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+            reply_markup=params_decision_keyboard(),
+        )
+        return
+
+    font_size = await _get_font_size_from_state(state)
+    await _create_task_and_request_video(
+        message=message,
+        state=state,
+        font_size=font_size,
+        container=container,
+    )
+
+
+@router.message(SubtitlingStates.waiting_font_size)
+async def subtitling_font_size_handler(
+    message: Message,
+    state: FSMContext,
+    container: AsyncContainer,
+) -> None:
+    font_size = _parse_font_size(message.text)
+    if font_size is None:
+        await message.answer(messages.FONT_SIZE_INVALID_TEXT)
+        return
+    await state.update_data(font_size=font_size)
+    await _create_task_and_request_video(
+        message=message,
+        state=state,
+        font_size=font_size,
+        container=container,
+    )
+
+
+async def _create_task_and_request_video(
+    *,
+    message: Message,
+    state: FSMContext,
+    font_size: int,
+    container: AsyncContainer,
+) -> None:
+    user_id_value = user_id(message)
+    usecase = await container.get(SubtitlingUsecase)
+    try:
+        task_id = await usecase.create_task(user_id_value, font_size=font_size)
+    except ManagerClientUnauthorizedError:
+        raise
+    except Exception:
+        logger.exception("Failed to create task")
+        await message.answer(messages.TASK_CREATE_ERROR_TEXT)
+        return
+    await state.update_data(task_id=task_id)
+    await state.set_state(SubtitlingStates.waiting_video)
+    await message.answer(
+        messages.VIDEO_REQUEST_TEXT,
+        reply_markup=menu_keyboard(),
+    )
+
+
+def _parse_font_size(value: str | None) -> int | None:
+    if value is None:
+        return None
+    try:
+        parsed = int(value)
+    except ValueError:
+        return None
+    if 1 <= parsed <= 100:
+        return parsed
+    return None
+
+
+async def _get_font_size_from_state(state: FSMContext) -> int:
+    data = await state.get_data()
+    font_size = data.get("font_size")
+    if isinstance(font_size, int) and 1 <= font_size <= 100:
+        return font_size
+    return DEFAULT_SUBTITLE_FONT_SIZE
 
 
 @router.message(SubtitlingStates.confirm, F.text == messages.SEND_TASK_LABEL)

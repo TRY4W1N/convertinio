@@ -1,7 +1,7 @@
 import pytest
 
 from tests.unit.application.usecases.stub import FakeManagerClient
-from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
+from tgbot.application.usecases import RegisterTelegramUsecase
 
 
 @pytest.mark.asyncio()
