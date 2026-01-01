@@ -4,16 +4,39 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from common.domain.const import (
+    DEFAULT_COMPRESSION_LEVEL,
+    DEFAULT_CONVERTATION_FORMAT,
+    DEFAULT_SUBTITLE_FONT_SIZE,
+)
 from common.domain.enums import TaskType
 
 from tests.unit.presentation.stub import FakeContainer, FakeMessage, FakeState
-from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
-from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.application.usecases import (
+    CompressionUsecase,
+    ConvertationUsecase,
+    RegisterTelegramUsecase,
+    SubtitlingUsecase,
+)
 from tgbot.infrastructure.manager_client import (
     ManagerClientUnauthorizedError,
     ManagerClientUserAlreadyExistsError,
 )
 from tgbot.presentation import messages
+from tgbot.presentation.handlers.compression import (
+    compression_confirm_cancel_handler,
+    compression_confirm_send_handler,
+    compression_level_handler,
+    compression_params_decision_handler,
+    compression_video_handler,
+)
+from tgbot.presentation.handlers.convertation import (
+    convertation_confirm_cancel_handler,
+    convertation_confirm_send_handler,
+    convertation_format_handler,
+    convertation_params_decision_handler,
+    convertation_video_handler,
+)
 from tgbot.presentation.handlers.start import (
     menu_handler,
     start_handler,
@@ -22,15 +45,24 @@ from tgbot.presentation.handlers.start import (
 from tgbot.presentation.handlers.subtitling import (
     subtitling_confirm_cancel_handler,
     subtitling_confirm_send_handler,
+    subtitling_font_size_handler,
+    subtitling_params_decision_handler,
     subtitling_subtitles_handler,
     subtitling_video_handler,
 )
 from tgbot.presentation.keyboards import (
+    compress_level_keyboard,
     confirm_keyboard,
     menu_keyboard,
+    params_decision_keyboard,
     task_type_keyboard,
+    video_format_keyboard,
 )
-from tgbot.presentation.states import SubtitlingStates
+from tgbot.presentation.states import (
+    CompressionStates,
+    ConvertationStates,
+    SubtitlingStates,
+)
 
 
 @pytest.mark.asyncio()
@@ -134,21 +166,18 @@ async def test_menu_handler_shows_greeting(
 async def test_task_type_handler_non_subtitling_shows_notice(
     state: FakeState,
     message_factory: Callable[..., FakeMessage],
-    container_factory: Callable[[dict[type[object], object]], FakeContainer],
 ) -> None:
     # Arrange
     message = message_factory(
-        text=messages.TASK_TYPE_LABELS.get(TaskType.COMPRESSION, "COMPRESSION"),
+        text=messages.TASK_TYPE_LABELS.get(TaskType.VIDEO_JOINING, "VIDEO_JOINING"),
     )
-    usecase = SimpleNamespace(create_task=AsyncMock())
-    container = container_factory({SubtitlingUsecase: usecase})
 
     # Act
-    await task_type_handler(message, state, container)
+    await task_type_handler(message, state)
 
     # Assert
     message.answer.assert_awaited_once_with(
-        messages.ONLY_SUBTITLING_TEXT,
+        messages.UNSUPPORTED_TASK_TEXT,
         reply_markup=task_type_keyboard(),
     )
 
@@ -157,25 +186,70 @@ async def test_task_type_handler_non_subtitling_shows_notice(
 async def test_task_type_handler_subtitling_creates_task(
     state: FakeState,
     message_factory: Callable[..., FakeMessage],
-    container_factory: Callable[[dict[type[object], object]], FakeContainer],
 ) -> None:
     # Arrange
     message = message_factory(
         text=messages.TASK_TYPE_LABELS.get(TaskType.SUBTITLING, "SUBTITLING"),
     )
-    task_id = uuid4()
-    usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
-    container = container_factory({SubtitlingUsecase: usecase})
 
     # Act
-    await task_type_handler(message, state, container)
+    await task_type_handler(message, state)
 
     # Assert
-    assert state.data.get("task_id") == task_id
-    assert state.state == SubtitlingStates.waiting_video
+    assert state.data.get("font_size") == DEFAULT_SUBTITLE_FONT_SIZE
+    assert state.state == SubtitlingStates.waiting_params_decision
+    params_text = messages.format_params([("font_size", DEFAULT_SUBTITLE_FONT_SIZE)])
     message.answer.assert_awaited_once_with(
-        messages.VIDEO_REQUEST_TEXT,
-        reply_markup=menu_keyboard(),
+        messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+        reply_markup=params_decision_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_task_type_handler_compression_shows_defaults(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory(
+        text=messages.TASK_TYPE_LABELS.get(TaskType.COMPRESSION, "COMPRESSION"),
+    )
+
+    # Act
+    await task_type_handler(message, state)
+
+    # Assert
+    assert state.data.get("level") == DEFAULT_COMPRESSION_LEVEL.name
+    assert state.state == CompressionStates.waiting_params_decision
+    params_text = messages.format_params([("level", DEFAULT_COMPRESSION_LEVEL.name)])
+    message.answer.assert_awaited_once_with(
+        messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+        reply_markup=params_decision_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_task_type_handler_convertation_shows_defaults(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory(
+        text=messages.TASK_TYPE_LABELS.get(TaskType.CONVERTATION, "CONVERTATION"),
+    )
+
+    # Act
+    await task_type_handler(message, state)
+
+    # Assert
+    assert state.data.get("to_format") == DEFAULT_CONVERTATION_FORMAT.value
+    assert state.state == ConvertationStates.waiting_params_decision
+    params_text = messages.format_params(
+        [("to_format", DEFAULT_CONVERTATION_FORMAT.value)]
+    )
+    message.answer.assert_awaited_once_with(
+        messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+        reply_markup=params_decision_keyboard(),
     )
 
 
@@ -192,6 +266,71 @@ async def test_subtitling_video_handler_requires_video(
 
     # Assert
     message.answer.assert_awaited_once_with(messages.VIDEO_REQUIRED_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_subtitling_params_decision_invalid_text_repeats_defaults(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(font_size=30)
+    message = message_factory(text="???")
+    container = container_factory({})
+
+    # Act
+    await subtitling_params_decision_handler(message, state, container)
+
+    # Assert
+    params_text = messages.format_params([("font_size", 30)])
+    message.answer.assert_awaited_once_with(
+        messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+        reply_markup=params_decision_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_subtitling_font_size_handler_invalid(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text="0")
+    container = container_factory({})
+
+    # Act
+    await subtitling_font_size_handler(message, state, container)
+
+    # Assert
+    message.answer.assert_awaited_once_with(messages.FONT_SIZE_INVALID_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_subtitling_font_size_handler_valid_creates_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text="18")
+    task_id = uuid4()
+    usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
+    container = container_factory({SubtitlingUsecase: usecase})
+
+    # Act
+    await subtitling_font_size_handler(message, state, container)
+
+    # Assert
+    assert state.data.get("task_id") == task_id
+    assert state.data.get("font_size") == 18
+    assert state.state == SubtitlingStates.waiting_video
+    usecase.create_task.assert_awaited_once_with(123, font_size=18)
+    message.answer.assert_awaited_once_with(
+        messages.VIDEO_REQUEST_TEXT,
+        reply_markup=menu_keyboard(),
+    )
 
 
 @pytest.mark.asyncio()
@@ -252,7 +391,7 @@ async def test_subtitling_subtitles_handler_shows_confirm(
     message_factory: Callable[..., FakeMessage],
 ) -> None:
     # Arrange
-    await state.update_data(video_file_name="video.mp4")
+    await state.update_data(video_file_name="video.mp4", font_size=20)
     document = SimpleNamespace(file_id="doc-1", file_name="subs.srt")
     message = message_factory(document=document)
 
@@ -269,6 +408,8 @@ async def test_subtitling_subtitles_handler_shows_confirm(
     assert messages.CONFIRM_TEXT in text
     assert "<code>video.mp4</code>" in text
     assert "<code>subs.srt</code>" in text
+    assert "<code>Размер шрифта</code>" in text
+    assert "<code>20</code>" in text
     assert call.kwargs["reply_markup"] == confirm_keyboard()
 
 
@@ -472,3 +613,545 @@ async def test_subtitling_confirm_cancel_handler_unauthorized_raises(
     # Act / Assert
     with pytest.raises(ManagerClientUnauthorizedError):
         await subtitling_confirm_cancel_handler(message, state, container)
+
+
+@pytest.mark.asyncio()
+async def test_compression_params_decision_change_requests_level(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text=messages.PARAMS_CHANGE_LABEL)
+    container = container_factory({})
+
+    # Act
+    await compression_params_decision_handler(message, state, container)
+
+    # Assert
+    assert state.state == CompressionStates.waiting_level
+    message.answer.assert_awaited_once_with(
+        messages.COMPRESSION_LEVEL_REQUEST_TEXT,
+        reply_markup=compress_level_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_compression_params_decision_keep_default_creates_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(level="ULTRA")
+    message = message_factory(text=messages.PARAMS_KEEP_DEFAULT_LABEL)
+    task_id = uuid4()
+    usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_params_decision_handler(message, state, container)
+
+    # Assert
+    assert state.data.get("task_id") == task_id
+    assert state.state == CompressionStates.waiting_video
+    usecase.create_task.assert_awaited_once_with(123, level="ULTRA")
+    message.answer.assert_awaited_once_with(
+        messages.VIDEO_REQUEST_TEXT,
+        reply_markup=menu_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_compression_level_handler_invalid(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text="BAD")
+    container = container_factory({})
+
+    # Act
+    await compression_level_handler(message, state, container)
+
+    # Assert
+    message.answer.assert_awaited_once_with(messages.COMPRESSION_LEVEL_INVALID_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_compression_level_handler_valid_creates_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text="STRONG")
+    task_id = uuid4()
+    usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_level_handler(message, state, container)
+
+    # Assert
+    assert state.data.get("task_id") == task_id
+    assert state.data.get("level") == "STRONG"
+    assert state.state == CompressionStates.waiting_video
+    usecase.create_task.assert_awaited_once_with(123, level="STRONG")
+    message.answer.assert_awaited_once_with(
+        messages.VIDEO_REQUEST_TEXT,
+        reply_markup=menu_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_compression_video_handler_shows_confirm(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    await state.update_data(level="STRONG")
+    video = SimpleNamespace(file_id="video-1", file_name="video.mp4")
+    message = message_factory(video=video)
+
+    # Act
+    await compression_video_handler(message, state)
+
+    # Assert
+    assert state.state == CompressionStates.confirm
+    call = message.answer.await_args
+    assert call is not None
+    text = call.args[0]
+    assert messages.CONFIRM_TEXT in text
+    assert "<code>video.mp4</code>" in text
+    assert "<code>Уровень сжатия</code>" in text
+    assert "<code>STRONG</code>" in text
+    assert call.kwargs["reply_markup"] == confirm_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_compression_video_handler_requires_video(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory()
+
+    # Act
+    await compression_video_handler(message, state)
+
+    # Assert
+    message.answer.assert_awaited_once_with(messages.VIDEO_REQUIRED_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_compression_confirm_send_handler_missing_task_id(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_confirm_send_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    assert message.answer.await_count == 2
+    first_call = message.answer.await_args_list[0]
+    second_call = message.answer.await_args_list[1]
+    assert first_call.args[0] == messages.TASK_ID_MISSING_TEXT
+    assert second_call.args[0] == messages.GREETING_TEXT
+    assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_compression_confirm_send_handler_missing_files(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(task_id=task_id)
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_confirm_send_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    assert message.answer.await_count == 2
+    first_call = message.answer.await_args_list[0]
+    second_call = message.answer.await_args_list[1]
+    assert first_call.args[0] == messages.TASK_STATUS_ERROR_TEXT
+    assert second_call.args[0] == messages.GREETING_TEXT
+    assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_compression_confirm_send_handler_success(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        task_id=task_id,
+        video_file_id="video-1",
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_confirm_send_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id,
+        123,
+        "video-1",
+    )
+    usecase.mark_ready.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_SENT_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_compression_confirm_cancel_handler_missing_task_id(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory()
+    usecase = SimpleNamespace(mark_reject=AsyncMock())
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_confirm_cancel_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    assert message.answer.await_count == 2
+    first_call = message.answer.await_args_list[0]
+    second_call = message.answer.await_args_list[1]
+    assert first_call.args[0] == messages.TASK_ID_MISSING_TEXT
+    assert second_call.args[0] == messages.GREETING_TEXT
+    assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_compression_confirm_cancel_handler_success(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(task_id=task_id)
+    message = message_factory()
+    usecase = SimpleNamespace(mark_reject=AsyncMock())
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_confirm_cancel_handler(message, state, container)
+
+    # Assert
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_CANCELED_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_convertation_params_decision_change_requests_format(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text=messages.PARAMS_CHANGE_LABEL)
+    container = container_factory({})
+
+    # Act
+    await convertation_params_decision_handler(message, state, container)
+
+    # Assert
+    assert state.state == ConvertationStates.waiting_format
+    message.answer.assert_awaited_once_with(
+        messages.CONVERTATION_FORMAT_REQUEST_TEXT,
+        reply_markup=video_format_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_convertation_params_decision_keep_default_creates_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(to_format="mp4")
+    message = message_factory(text=messages.PARAMS_KEEP_DEFAULT_LABEL)
+    task_id = uuid4()
+    usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_params_decision_handler(message, state, container)
+
+    # Assert
+    assert state.data.get("task_id") == task_id
+    assert state.state == ConvertationStates.waiting_video
+    usecase.create_task.assert_awaited_once_with(123, to_format="mp4")
+    message.answer.assert_awaited_once_with(
+        messages.VIDEO_REQUEST_TEXT,
+        reply_markup=menu_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_convertation_format_handler_invalid(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text="BAD")
+    container = container_factory({})
+
+    # Act
+    await convertation_format_handler(message, state, container)
+
+    # Assert
+    message.answer.assert_awaited_once_with(messages.CONVERTATION_FORMAT_INVALID_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_convertation_format_handler_valid_creates_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory(text="mkv")
+    task_id = uuid4()
+    usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_format_handler(message, state, container)
+
+    # Assert
+    assert state.data.get("task_id") == task_id
+    assert state.data.get("to_format") == "mkv"
+    assert state.state == ConvertationStates.waiting_video
+    usecase.create_task.assert_awaited_once_with(123, to_format="mkv")
+    message.answer.assert_awaited_once_with(
+        messages.VIDEO_REQUEST_TEXT,
+        reply_markup=menu_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_convertation_video_handler_shows_confirm(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    await state.update_data(to_format="mp4")
+    video = SimpleNamespace(file_id="video-1", file_name="video.mp4")
+    message = message_factory(video=video)
+
+    # Act
+    await convertation_video_handler(message, state)
+
+    # Assert
+    assert state.state == ConvertationStates.confirm
+    call = message.answer.await_args
+    assert call is not None
+    text = call.args[0]
+    assert messages.CONFIRM_TEXT in text
+    assert "<code>video.mp4</code>" in text
+    assert "<code>Итоговый формат</code>" in text
+    assert "<code>mp4</code>" in text
+    assert call.kwargs["reply_markup"] == confirm_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_convertation_video_handler_requires_video(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory()
+
+    # Act
+    await convertation_video_handler(message, state)
+
+    # Assert
+    message.answer.assert_awaited_once_with(messages.VIDEO_REQUIRED_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_convertation_confirm_send_handler_missing_task_id(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_confirm_send_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    assert message.answer.await_count == 2
+    first_call = message.answer.await_args_list[0]
+    second_call = message.answer.await_args_list[1]
+    assert first_call.args[0] == messages.TASK_ID_MISSING_TEXT
+    assert second_call.args[0] == messages.GREETING_TEXT
+    assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_convertation_confirm_send_handler_missing_files(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(task_id=task_id)
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_confirm_send_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    assert message.answer.await_count == 2
+    first_call = message.answer.await_args_list[0]
+    second_call = message.answer.await_args_list[1]
+    assert first_call.args[0] == messages.TASK_STATUS_ERROR_TEXT
+    assert second_call.args[0] == messages.GREETING_TEXT
+    assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_convertation_confirm_send_handler_success(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        task_id=task_id,
+        video_file_id="video-1",
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_confirm_send_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id,
+        123,
+        "video-1",
+    )
+    usecase.mark_ready.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_SENT_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_convertation_confirm_cancel_handler_missing_task_id(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory()
+    usecase = SimpleNamespace(mark_reject=AsyncMock())
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_confirm_cancel_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    assert message.answer.await_count == 2
+    first_call = message.answer.await_args_list[0]
+    second_call = message.answer.await_args_list[1]
+    assert first_call.args[0] == messages.TASK_ID_MISSING_TEXT
+    assert second_call.args[0] == messages.GREETING_TEXT
+    assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+
+
+@pytest.mark.asyncio()
+async def test_convertation_confirm_cancel_handler_success(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(task_id=task_id)
+    message = message_factory()
+    usecase = SimpleNamespace(mark_reject=AsyncMock())
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_confirm_cancel_handler(message, state, container)
+
+    # Assert
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_CANCELED_TEXT,
+        reply_markup=task_type_keyboard(),
+    )

@@ -1,6 +1,6 @@
 from aiogram import Router
 from aiogram.types import ErrorEvent
-from structlog import get_logger
+from logs import get_logger
 
 from tgbot.infrastructure.manager_client import ManagerClientUnauthorizedError
 from tgbot.presentation import messages

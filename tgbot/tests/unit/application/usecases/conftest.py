@@ -3,8 +3,12 @@ from uuid import UUID, uuid4
 import pytest
 
 from tests.unit.application.usecases.stub import FakeManagerClient
-from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
-from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.application.usecases import (
+    CompressionUsecase,
+    ConvertationUsecase,
+    RegisterTelegramUsecase,
+    SubtitlingUsecase,
+)
 
 
 @pytest.fixture()
@@ -32,3 +36,13 @@ def register_telegram_usecase(
     manager_client: FakeManagerClient,
 ) -> RegisterTelegramUsecase:
     return RegisterTelegramUsecase(manager_client)
+
+
+@pytest.fixture()
+def compression_usecase(manager_client: FakeManagerClient) -> CompressionUsecase:
+    return CompressionUsecase(manager_client)
+
+
+@pytest.fixture()
+def convertation_usecase(manager_client: FakeManagerClient) -> ConvertationUsecase:
+    return ConvertationUsecase(manager_client)

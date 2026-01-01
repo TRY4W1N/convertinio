@@ -1,3 +1,13 @@
 from common.domain.const.file import FILE_TTL_SECONDS
+from common.domain.const.task_params import (
+    DEFAULT_COMPRESSION_LEVEL,
+    DEFAULT_CONVERTATION_FORMAT,
+    DEFAULT_SUBTITLE_FONT_SIZE,
+)
 
-__all__ = ["FILE_TTL_SECONDS"]
+__all__ = [
+    "FILE_TTL_SECONDS",
+    "DEFAULT_COMPRESSION_LEVEL",
+    "DEFAULT_CONVERTATION_FORMAT",
+    "DEFAULT_SUBTITLE_FONT_SIZE",
+]

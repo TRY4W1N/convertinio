@@ -49,7 +49,7 @@ async def test_rollback_after_commit_error(txmanager: TransactionManager) -> Non
 
 async def test_query_error(txmanager: TransactionManager) -> None:
     async with txmanager.begin() as tx:
-        with pytest.raises(TransactionError) as e:
+        with pytest.raises(TransactionError):
             await tx.fetch_value("SELECT")
     with pytest.raises(Exception) as e:
         tx._conn.execute("SELECT 1")

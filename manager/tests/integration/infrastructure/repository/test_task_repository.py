@@ -99,6 +99,98 @@ async def test_create_file(
     assert len(asdict(file_model)) == 6
 
 
+async def test_create_result_file(
+    tm: TransactionManagerProto,
+    task_repository: ports.TaskRepositoryProto,
+    user_id: types.UserID,
+) -> None:
+    # Arrange
+    task_type = enums.TaskType.SUBTITLING
+    task_params = common_types.ParamMap({"super": "param"})
+    task_obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
+    async with tm.begin() as tx:
+        task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)
+        await tx.commit()
+    task_file_path = "result_path"
+
+    # Act
+    async with tm.begin() as tx:
+        file_model = await task_repository.create_result_file(
+            tx=tx.to_type(),
+            obj=dto.TaskFileCreateResultDTO(
+                task_id=task_model.id,
+                path=task_file_path,
+            ),
+        )
+        await tx.commit()
+
+    # Assert
+    assert file_model.id is not None
+    assert file_model.task_id == task_model.id
+    assert file_model.typeof == enums.FileType.RESULT
+    assert file_model.path == task_file_path
+    assert isinstance(file_model.created_at, datetime)
+    assert isinstance(file_model.updated_at, datetime)
+    assert len(asdict(file_model)) == 6
+
+
+async def test_select_result_transfer_and_delete(
+    tm: TransactionManagerProto,
+    task_repository: ports.TaskRepositoryProto,
+    user_id: types.UserID,
+) -> None:
+    # Arrange
+    task_params = common_types.ParamMap({"super": "param"})
+    task_obj = dto.TaskCreateDTO(
+        user_id=user_id,
+        type=enums.TaskType.SUBTITLING,
+        params=task_params,
+    )
+    async with tm.begin() as tx:
+        task_model = await task_repository.create(tx=tx.to_type(), obj=task_obj)
+        await task_repository.update_status(
+            tx=tx.to_type(),
+            obj=dto.TaskUpdateStatusDTO(
+                id=task_model.id, status=enums.TaskStatus.SUCCESS
+            ),
+        )
+        await tx.commit()
+
+    async with tm.begin() as tx:
+        await task_repository.create_result_file(
+            tx=tx.to_type(),
+            obj=dto.TaskFileCreateResultDTO(
+                task_id=task_model.id,
+                path="result_path",
+            ),
+        )
+        await tx.commit()
+
+    # Act
+    async with tm.begin() as tx:
+        transfer_list = await task_repository.select_result_transfer(tx=tx.to_type())
+
+    # Assert
+    assert len(transfer_list) == 1
+    transfer_item = transfer_list[0]
+    assert transfer_item.task_id == task_model.id
+    assert transfer_item.user_id == user_id
+    assert transfer_item.path == "result_path"
+
+    # Act
+    async with tm.begin() as tx:
+        await task_repository.delete_result_files(
+            tx=tx.to_type(), task_ids=[task_model.id]
+        )
+        await tx.commit()
+
+    async with tm.begin() as tx:
+        transfer_list = await task_repository.select_result_transfer(tx=tx.to_type())
+
+    # Assert
+    assert transfer_list == []
+
+
 async def test_update_status(
     tm: TransactionManagerProto,
     task_repository: ports.TaskRepositoryProto,

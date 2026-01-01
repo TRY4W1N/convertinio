@@ -7,12 +7,12 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.fsm.strategy import FSMStrategy
 from dishka import AsyncContainer
-from logs import configure_logging
-from structlog import get_logger
+from logs import configure_logging, get_logger
 
 from tgbot.config import ApplicationConfig
 from tgbot.container import build_container
 from tgbot.presentation import router
+from tgbot.presentation.middlewares.task_context import TaskContextMiddleware
 
 logger = get_logger()
 logging.getLogger("asyncio").setLevel(logging.ERROR)
@@ -24,6 +24,7 @@ def create_dispatcher(container: AsyncContainer) -> Dispatcher:
     storage = MemoryStorage()
     dp = Dispatcher(storage=storage, fsm_strategy=FSMStrategy.USER_IN_CHAT)
     dp["container"] = container
+    dp.update.middleware(TaskContextMiddleware())
     dp.include_router(router)
     return dp
 

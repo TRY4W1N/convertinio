@@ -1,0 +1,58 @@
+from uuid import UUID
+
+from common.domain.enums import FileType, TaskType
+
+from tgbot.application import ports
+from tgbot.application.schemas.manager.schemas import (
+    TaskCreateRequestSchema,
+    TaskFileUploadTelegramItemSchema,
+    TaskFileUploadTelegramRequestSchema,
+)
+
+
+class CompressionUsecase:
+    def __init__(self, manager_client: ports.ManagerClientProtocol) -> None:
+        self._manager_client = manager_client
+
+    async def create_task(self, user_id: int, *, level: str) -> UUID:
+        payload = TaskCreateRequestSchema(
+            type=TaskType.COMPRESSION,
+            params={"level": level},
+        )
+        response = await self._manager_client.task_create(
+            payload,
+            user_id=user_id,
+        )
+        return response.id
+
+    async def mark_ready(self, task_id: UUID, user_id: int) -> None:
+        await self._manager_client.task_mark_ready(
+            task_id,
+            user_id=user_id,
+        )
+
+    async def mark_reject(self, task_id: UUID, user_id: int) -> None:
+        await self._manager_client.task_mark_reject(
+            task_id,
+            user_id=user_id,
+        )
+
+    async def upload_telegram_files(
+        self,
+        task_id: UUID,
+        user_id: int,
+        video_file_id: str,
+    ) -> None:
+        payload = TaskFileUploadTelegramRequestSchema(
+            files=[
+                TaskFileUploadTelegramItemSchema(
+                    file_type=FileType.VIDEO,
+                    file_id=video_file_id,
+                )
+            ]
+        )
+        await self._manager_client.task_file_upload_telegram(
+            task_id,
+            payload,
+            user_id=user_id,
+        )

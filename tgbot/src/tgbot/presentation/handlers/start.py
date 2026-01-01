@@ -2,20 +2,31 @@ from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
+from common.domain.const import (
+    DEFAULT_COMPRESSION_LEVEL,
+    DEFAULT_CONVERTATION_FORMAT,
+    DEFAULT_SUBTITLE_FONT_SIZE,
+)
 from common.domain.enums import TaskType
 from dishka import AsyncContainer
-from structlog import get_logger
+from logs import get_logger
 
-from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
-from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.application.usecases import RegisterTelegramUsecase
 from tgbot.infrastructure.manager_client import (
     ManagerClientUnauthorizedError,
     ManagerClientUserAlreadyExistsError,
 )
 from tgbot.presentation import messages
 from tgbot.presentation.helpers import user_id, username
-from tgbot.presentation.keyboards import menu_keyboard, task_type_keyboard
-from tgbot.presentation.states import SubtitlingStates
+from tgbot.presentation.keyboards import (
+    params_decision_keyboard,
+    task_type_keyboard,
+)
+from tgbot.presentation.states import (
+    CompressionStates,
+    ConvertationStates,
+    SubtitlingStates,
+)
 
 router = Router()
 logger = get_logger()
@@ -63,29 +74,38 @@ async def menu_handler(message: Message, state: FSMContext) -> None:
 async def task_type_handler(
     message: Message,
     state: FSMContext,
-    container: AsyncContainer,
 ) -> None:
     task_type = messages.task_type_from_label(message.text or "")
-    if task_type != TaskType.SUBTITLING:
+    if task_type == TaskType.SUBTITLING:
+        await state.update_data(font_size=DEFAULT_SUBTITLE_FONT_SIZE)
+        await state.set_state(SubtitlingStates.waiting_params_decision)
+        params_text = messages.format_params([("font_size", DEFAULT_SUBTITLE_FONT_SIZE)])
         await message.answer(
-            messages.ONLY_SUBTITLING_TEXT,
-            reply_markup=task_type_keyboard(),
+            messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+            reply_markup=params_decision_keyboard(),
         )
         return
-
-    user_id_value = user_id(message)
-    usecase = await container.get(SubtitlingUsecase)
-    try:
-        task_id = await usecase.create_task(user_id_value)
-    except ManagerClientUnauthorizedError:
-        raise
-    except Exception:
-        logger.exception("Failed to create task")
-        await message.answer(messages.TASK_CREATE_ERROR_TEXT)
+    if task_type == TaskType.COMPRESSION:
+        level = DEFAULT_COMPRESSION_LEVEL.name
+        await state.update_data(level=level)
+        await state.set_state(CompressionStates.waiting_params_decision)
+        params_text = messages.format_params([("level", level)])
+        await message.answer(
+            messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+            reply_markup=params_decision_keyboard(),
+        )
         return
-    await state.update_data(task_id=task_id)
-    await state.set_state(SubtitlingStates.waiting_video)
+    if task_type == TaskType.CONVERTATION:
+        to_format = DEFAULT_CONVERTATION_FORMAT.value
+        await state.update_data(to_format=to_format)
+        await state.set_state(ConvertationStates.waiting_params_decision)
+        params_text = messages.format_params([("to_format", to_format)])
+        await message.answer(
+            messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
+            reply_markup=params_decision_keyboard(),
+        )
+        return
     await message.answer(
-        messages.VIDEO_REQUEST_TEXT,
-        reply_markup=menu_keyboard(),
+        messages.UNSUPPORTED_TASK_TEXT,
+        reply_markup=task_type_keyboard(),
     )

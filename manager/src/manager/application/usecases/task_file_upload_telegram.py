@@ -1,8 +1,11 @@
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import dto, ports
 from manager.application.usecases.base import BaseTaskFileUploadUsecase
 from manager.domain import models
+
+logger = get_logger()
 
 
 class TaskFileUploadTelegramUsecase(BaseTaskFileUploadUsecase):
@@ -48,4 +51,8 @@ class TaskFileUploadTelegramUsecase(BaseTaskFileUploadUsecase):
                     content=content,
                 )
             results.append(task_file)
+        logger.info(
+            "Task telegram files uploaded",
+            file_count=len(results),
+        )
         return results

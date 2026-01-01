@@ -18,6 +18,9 @@ class TaskPublisherError(Exception): ...
 class TelegramFileError(Exception): ...
 
 
+class TelegramNotifyError(Exception): ...
+
+
 class NotFoundError(Exception):
     @classmethod
     def from_id(

@@ -15,3 +15,6 @@ class ApplicationConfig(BaseSettings):
     TASK_SEND_PROCESSING_CRONTAB: str = Field(
         alias="SCHEDULER_TASK_SEND_PROCESSING_CRONTAB", default="* * * * *"
     )
+    TASK_SEND_RESULT_CRONTAB: str = Field(
+        alias="SCHEDULER_TASK_SEND_RESULT_CRONTAB", default="* * * * *"
+    )

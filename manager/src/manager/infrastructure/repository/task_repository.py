@@ -143,6 +143,64 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
+    async def create_result_file(
+        self, tx: TransactionProto, obj: dto.TaskFileCreateResultDTO
+    ) -> models.TaskFile:
+        task_file_obj = dto.TaskFileCreateStorageDTO(
+            id=uuid7(),
+            task_id=obj.task_id,
+            typeof=enums.FileType.RESULT,
+            path=obj.path,
+        )
+        return await self.create_file(tx=tx, obj=task_file_obj)
+
+    async def select_result_transfer(
+        self, tx: TransactionProto
+    ) -> list[dto.TaskResultTransferDTO]:
+        query = """
+        SELECT
+            task_files.task_id,
+            task_files.path,
+            tasks.user_id
+        FROM task_files
+        JOIN tasks ON tasks.id = task_files.task_id
+        WHERE task_files.typeof = $1 AND tasks.status = $2
+        FOR UPDATE SKIP LOCKED
+        """
+        try:
+            records = await tx.fetch_rows(
+                query,
+                [enums.FileType.RESULT.value, enums.TaskStatus.SUCCESS.value],
+            )
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(f"Select result transfer error: {e}") from e
+
+        return [
+            dto.TaskResultTransferDTO(
+                task_id=types.TaskID(record.get("task_id")),
+                user_id=types.UserID(record.get("user_id")),
+                path=record.get("path"),
+            )
+            for record in records
+        ]
+
+    async def delete_result_files(
+        self, tx: TransactionProto, task_ids: list[types.TaskID]
+    ) -> None:
+        if len(task_ids) == 0:
+            return
+
+        query = """
+        DELETE FROM task_files
+        WHERE typeof = $1 AND task_id = ANY($2)
+        """
+        try:
+            await tx.execute(query, enums.FileType.RESULT.value, task_ids)
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Task result files delete error: {e}"
+            ) from e
+
     async def select_transfer(
         self, tx: TransactionProto, status: enums.TaskStatus
     ) -> list[schemas.TaskTransferSchema]:

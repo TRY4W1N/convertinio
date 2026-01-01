@@ -2,7 +2,8 @@ from typing import BinaryIO
 
 from aiogram import Bot
 from aiogram.exceptions import AiogramError, TelegramBadRequest, TelegramNotFound
-from structlog import get_logger
+from aiogram.types import BufferedInputFile
+from logs import get_logger
 
 from manager.application import errors
 
@@ -22,13 +23,39 @@ class TelegramFileStorage:
         except (TelegramBadRequest, TelegramNotFound) as exc:
             raise errors.NotFoundError.from_id(file_id) from exc
         except AiogramError as exc:
-            logger.exception("Telegram file download failed", extra={"file_id": file_id})
+            logger.exception("Telegram file download failed", file_id=file_id)
             raise errors.TelegramFileError("Telegram file download failed") from exc
 
         if file_obj is None:
             raise errors.TelegramFileError("Telegram file download returned empty file")
 
         return self._read_content(file_obj)
+
+    async def upload(
+        self,
+        chat_id: int,
+        filename: str,
+        content: bytes,
+        message: str | None = None,
+    ) -> str:
+        try:
+            response = await self._bot.send_document(
+                chat_id=chat_id,
+                document=BufferedInputFile(content, filename=filename),
+                caption=message,
+                request_timeout=int(self._timeout_seconds),
+            )
+        except (TelegramBadRequest, TelegramNotFound) as exc:
+            raise errors.NotFoundError.from_id(chat_id) from exc
+        except AiogramError as exc:
+            logger.exception("Telegram file upload failed", chat_id=chat_id)
+            raise errors.TelegramFileError("Telegram file upload failed") from exc
+
+        document = response.document
+        if document is None or not document.file_id:
+            raise errors.TelegramFileError("Telegram file upload returned empty file_id")
+
+        return document.file_id
 
     def _read_content(self, file_obj: BinaryIO) -> bytes:
         if hasattr(file_obj, "getvalue"):

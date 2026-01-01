@@ -5,11 +5,11 @@ from common.domain.enums import FileType, TaskType
 
 from tests.unit.application.usecases.stub import FakeManagerClient
 from tgbot.application.schemas.manager.schemas import TaskFileUploadTelegramRequestSchema
-from tgbot.application.usecases.subtitling import SubtitlingUsecase
+from tgbot.application.usecases import SubtitlingUsecase
 
 
 @pytest.mark.asyncio()
-async def test_create_task_uses_subtitling_and_empty_params(
+async def test_create_task_uses_subtitling_and_params(
     subtitling_usecase: SubtitlingUsecase,
     manager_client: FakeManagerClient,
     task_id: UUID,
@@ -17,7 +17,7 @@ async def test_create_task_uses_subtitling_and_empty_params(
 ) -> None:
     # Arrange
     # Act
-    result = await subtitling_usecase.create_task(user_id)
+    result = await subtitling_usecase.create_task(user_id, font_size=24)
 
     # Assert
     assert result == task_id
@@ -25,7 +25,7 @@ async def test_create_task_uses_subtitling_and_empty_params(
     assert manager_client.created_telegram_ids == [user_id]
     payload = manager_client.created_payloads[0]
     assert payload.type == TaskType.SUBTITLING
-    assert payload.params == {}
+    assert payload.params == {"font_size": 24}
 
 
 @pytest.mark.asyncio()

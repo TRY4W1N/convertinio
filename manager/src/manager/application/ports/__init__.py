@@ -7,6 +7,7 @@ from manager.application.ports.telegram_file_storage import TelegramFileStorageP
 from manager.application.ports.telegram_identity_repository import (
     TelegramIdentityRepositoryProto,
 )
+from manager.application.ports.telegram_notifier import TelegramNotifierProto
 from manager.application.ports.user_identity_repository import (
     UserIdentityRepositoryProto,
 )
@@ -24,6 +25,7 @@ __all__ = [
     "TaskPublisherProto",
     "TelegramFileStorageProto",
     "TelegramIdentityRepositoryProto",
+    "TelegramNotifierProto",
     "WebIdentityRepositoryProto",
     "UserSessionRepositoryProto",
 ]

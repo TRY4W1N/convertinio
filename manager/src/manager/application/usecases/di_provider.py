@@ -13,6 +13,7 @@ from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
+from manager.application.usecases.task_send_result import TaskSendResultUsecase
 from manager.application.usecases.user_get_telegram_identity import (
     UserGetTelegramIdentityUsecase,
 )
@@ -130,6 +131,23 @@ class UsecaseProvider(Provider):
             tm=pg_transaction_manager,
             task_repository=task_repository,
             task_publisher=task_publisher,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_send_result(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        file_storage: ports.FileStorageProto,
+        telegram_file_storage: ports.TelegramFileStorageProto,
+        telegram_identity_repository: ports.TelegramIdentityRepositoryProto,
+    ) -> TaskSendResultUsecase:
+        return TaskSendResultUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            file_storage=file_storage,
+            telegram_file_storage=telegram_file_storage,
+            telegram_identity_repository=telegram_identity_repository,
         )
 
     @provide(scope=Scope.APP)

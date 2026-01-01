@@ -14,8 +14,11 @@ class SubtitlingUsecase:
     def __init__(self, manager_client: ports.ManagerClientProtocol) -> None:
         self._manager_client = manager_client
 
-    async def create_task(self, user_id: int) -> UUID:
-        payload = TaskCreateRequestSchema(type=TaskType.SUBTITLING, params={})
+    async def create_task(self, user_id: int, *, font_size: int) -> UUID:
+        payload = TaskCreateRequestSchema(
+            type=TaskType.SUBTITLING,
+            params={"font_size": font_size},
+        )
         response = await self._manager_client.task_create(
             payload,
             user_id=user_id,

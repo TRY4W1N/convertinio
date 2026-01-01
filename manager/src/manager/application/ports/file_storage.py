@@ -6,6 +6,8 @@ from manager.application import dto
 
 
 class FileStorageProto(Protocol):
+    async def download(self, path: str) -> bytes: ...
+
     async def upload(
         self,
         path: str,

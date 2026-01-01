@@ -14,6 +14,10 @@ s3lib = {path="../libs/s3lib"}
 common = {path="../common"}
 pydantic = "^2.12.5"
 pydantic-settings = "^2.12.0"
+python-magic = "^0.4.27"
+ffmpeg-python = "^0.2.0"
+numpy = "^2.2.0"
+opencv-python = "^4.12.0.88"
 dishka = "^1.7.2"
 orjson = "^3.11.5"
 uvloop = "^0.22.1"
@@ -24,6 +28,8 @@ pytest-asyncio = "^1.3.0"
 pytest-env = "^1.2.0"
 pyclean = "^3.4.0"
 mypy = "^1.19.0"
+ruff = "^0.14.10"
+pytest-cov = "^7.0.0"
 
 [build-system]
 requires = ["poetry-core"]

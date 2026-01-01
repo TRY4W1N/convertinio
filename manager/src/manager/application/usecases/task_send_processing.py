@@ -1,14 +1,13 @@
-import logging
 from dataclasses import dataclass
 
 from common.domain import enums
+from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
-from structlog import get_logger
 
 from manager.application import dto, errors, ports
 from manager.domain import types
 
-logger: logging.Logger = get_logger()
+logger = get_logger()
 
 
 @dataclass(slots=True, frozen=True)
@@ -47,14 +46,15 @@ class TaskSendProcessingUsecase:
                     logger.exception(
                         "Error on send task to processing: %s",
                         e,
-                        extra={"task_id": task.id},
+                        task_id=str(task.id),
                     )
                     task_failure.append(types.TaskID(task.id))
                     continue
                 else:
                     logger.info(
                         "Success send task to processing",
-                        extra={"task_id": task.id, "file_count": len(task.files)},
+                        task_id=str(task.id),
+                        file_count=len(task.files),
                     )
                 task_success.append(types.TaskID(task.id))
 
