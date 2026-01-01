@@ -27,7 +27,7 @@ RUN poetry install --only main --no-interaction
 FROM python:3.12-slim AS ffmpeg_base
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg libmagic1 \
     && rm -rf /var/lib/apt/lists/*
 
 

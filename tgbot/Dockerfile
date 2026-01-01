@@ -36,4 +36,5 @@ COPY --from=build_stage ${VIRTUAL_ENV} ${VIRTUAL_ENV}
 WORKDIR ${DST_APP}
 
 COPY ./${SERVICE_NAME}/src ./
-CMD ["python3", "-m", "tgbot.main"]
+COPY ./${SERVICE_NAME}/entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]

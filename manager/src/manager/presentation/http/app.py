@@ -4,7 +4,11 @@ from fastapi import FastAPI, Request
 from logs import bind_context_value, clear_log_context
 
 from manager.config import ApplicationConfig
-from manager.presentation.http.controllers import task_router, user_router
+from manager.presentation.http.controllers import (
+    health_router,
+    task_router,
+    user_router,
+)
 from manager.presentation.http.error_handling import setup_error_handling
 
 
@@ -32,6 +36,7 @@ def create_fastapi(
         finally:
             clear_log_context("task_id")
 
+    app.include_router(health_router)
     app.include_router(task_router)
     app.include_router(user_router)
     return app

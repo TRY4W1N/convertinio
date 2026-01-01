@@ -1,0 +1,62 @@
+common:
+  SERVICE_VERSION: "0.0.0"
+
+  LOG_LEVEL: "INFO"
+  LOG_JSON_FORMAT: false
+  LOG_FILE: false
+
+  PG_HOST: "127.0.0.1"
+  PG_PORT: 5432
+  PG_USER: "postgres"
+  PG_PASS: "postgres"
+  PG_DATABASE: "convertinio_manager"
+
+  RMQ_HOST: "127.0.0.1"
+  RMQ_PORT: 5672
+  RMQ_USERNAME: "default"
+  RMQ_PASS: "default"
+  RMQ_USE_SSL: false
+
+  S3_HOST: "127.0.0.1"
+  S3_PORT: 9000
+  S3_ACCESS_KEY: "defaultUser"
+  S3_SECRET_KEY: "defaultPassword"
+  S3_DEFAULT_REGION: "us-east-1"
+  S3_BUCKET_NAME: "convertinio"
+
+  API_TOKEN: "secret_token"
+  BOT_TOKEN: "bot_token"
+
+services:
+  tgbot:
+    SERVICE_NAME: "tgbot"
+    BOT_TOKEN: "{{common.BOT_TOKEN}}"
+    MANAGER_API_BASE_URL: "http://localhost:8000"
+    MANAGER_API_BASE_PATH: "/api"
+    MANAGER_API_TOKEN: "{{common.API_TOKEN}}"
+  manager:
+    SERVICE_NAME: "manager"
+    SERVICE_API_PREFIX: "/api"
+    SERVICE_HOST: "127.0.0.1"
+    SERVICE_PORT: 8000
+    LOG_FILE: true
+    BOT_TOKEN: "{{common.BOT_TOKEN}}"
+    API_TOKEN: "{{common.API_TOKEN}}"
+    UPLOAD_DIR_NAME: "work"
+    SCHEDULER_TASK_SEND_PROCESSING_CRONTAB: "* * * * *"
+    SCHEDULER_TASK_SEND_RESULT_CRONTAB: "* * * * *"
+  worker:
+    SERVICE_NAME: "worker"
+    UPLOAD_RESULT_DIR_NAME: "result"
+
+infrastructure:
+  postgres:
+    POSTGRES_USER: "postgres"
+    POSTGRES_PASSWORD: "postgres"
+    POSTGRES_DB: "convertinio_manager"
+  rabbit:
+    RABBITMQ_DEFAULT_USER: "default"
+    RABBITMQ_DEFAULT_PASS: "default"
+  minio:
+    MINIO_ROOT_USER: "defaultUser"
+    MINIO_ROOT_PASSWORD: "defaultPassword"

@@ -1,15 +1,21 @@
+.PHONY: build run sync-deps manager-migrate-up lint clean size docker-clean
+
 build:
-	./deployment/build.sh
+	python ./config/generate.py
+	./scripts/build.sh
 
 run:
-	docker compose -f deployment/docker-compose.yaml stop
-	docker compose -f deployment/docker-compose.yaml up
+	docker compose -f docker-compose.yaml stop
+	docker compose -f docker-compose.yaml up
 
 sync-deps:
-	./deployment/poetry_update.sh
+	./scripts/sync_deps.sh
+
+docker-clean:
+	./scripts/cleanup.sh
 
 manager-migrate-up:
-	./deployment/dbmate \
+	./scripts/dbmate \
     -u "postgres://postgres:postgres@127.0.0.1:5432/convertinio_manager?sslmode=disable" \
     -d "manager/data/postgres" up
 
