@@ -5,15 +5,15 @@ import tempfile
 import uuid
 
 import ffmpeg
-from common.domain.enums import CompressLevel, VideoFormat
-from structlog import get_logger
-
-from worker.domain.dto.task_v2 import (
+from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
-    VideoProcessingResultDTO,
 )
+from common.domain.enums import CompressLevel, VideoFormat
+from structlog import get_logger
+
+from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 
 logger: logging.Logger = get_logger()
 

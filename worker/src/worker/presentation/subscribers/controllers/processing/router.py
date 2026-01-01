@@ -4,6 +4,18 @@ from typing import Any
 
 from common.application import schemas
 from common.broker import QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
+from common.domain.const import (
+    DEFAULT_COMPRESSION_LEVEL,
+    DEFAULT_CONVERTATION_FORMAT,
+    DEFAULT_SUBTITLE_FONT_SIZE,
+)
+from common.domain.dto import (
+    TaskCompressionParamsDTO,
+    TaskConvertationParamsDTO,
+    TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
+    TaskVideoJoiningParamsDTO,
+)
 from common.domain.enums import CompressLevel, TaskType, VideoFormat
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
@@ -12,18 +24,6 @@ from pydantic import ValidationError
 from structlog import get_logger
 
 from worker.application.usecases import ProcessingUsecaseV2
-from worker.domain.const.task_params import (
-    DEFAULT_COMPRESSION_LEVEL,
-    DEFAULT_CONVERTATION_FORMAT,
-    DEFAULT_SUBTITLE_FONT_SIZE,
-)
-from worker.domain.dto.task_v2 import (
-    TaskCompressionParamsDTO,
-    TaskConvertationParamsDTO,
-    TaskSubtitlingParamsDTO,
-    TaskVideoCuttingParamsDTO,
-    TaskVideoJoiningParamsDTO,
-)
 
 logger: logging.Logger = get_logger()
 processing_router = RabbitRouter()

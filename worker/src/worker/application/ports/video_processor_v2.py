@@ -1,12 +1,13 @@
 import uuid
 from typing import Protocol
 
-from worker.domain.dto.task_v2 import (
+from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
-    VideoProcessingResultDTO,
 )
+
+from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 
 
 class VideoProcessorProtoV2(Protocol):

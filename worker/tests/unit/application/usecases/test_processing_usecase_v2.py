@@ -3,15 +3,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 from common.application import schemas
 from common.domain import enums
-from common.domain.enums import CompressLevel, VideoFormat
-
-from worker.application.usecases.processing_usecase_v2 import ProcessingUsecaseV2
-from worker.domain.dto.task_v2 import (
+from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
-    VideoProcessingResultDTO,
 )
+from common.domain.enums import CompressLevel, VideoFormat
+
+from worker.application.usecases.processing_usecase_v2 import ProcessingUsecaseV2
+from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 
 
 async def test_process_subtitling_success_notifies_and_processes() -> None:

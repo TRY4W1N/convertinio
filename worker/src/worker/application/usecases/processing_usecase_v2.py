@@ -3,17 +3,17 @@ import uuid
 
 from common.application import schemas
 from common.domain import enums
-from s3lib.proto import S3StorageProto
-from structlog import get_logger
-
-from worker.application import ports
-from worker.domain.dto.task_v2 import (
+from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
     TaskVideoJoiningParamsDTO,
 )
+from s3lib.proto import S3StorageProto
+from structlog import get_logger
+
+from worker.application import ports
 
 logger: logging.Logger = get_logger()
 
