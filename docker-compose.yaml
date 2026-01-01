@@ -1,0 +1,188 @@
+services:
+
+  tgbot:
+    image: convertinio/tgbot
+    container_name: convertinio-tgbot
+    restart: unless-stopped
+    env_file:
+      - build/.env.tgbot
+    depends_on:
+      manager:
+        condition: service_started
+  worker:
+    image: convertinio/worker
+    container_name: convertinio-worker
+    restart: unless-stopped
+    env_file:
+      - build/.env.worker
+    depends_on:
+      rabbit:
+        condition: service_healthy
+        restart: true
+
+  manager:
+    image: convertinio/manager
+    container_name: convertinio-manager
+    restart: unless-stopped
+    env_file:
+      - build/.env.manager
+    ports:
+      - "8100:8000"
+    depends_on:
+      manager-migrate:
+        condition: service_completed_successfully
+      rabbit:
+        condition: service_healthy
+        restart: true
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-13T22-19-12Z
+    container_name: convertinio-infra-minio
+    restart: unless-stopped
+    env_file:
+      - build/.env.minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - convertinio_minio_data:/data
+      - convertinio_minio_config:/config
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: convertinio-infra-postgres
+    restart: unless-stopped
+    env_file:
+      - build/.env.postgres
+    command:
+      - postgres
+      - -c
+      - log_min_messages=${PG_LOG_MIN_MESSAGES:-error}
+      - -c
+      - log_statement=none
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - convertinio_postgres_data:/var/lib/postgresql/data
+
+  rabbit:
+    image: rabbitmq:4.2.1-management-alpine
+    container_name: convertinio-infra-rabbit
+    restart: unless-stopped
+    env_file:
+      - build/.env.rabbit
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - ./config/rabbit/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+        test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+        interval: 5s
+        timeout: 5s
+        retries: 5
+
+  manager-migrate:
+    image: convertinio/manager-migrate
+    container_name: convertinio-infra-manager-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - build/.env.postgres
+
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: convertinio-infra-loki
+    restart: unless-stopped
+    env_file:
+      - build/.env.loki
+    command:
+      - -config.file=/etc/loki/loki.yaml
+      - -config.expand-env=true
+      - -log.level=${LOKI_LOG_LEVEL:-warn}
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./config/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - convertinio_loki_data:/loki
+
+  vector:
+    image: timberio/vector:0.39.0-alpine
+    container_name: convertinio-infra-vector
+    restart: unless-stopped
+    env_file:
+      - build/.env.vector
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/vector/vector.yaml:/etc/vector/vector.yaml:ro
+    command: ["--config", "/etc/vector/vector.yaml"]
+    depends_on:
+      loki:
+        condition: service_started
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: convertinio-infra-grafana
+    restart: unless-stopped
+    env_file:
+      - build/.env.grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/etc/grafana/dashboards:ro
+      - convertinio_grafana_data:/var/lib/grafana
+    depends_on:
+      loki:
+        condition: service_started
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: convertinio-infra-cadvisor
+    restart: unless-stopped
+    env_file:
+      - build/.env.cadvisor
+    command:
+      - -v=${CADVISOR_LOG_VERBOSITY:-0}
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    ports:
+      - "7070:8080"
+
+  victoria-metrics:
+    image: victoriametrics/victoria-metrics:v1.103.0
+    container_name: convertinio-infra-victoria-metrics
+    restart: unless-stopped
+    env_file:
+      - build/.env.victoria_metrics
+    command:
+      - -promscrape.config=/etc/victoria-metrics/promscrape.yml
+      - -retentionPeriod=${VM_RETENTION_PERIOD:-14d}
+      - -loggerLevel=${VM_LOG_LEVEL:-ERROR}
+    ports:
+      - "8428:8428"
+    volumes:
+      - ./config/victoria-metrics/promscrape.yml:/etc/victoria-metrics/promscrape.yml:ro
+      - convertinio_victoria_data:/storage
+    depends_on:
+      cadvisor:
+        condition: service_started
+
+
+volumes:
+  convertinio_minio_data:
+  convertinio_minio_config:
+  convertinio_postgres_data:
+  convertinio_loki_data:
+  convertinio_grafana_data:
+  convertinio_victoria_data:

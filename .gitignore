@@ -10,6 +10,8 @@ __pycache__/
 # Env
 .venv/
 .env
+config/config.yaml
+build/
 
 # Tools
 htmlcov/

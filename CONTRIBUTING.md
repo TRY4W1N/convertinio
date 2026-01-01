@@ -31,9 +31,9 @@
 Установить/Обновить:
 
 ```sh
-curl -fsSL -o deployment/dbmate https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64
-chmod +x deployment/dbmate
-./deployment/dbmate --help
+curl -fsSL -o scripts/dbmate https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64
+chmod +x scripts/dbmate
+./scripts/dbmate --help
 ```
 
 ### Migration cmd
@@ -52,7 +52,7 @@ chmod +x deployment/dbmate
 mkdir -p *service*/data/postgres
 
 # Создали новую миграцию..
-./deployment/dbmate \
+./scripts/dbmate \
     -u "postgres://*username*:*password*@127.0.0.1:5432/*database_name*?sslmode=disable" \
     -d "*service*/data/postgres" new *name of migration*
 ```
@@ -61,14 +61,14 @@ mkdir -p *service*/data/postgres
 
 ```sh
 # Создаём новую миграцию с временной меткой и названием по пути manager/data/postgres
-./deployment/dbmate \
+./scripts/dbmate \
     -u "postgres://postgres:postgres@127.0.0.1:5432/convertinio_manager?sslmode=disable" \
     -d "manager/data/postgres" new create_task_table
 
 # Редактируем полученный файл, вставляем UP, DOWN stmt
 
 # Применяем миграцию
-./deployment/dbmate \
+./scripts/dbmate \
     -u "postgres://postgres:postgres@127.0.0.1:5432/convertinio_manager?sslmode=disable" \
     -d "manager/data/postgres" up
 

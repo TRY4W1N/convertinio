@@ -1,0 +1,10 @@
+FROM alpine:3.21
+
+RUN apk add --no-cache curl
+RUN curl -fsSL -o /usr/local/bin/dbmate \
+    https://github.com/amacneil/dbmate/releases/latest/download/dbmate-linux-amd64 \
+    && chmod +x /usr/local/bin/dbmate
+
+COPY manager/data/postgres /migrations
+
+ENTRYPOINT ["/bin/sh", "-c", "/usr/local/bin/dbmate -u \"postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable\" -d /migrations up"]
