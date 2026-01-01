@@ -89,8 +89,56 @@ services:
     env_file:
       - build/.env.postgres
 
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: convertinio-loki
+    restart: unless-stopped
+    env_file:
+      - build/.env.loki
+    command:
+      - -config.file=/etc/loki/loki.yaml
+      - -config.expand-env=true
+      - -log.level=${LOKI_LOG_LEVEL:-warn}
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./config/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - convertinio_loki_data:/loki
+
+  vector:
+    image: timberio/vector:0.39.0-alpine
+    container_name: convertinio-vector
+    restart: unless-stopped
+    env_file:
+      - build/.env.vector
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/vector/vector.yaml:/etc/vector/vector.yaml:ro
+    command: ["--config", "/etc/vector/vector.yaml"]
+    depends_on:
+      loki:
+        condition: service_started
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: convertinio-grafana
+    restart: unless-stopped
+    env_file:
+      - build/.env.grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/etc/grafana/dashboards:ro
+      - convertinio_grafana_data:/var/lib/grafana
+    depends_on:
+      loki:
+        condition: service_started
+
 
 volumes:
   convertinio_minio_data:
   convertinio_minio_config:
   convertinio_postgres_data:
+  convertinio_loki_data:
+  convertinio_grafana_data:

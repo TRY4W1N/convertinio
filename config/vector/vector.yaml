@@ -1,0 +1,48 @@
+sources:
+  docker_logs:
+    type: docker_logs
+    docker_host: /var/run/docker.sock
+    include_containers:
+      - convertinio-manager
+      - convertinio-tgbot
+      - convertinio-worker
+
+transforms:
+  parse_json:
+    type: remap
+    inputs:
+      - docker_logs
+    source: |
+      parsed, err = parse_json(.message)
+      if err == null && is_object(parsed) {
+        . = merge!(., parsed)
+        if exists(.event) {
+          .message = .event
+        }
+      }
+
+      del(.label."com.docker.compose.image")
+      del(.label."com.docker.compose.config-hash")
+      del(.label."com.docker.compose.container-number")
+      del(.label."com.docker.compose.oneoff")
+      del(.label."com.docker.compose.project")
+      del(.label."com.docker.compose.service")
+      del(.label."com.docker.compose.version")
+      del(.label."com.docker.compose.project.config_files")
+      del(.label."com.docker.compose.project.working_dir")
+      del(.label."com.docker.compose.replace")
+      del(.label."com.docker.compose.depends_on")
+
+sinks:
+  loki:
+    type: loki
+    inputs:
+      - parse_json
+    endpoint: ${LOKI_URL}
+    encoding:
+      codec: json
+    labels:
+      service: "{{ container_name }}"
+      level: "{{ level }}"
+    batch:
+      max_bytes: 4194304

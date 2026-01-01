@@ -50,6 +50,16 @@ services:
     UPLOAD_RESULT_DIR_NAME: "result"
 
 infrastructure:
+  grafana:
+    GF_SECURITY_ADMIN_USER: "admin"
+    GF_SECURITY_ADMIN_PASSWORD: "admin"
+    GF_LOG_LEVEL: "warn"
+  vector:
+    VECTOR_LOG_LEVEL: "warn"
+    LOKI_URL: "http://loki:3100"
+  loki:
+    LOKI_RETENTION_DAYS: 14
+    LOKI_LOG_LEVEL: "warn"
   postgres:
     POSTGRES_USER: "postgres"
     POSTGRES_PASSWORD: "postgres"
