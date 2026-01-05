@@ -6,7 +6,7 @@ CREATE TABLE task_files (
     path TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT fk_task_files_tasks FOREIGN KEY (task_id) REFERENCES tasks (id)
+    CONSTRAINT fk_task_files_tasks FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE
 );
 
 -- migrate:down
