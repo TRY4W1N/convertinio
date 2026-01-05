@@ -5,6 +5,7 @@ from common.application import types as common_types
 from common.domain import enums
 
 from manager.domain import types
+from manager.domain.enums import TaskResultStatus
 
 
 @dataclass(slots=True, frozen=True)
@@ -52,9 +53,10 @@ class TaskFileCreateStorageDTO:
 
 
 @dataclass(slots=True, frozen=True)
-class TaskFileCreateResultDTO:
+class TaskResultCreateDTO:
     task_id: types.TaskID
     path: str  # S3 path
+    status: TaskResultStatus = TaskResultStatus.CREATED
 
 
 @dataclass(slots=True, frozen=True)
@@ -62,6 +64,18 @@ class TaskResultTransferDTO:
     task_id: types.TaskID
     user_id: types.UserID
     path: str  # S3 path
+
+
+@dataclass(slots=True, frozen=True)
+class TaskResultKeyDTO:
+    task_id: types.TaskID
+    path: str  # S3 path
+
+
+@dataclass(slots=True, frozen=True)
+class TaskResultUpdateStatusDTO:
+    items: list[TaskResultKeyDTO]
+    status: TaskResultStatus
 
 
 @dataclass(slots=True, frozen=True)

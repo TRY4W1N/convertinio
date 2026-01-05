@@ -29,16 +29,20 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile: ...
 
-    async def create_result_file(
-        self, tx: TransactionProto, obj: dto.TaskFileCreateResultDTO
-    ) -> models.TaskFile: ...
+    async def create_result(
+        self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
+    ) -> models.TaskResult: ...
 
-    async def select_result_transfer(
-        self, tx: TransactionProto
+    async def select_task_ids_by_status(
+        self, tx: TransactionProto, status: enums.TaskStatus
+    ) -> list[types.TaskID]: ...
+
+    async def select_task_results_for_tasks(
+        self, tx: TransactionProto, task_ids: list[types.TaskID]
     ) -> list[dto.TaskResultTransferDTO]: ...
 
-    async def delete_result_files(
-        self, tx: TransactionProto, task_ids: list[types.TaskID]
+    async def update_task_results_status(
+        self, tx: TransactionProto, obj: dto.TaskResultUpdateStatusDTO
     ) -> None: ...
 
     async def select_transfer(

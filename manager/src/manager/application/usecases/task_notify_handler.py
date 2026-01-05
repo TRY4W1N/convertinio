@@ -37,9 +37,9 @@ class TaskNotifyHandleUsecase:
                 tx=tx.to_type(), obj=update_obj
             )
             if result_path is not None:
-                await self.task_repository.create_result_file(
+                await self.task_repository.create_result(
                     tx=tx.to_type(),
-                    obj=dto.TaskFileCreateResultDTO(
+                    obj=dto.TaskResultCreateDTO(
                         task_id=types.TaskID(obj.id),
                         path=result_path,
                     ),

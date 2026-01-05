@@ -9,7 +9,9 @@ from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
 from manager.application.usecases.task_send_processing import TaskSendProcessingUsecase
-from manager.application.usecases.task_send_result import TaskSendResultUsecase
+from manager.application.usecases.task_send_result_telegram import (
+    TaskSendResultTelegramUsecase,
+)
 from manager.application.usecases.user_get_telegram_identity import (
     UserGetTelegramIdentityUsecase,
 )
@@ -33,7 +35,7 @@ __all__ = [
     "TaskMarkReadyUsecase",
     "TaskMarkRejectUsecase",
     "TaskSendProcessingUsecase",
-    "TaskSendResultUsecase",
+    "TaskSendResultTelegramUsecase",
     "UserGetTelegramIdentityUsecase",
     "UserGetWebIdentityUsecase",
     "UserGetWebIdentityBySessionUsecase",

@@ -15,7 +15,10 @@ from logs import GRANIAN_LOG_FORMAT, configure_granian, configure_logging, get_l
 from rmqlib import RMQBroker
 from s3lib.proto import S3StorageProto
 
-from manager.application.usecases import TaskSendProcessingUsecase, TaskSendResultUsecase
+from manager.application.usecases import (
+    TaskSendProcessingUsecase,
+    TaskSendResultTelegramUsecase,
+)
 from manager.config import ApplicationConfig
 from manager.container import build_container
 from manager.presentation import create_fastapi, subscribers_router
@@ -49,7 +52,7 @@ def create_app() -> FastAPI:
 
         # Scheduler setup
         send_processing_usecase = await container.get(TaskSendProcessingUsecase)
-        send_result_usecase = await container.get(TaskSendResultUsecase)
+        send_result_usecase = await container.get(TaskSendResultTelegramUsecase)
         scheduler.add_job(
             send_processing_usecase.execute,
             trigger=CronTrigger.from_crontab(

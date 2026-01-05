@@ -6,6 +6,7 @@ from common.application import types as common_types
 from common.domain import enums
 
 from manager.domain import types
+from manager.domain.enums import TaskResultStatus
 
 
 @dataclass(slots=True, frozen=True)
@@ -27,5 +28,14 @@ class TaskFile:
     task_id: types.TaskID
     typeof: enums.FileType
     path: str
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(slots=True, frozen=True)
+class TaskResult:
+    task_id: types.TaskID
+    path: str
+    status: TaskResultStatus
     created_at: datetime
     updated_at: datetime
