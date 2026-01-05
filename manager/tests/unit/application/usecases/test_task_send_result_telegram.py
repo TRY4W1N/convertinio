@@ -108,12 +108,12 @@ async def test_task_send_result_telegram_no_results_returns_zero() -> None:
 async def test_task_send_result_telegram_sends_and_updates_success() -> None:
     # Arrange
     task_id = types.TaskID(uuid.uuid4())
-    success_result = dto.TaskResultTransferDTO(
+    success_result = dto.TaskResultTelegramSendDTO(
         task_id=task_id,
         user_id=types.UserID(uuid.uuid4()),
         path="result/path-1",
     )
-    failure_result = dto.TaskResultTransferDTO(
+    failure_result = dto.TaskResultTelegramSendDTO(
         task_id=task_id,
         user_id=types.UserID(uuid.uuid4()),
         path="result/path-2",
@@ -184,7 +184,7 @@ async def test_task_send_result_telegram_sends_and_updates_success() -> None:
 async def test_task_send_result_telegram_update_failure_raises() -> None:
     # Arrange
     task_id = types.TaskID(uuid.uuid4())
-    result_item = dto.TaskResultTransferDTO(
+    result_item = dto.TaskResultTelegramSendDTO(
         task_id=task_id,
         user_id=types.UserID(uuid.uuid4()),
         path="result/path-3",
@@ -232,7 +232,7 @@ async def test_task_send_result_telegram_update_failure_raises() -> None:
 async def test_task_send_result_telegram_web_user_logs_and_skips() -> None:
     # Arrange
     task_id = types.TaskID(uuid.uuid4())
-    result_item = dto.TaskResultTransferDTO(
+    result_item = dto.TaskResultTelegramSendDTO(
         task_id=task_id,
         user_id=types.UserID(uuid.uuid4()),
         path="result/path-4",
