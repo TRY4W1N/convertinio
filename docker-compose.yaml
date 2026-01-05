@@ -144,7 +144,7 @@ services:
         condition: service_started
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: convertinio-infra-cadvisor
     restart: unless-stopped
     env_file:
