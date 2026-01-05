@@ -94,14 +94,14 @@ async def subtitling_params_decision_handler(
     state: FSMContext,
     container: AsyncContainer,
 ) -> None:
-    if message.text == messages.PARAMS_CHANGE_LABEL:
+    if message.text == messages.PARAMS_CHANGE_TEXT:
         await state.set_state(SubtitlingStates.waiting_font_size)
         await message.answer(
             messages.FONT_SIZE_REQUEST_TEXT,
             reply_markup=menu_keyboard(),
         )
         return
-    if message.text != messages.PARAMS_KEEP_DEFAULT_LABEL:
+    if message.text != messages.PARAMS_KEEP_DEFAULT_TEXT:
         font_size = await _get_font_size_from_state(state)
         params_text = messages.format_params([("font_size", font_size)])
         await message.answer(
