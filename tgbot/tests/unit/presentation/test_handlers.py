@@ -622,7 +622,7 @@ async def test_compression_params_decision_change_requests_level(
     container_factory: Callable[[dict[type[object], object]], FakeContainer],
 ) -> None:
     # Arrange
-    message = message_factory(text=messages.PARAMS_CHANGE_LABEL)
+    message = message_factory(text=messages.PARAMS_CHANGE_TEXT)
     container = container_factory({})
 
     # Act
@@ -644,7 +644,7 @@ async def test_compression_params_decision_keep_default_creates_task(
 ) -> None:
     # Arrange
     await state.update_data(level="ULTRA")
-    message = message_factory(text=messages.PARAMS_KEEP_DEFAULT_LABEL)
+    message = message_factory(text=messages.PARAMS_KEEP_DEFAULT_TEXT)
     task_id = uuid4()
     usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
     container = container_factory({CompressionUsecase: usecase})
@@ -893,7 +893,7 @@ async def test_convertation_params_decision_change_requests_format(
     container_factory: Callable[[dict[type[object], object]], FakeContainer],
 ) -> None:
     # Arrange
-    message = message_factory(text=messages.PARAMS_CHANGE_LABEL)
+    message = message_factory(text=messages.PARAMS_CHANGE_TEXT)
     container = container_factory({})
 
     # Act
@@ -915,7 +915,7 @@ async def test_convertation_params_decision_keep_default_creates_task(
 ) -> None:
     # Arrange
     await state.update_data(to_format="mp4")
-    message = message_factory(text=messages.PARAMS_KEEP_DEFAULT_LABEL)
+    message = message_factory(text=messages.PARAMS_KEEP_DEFAULT_TEXT)
     task_id = uuid4()
     usecase = SimpleNamespace(create_task=AsyncMock(return_value=task_id))
     container = container_factory({ConvertationUsecase: usecase})

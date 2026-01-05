@@ -61,8 +61,8 @@ def params_decision_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text=messages.PARAMS_KEEP_DEFAULT_LABEL),
-                KeyboardButton(text=messages.PARAMS_CHANGE_LABEL),
+                KeyboardButton(text=messages.PARAMS_KEEP_DEFAULT_TEXT),
+                KeyboardButton(text=messages.PARAMS_CHANGE_TEXT),
             ],
             [KeyboardButton(text=messages.MENU_TEXT)],
         ],

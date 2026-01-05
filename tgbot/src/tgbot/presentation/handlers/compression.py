@@ -32,14 +32,14 @@ async def compression_params_decision_handler(
     state: FSMContext,
     container: AsyncContainer,
 ) -> None:
-    if message.text == messages.PARAMS_CHANGE_LABEL:
+    if message.text == messages.PARAMS_CHANGE_TEXT:
         await state.set_state(CompressionStates.waiting_level)
         await message.answer(
             messages.COMPRESSION_LEVEL_REQUEST_TEXT,
             reply_markup=compress_level_keyboard(),
         )
         return
-    if message.text != messages.PARAMS_KEEP_DEFAULT_LABEL:
+    if message.text != messages.PARAMS_KEEP_DEFAULT_TEXT:
         level = await _get_level_from_state(state)
         params_text = messages.format_params([("level", level)])
         await message.answer(
