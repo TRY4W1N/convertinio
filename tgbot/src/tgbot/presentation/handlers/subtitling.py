@@ -8,7 +8,11 @@ from dishka import AsyncContainer
 from logs import get_logger
 
 from tgbot.application.usecases import SubtitlingUsecase
-from tgbot.infrastructure.manager_client import ManagerClientUnauthorizedError
+from tgbot.infrastructure.manager_client import (
+    ManagerClientTelegramFileTooLargeError,
+    ManagerClientUnauthorizedError,
+    ManagerClientUnavailableError,
+)
 from tgbot.presentation import messages
 from tgbot.presentation.formatting import mono
 from tgbot.presentation.helpers import user_id
@@ -151,9 +155,17 @@ async def _create_task_and_request_video(
         task_id = await usecase.create_task(user_id_value, font_size=font_size)
     except ManagerClientUnauthorizedError:
         raise
+    except ManagerClientUnavailableError:
+        await state.clear()
+        await message.answer(messages.SERVICE_UNAVAILABLE_TEXT)
+        return
     except Exception:
         logger.exception("Failed to create task")
-        await message.answer(messages.TASK_CREATE_ERROR_TEXT)
+        await state.clear()
+        await message.answer(
+            messages.TASK_CREATE_ERROR_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
         return
     await state.update_data(task_id=task_id)
     await state.set_state(SubtitlingStates.waiting_video)
@@ -200,6 +212,9 @@ async def subtitling_confirm_send_handler(
     subtitle_file_id = data.get("subtitle_file_id")
     if not isinstance(video_file_id, str) or not isinstance(subtitle_file_id, str):
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
+        user_id_value = user_id(message)
+        usecase = await container.get(SubtitlingUsecase)
+        await _try_reject_task(usecase, task_id, user_id_value)
         await state.clear()
         await message.answer(messages.GREETING_TEXT, reply_markup=task_type_keyboard())
         return
@@ -213,15 +228,54 @@ async def subtitling_confirm_send_handler(
             video_file_id,
             subtitle_file_id,
         )
+    except ManagerClientUnauthorizedError:
+        raise
+    except ManagerClientUnavailableError:
+        await _try_reject_task(usecase, task_id, user_id_value)
+        await state.clear()
+        await message.answer(messages.SERVICE_UNAVAILABLE_TEXT)
+        return
+    except ManagerClientTelegramFileTooLargeError:
+        await _try_reject_task(usecase, task_id, user_id_value)
+        await state.clear()
+        await message.answer(
+            messages.TASK_FILE_TOO_LARGE_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
+        return
+    except Exception:
+        logger.exception(
+            "Failed to upload telegram files",
+            task_id=str(task_id),
+        )
+        await _try_reject_task(usecase, task_id, user_id_value)
+        await state.clear()
+        await message.answer(
+            messages.TASK_STATUS_ERROR_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
+        return
+
+    try:
         await usecase.mark_ready(task_id, user_id_value)
     except ManagerClientUnauthorizedError:
         raise
+    except ManagerClientUnavailableError:
+        await _try_reject_task(usecase, task_id, user_id_value)
+        await state.clear()
+        await message.answer(messages.SERVICE_UNAVAILABLE_TEXT)
+        return
     except Exception:
         logger.exception(
-            "Failed to send files or mark task ready",
+            "Failed to mark task ready",
             task_id=str(task_id),
         )
-        await message.answer(messages.TASK_STATUS_ERROR_TEXT)
+        await _try_reject_task(usecase, task_id, user_id_value)
+        await state.clear()
+        await message.answer(
+            messages.TASK_STATUS_ERROR_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
         return
     await state.clear()
     logger.info("Task sent")
@@ -251,9 +305,17 @@ async def subtitling_confirm_cancel_handler(
         await usecase.mark_reject(task_id, user_id_value)
     except ManagerClientUnauthorizedError:
         raise
+    except ManagerClientUnavailableError:
+        await state.clear()
+        await message.answer(messages.SERVICE_UNAVAILABLE_TEXT)
+        return
     except Exception:
         logger.exception("Failed to mark task reject", task_id=str(task_id))
-        await message.answer(messages.TASK_STATUS_ERROR_TEXT)
+        await state.clear()
+        await message.answer(
+            messages.TASK_STATUS_ERROR_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
         return
     await state.clear()
     logger.info("Task canceled")
@@ -261,3 +323,17 @@ async def subtitling_confirm_cancel_handler(
         messages.TASK_CANCELED_TEXT,
         reply_markup=task_type_keyboard(),
     )
+
+
+async def _try_reject_task(
+    usecase: SubtitlingUsecase,
+    task_id: UUID,
+    user_id_value: int,
+) -> None:
+    try:
+        await usecase.mark_reject(task_id, user_id_value)
+    except Exception:
+        logger.exception(
+            "Failed to mark task reject after error",
+            task_id=str(task_id),
+        )

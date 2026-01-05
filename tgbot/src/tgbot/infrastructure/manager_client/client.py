@@ -21,6 +21,7 @@ from tgbot.infrastructure.manager_client.const import (
     HEADER_BOT_TELEGRAM_ID,
 )
 from tgbot.infrastructure.manager_client.errors import (
+    ManagerClientUnavailableError,
     build_error_message,
     error_class,
     extract_error_code,
@@ -210,9 +211,12 @@ class ManagerClient:
                         error_code=error_code,
                     )
                 return await self._read_payload(response)
-        except aiohttp.ClientError:
+        except aiohttp.ClientError as exc:
             logger.exception("Manager API request failed", method=method, url=url)
-            raise
+            raise ManagerClientUnavailableError(
+                status=0,
+                message="Manager service is unavailable",
+            ) from exc
 
     async def _read_payload(self, response: aiohttp.ClientResponse) -> Any:  # noqa: ANN401
         content_type = response.headers.get("Content-Type", "")

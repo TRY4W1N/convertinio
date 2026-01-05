@@ -77,7 +77,7 @@ class TaskSendResultTelegramUsecase:
                         chat_id=telegram_identity.telegram_user_id,
                         filename=filename,
                         content=content,
-                        message="Ваш задача была выполнена! 🚀",
+                        message="Задача была выполнена! 🚀",
                     )
                 except (S3Error, errors.TelegramFileError, errors.NotFoundError) as e:
                     logger.exception(

@@ -39,8 +39,8 @@ def confirm_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text=messages.SEND_TASK_LABEL),
                 KeyboardButton(text=messages.CANCEL_TASK_LABEL),
+                KeyboardButton(text=messages.SEND_TASK_LABEL),
             ],
             [KeyboardButton(text=messages.MENU_TEXT)],
         ],

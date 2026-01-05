@@ -29,7 +29,13 @@ class TelegramFileStorage:
     async def download(self, file_id: str) -> bytes:
         try:
             file_obj = await self._download_with_retry(file_id=file_id)
-        except (TelegramBadRequest, TelegramNotFound) as exc:
+        except TelegramBadRequest as exc:
+            if self._is_file_too_big(exc):
+                raise errors.TelegramFileTooLargeError(
+                    "Telegram file is too big for download"
+                ) from exc
+            raise errors.NotFoundError.from_id(file_id) from exc
+        except TelegramNotFound as exc:
             raise errors.NotFoundError.from_id(file_id) from exc
         except AiogramError as exc:
             logger.exception("Telegram file download failed", file_id=file_id)
@@ -90,6 +96,11 @@ class TelegramFileStorage:
             )
 
         return await _upload()
+
+    @staticmethod
+    def _is_file_too_big(exc: TelegramBadRequest) -> bool:
+        message = str(exc).lower()
+        return "file is too big" in message
 
     def _read_content(self, file_obj: BinaryIO) -> bytes:
         if hasattr(file_obj, "getvalue"):

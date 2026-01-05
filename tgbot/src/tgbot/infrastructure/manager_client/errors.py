@@ -13,6 +13,7 @@ _ERROR_MESSAGES: dict[str, str] = {
     "missing_bot_token": "Missing bot token.",
     "not_found": "Requested resource was not found.",
     "invalid_operation": "Invalid operation for current task state.",
+    "telegram_file_too_large": "Telegram file is too large to process.",
     "user_already_exists": "User already exists.",
     "invalid_credentials": "Invalid credentials.",
     "infrastructure_error": "Infrastructure error in manager service.",
@@ -63,6 +64,10 @@ class ManagerClientInvalidOperationError(ManagerClientError):
     pass
 
 
+class ManagerClientTelegramFileTooLargeError(ManagerClientError):
+    pass
+
+
 class ManagerClientUserAlreadyExistsError(ManagerClientError):
     pass
 
@@ -83,6 +88,10 @@ class ManagerClientValidationError(ManagerClientError):
     pass
 
 
+class ManagerClientUnavailableError(ManagerClientError):
+    pass
+
+
 _ERROR_CLASSES: dict[str, type[ManagerClientError]] = {
     "missing_bot_headers": ManagerClientMissingBotHeadersError,
     "invalid_telegram_id": ManagerClientInvalidTelegramIdError,
@@ -91,6 +100,7 @@ _ERROR_CLASSES: dict[str, type[ManagerClientError]] = {
     "missing_bot_token": ManagerClientMissingBotTokenError,
     "not_found": ManagerClientNotFoundError,
     "invalid_operation": ManagerClientInvalidOperationError,
+    "telegram_file_too_large": ManagerClientTelegramFileTooLargeError,
     "user_already_exists": ManagerClientUserAlreadyExistsError,
     "invalid_credentials": ManagerClientInvalidCredentialsError,
     "infrastructure_error": ManagerClientInfrastructureError,

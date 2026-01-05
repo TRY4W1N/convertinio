@@ -11,7 +11,9 @@ from tgbot.infrastructure.manager_client.errors import (
     ManagerClientMissingBotHeadersError,
     ManagerClientMissingBotTokenError,
     ManagerClientNotFoundError,
+    ManagerClientTelegramFileTooLargeError,
     ManagerClientUnauthorizedError,
+    ManagerClientUnavailableError,
     ManagerClientUserAlreadyExistsError,
     ManagerClientValidationError,
 )
@@ -28,8 +30,10 @@ __all__ = [
     "ManagerClientMissingBotHeadersError",
     "ManagerClientMissingBotTokenError",
     "ManagerClientNotFoundError",
+    "ManagerClientTelegramFileTooLargeError",
     "ManagerClientUnauthorizedError",
     "ManagerClientUserAlreadyExistsError",
     "ManagerClientValidationError",
+    "ManagerClientUnavailableError",
     "ManagerClientConfig",
 ]
