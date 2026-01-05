@@ -21,6 +21,7 @@ from manager.infrastructure.security import AuthorizationService, PBKDF2Password
 from manager.infrastructure.storage.file_storage import FileStorage
 from manager.infrastructure.telegram.config import TelegramConfig
 from manager.infrastructure.telegram.file_storage import TelegramFileStorage
+from manager.infrastructure.telegram.notifier import TelegramNotifier
 
 logger = get_logger()
 
@@ -69,8 +70,21 @@ class InfrastructureProvider(Provider):
         storage = TelegramFileStorage(
             bot=telegram_bot,
             timeout_seconds=telegram_config.TIMEOUT_SECONDS,
+            retry_max_time_seconds=telegram_config.RETRY_MAX_TIME_SECONDS,
+            retry_max_tries=telegram_config.RETRY_MAX_TRIES,
         )
         yield storage
+
+    @provide(scope=Scope.APP)
+    def telegram_notifier(
+        self, telegram_bot: Bot, telegram_config: TelegramConfig
+    ) -> ports.TelegramNotifierProto:
+        return TelegramNotifier(
+            bot=telegram_bot,
+            timeout_seconds=telegram_config.TIMEOUT_SECONDS,
+            retry_max_time_seconds=telegram_config.RETRY_MAX_TIME_SECONDS,
+            retry_max_tries=telegram_config.RETRY_MAX_TRIES,
+        )
 
     @provide(scope=Scope.APP)
     async def telegram_bot(self, telegram_config: TelegramConfig) -> AsyncIterable[Bot]:

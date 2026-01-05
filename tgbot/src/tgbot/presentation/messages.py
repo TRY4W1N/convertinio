@@ -35,20 +35,27 @@ SUBTITLES_INVALID_TEXT = (
 )
 CONFIRM_TEXT = "Файлы получены ✅"
 SEND_CONFIRM_TEXT = "Отправить задачу на выполнение? 📤"
-TASK_SENT_TEXT = "Задача отправлена на выполнение 🚀\nЯ напишу тебе о результатах ⏰"
+TASK_SENT_TEXT = "Задача отправлена 🚀\nЯ напишу тебе о результатах ⏰"
 TASK_CANCELED_TEXT = "Задача отменена. ❌"
-TASK_ID_MISSING_TEXT = "Не найден идентификатор задачи. Начни заново. 🔄"
-TASK_CREATE_ERROR_TEXT = "Не удалось создать задачу. Попробуй позже. ⚠️"
-TASK_STATUS_ERROR_TEXT = "Не удалось отправить задачу. Попробуй позже. ⚠️"
+TASK_ID_MISSING_TEXT = "Не найден идентификатор задачи ⚠️\nПопробуй заново 🔄"
+TASK_CREATE_ERROR_TEXT = "Не удалось создать задачу ⚠️\nПопробуй заново 🔄"
+TASK_STATUS_ERROR_TEXT = "Не удалось отправить задачу ⚠️\nПопробуй заново 🔄"
+TASK_FILE_TOO_LARGE_TEXT = "Файл слишком большой для обработки ⚠️"
+SERVICE_UNAVAILABLE_TEXT = "Сервис временно недоступен ⚠️"
+UNKNOWN_MESSAGE_TEXT = (
+    "Не понял сообщение 🤡\nВоспользуйся командой /start и попробуй снова!"
+)
 PARAMS_KEEP_DEFAULT_TEXT = "Оставить по умолчанию ✅"
 PARAMS_CHANGE_TEXT = "Изменить ⚙️"
-PARAMS_DEFAULTS_TEXT = "Параметры по умолчанию:\n{params}\n\nХочешь изменить параметры?"
-FONT_SIZE_REQUEST_TEXT = "Укажи размер шрифта (от 1 до 100)"
-FONT_SIZE_INVALID_TEXT = "Размер шрифта должен быть числом от 1 до 100."
+PARAMS_DEFAULTS_TEXT = (
+    "Параметры по умолчанию:\n\n{params}\n\nХочешь изменить параметры? 👀"
+)
+FONT_SIZE_REQUEST_TEXT = "Укажи размер шрифта (от 1 до 100) 👀"
+FONT_SIZE_INVALID_TEXT = "Размер шрифта должен быть числом от 1 до 100 ⚠️"
 COMPRESSION_LEVEL_REQUEST_TEXT = "Выбери уровень сжатия:"
-COMPRESSION_LEVEL_INVALID_TEXT = "Нужен уровень сжатия из списка кнопок."
+COMPRESSION_LEVEL_INVALID_TEXT = "Нужен уровень сжатия из списка кнопок ⚠️"
 CONVERTATION_FORMAT_REQUEST_TEXT = "Выбери формат конвертации:"
-CONVERTATION_FORMAT_INVALID_TEXT = "Нужен формат из списка кнопок."
+CONVERTATION_FORMAT_INVALID_TEXT = "Нужен формат из списка кнопок ⚠️"
 UNAUTHORIZED_TEXT = (
     "Не удалось авторизоваться. 🔒\n\nВоспользуйся командой /start и попробуй снова!"  # noqa: E501
 )

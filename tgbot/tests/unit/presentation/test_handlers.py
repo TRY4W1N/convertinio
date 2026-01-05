@@ -20,6 +20,7 @@ from tgbot.application.usecases import (
 )
 from tgbot.infrastructure.manager_client import (
     ManagerClientUnauthorizedError,
+    ManagerClientUnavailableError,
     ManagerClientUserAlreadyExistsError,
 )
 from tgbot.presentation import messages
@@ -37,6 +38,7 @@ from tgbot.presentation.handlers.convertation import (
     convertation_params_decision_handler,
     convertation_video_handler,
 )
+from tgbot.presentation.handlers.fallback import fallback_message_handler
 from tgbot.presentation.handlers.start import (
     menu_handler,
     start_handler,
@@ -144,6 +146,34 @@ async def test_start_handler_unauthorized_raises(
 
 
 @pytest.mark.asyncio()
+async def test_start_handler_unavailable_shows_notice(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    message = message_factory()
+    usecase = SimpleNamespace(
+        register=AsyncMock(
+            side_effect=ManagerClientUnavailableError(
+                status=0,
+                message="unavailable",
+                payload=None,
+                error_code=None,
+            )
+        )
+    )
+    container = container_factory({RegisterTelegramUsecase: usecase})
+
+    # Act
+    await start_handler(message, state, container)
+
+    # Assert
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(messages.SERVICE_UNAVAILABLE_TEXT)
+
+
+@pytest.mark.asyncio()
 async def test_menu_handler_shows_greeting(
     state: FakeState,
     message_factory: Callable[..., FakeMessage],
@@ -160,6 +190,20 @@ async def test_menu_handler_shows_greeting(
         messages.GREETING_TEXT,
         reply_markup=task_type_keyboard(),
     )
+
+
+@pytest.mark.asyncio()
+async def test_fallback_handler_requests_start(
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory(text="???")
+
+    # Act
+    await fallback_message_handler(message)
+
+    # Assert
+    message.answer.assert_awaited_once_with(messages.UNKNOWN_MESSAGE_TEXT)
 
 
 @pytest.mark.asyncio()
@@ -424,6 +468,7 @@ async def test_subtitling_confirm_send_handler_missing_task_id(
     usecase = SimpleNamespace(
         upload_telegram_files=AsyncMock(),
         mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
     )
     container = container_factory({SubtitlingUsecase: usecase})
 
@@ -453,6 +498,7 @@ async def test_subtitling_confirm_send_handler_missing_files(
     usecase = SimpleNamespace(
         upload_telegram_files=AsyncMock(),
         mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
     )
     container = container_factory({SubtitlingUsecase: usecase})
 
@@ -467,6 +513,7 @@ async def test_subtitling_confirm_send_handler_missing_files(
     assert first_call.args[0] == messages.TASK_STATUS_ERROR_TEXT
     assert second_call.args[0] == messages.GREETING_TEXT
     assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
 
 
 @pytest.mark.asyncio()
@@ -505,6 +552,50 @@ async def test_subtitling_confirm_send_handler_success(
         messages.TASK_SENT_TEXT,
         reply_markup=task_type_keyboard(),
     )
+
+
+@pytest.mark.asyncio()
+async def test_subtitling_confirm_send_handler_unavailable_on_upload(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        task_id=task_id,
+        video_file_id="video-1",
+        subtitle_file_id="sub-1",
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(
+            side_effect=ManagerClientUnavailableError(
+                status=0,
+                message="unavailable",
+                payload=None,
+                error_code=None,
+            )
+        ),
+        mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({SubtitlingUsecase: usecase})
+
+    # Act
+    await subtitling_confirm_send_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id,
+        123,
+        "video-1",
+        "sub-1",
+    )
+    usecase.mark_ready.assert_not_called()
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(messages.SERVICE_UNAVAILABLE_TEXT)
 
 
 @pytest.mark.asyncio()
@@ -756,6 +847,7 @@ async def test_compression_confirm_send_handler_missing_task_id(
     usecase = SimpleNamespace(
         upload_telegram_files=AsyncMock(),
         mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
     )
     container = container_factory({CompressionUsecase: usecase})
 
@@ -785,6 +877,7 @@ async def test_compression_confirm_send_handler_missing_files(
     usecase = SimpleNamespace(
         upload_telegram_files=AsyncMock(),
         mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
     )
     container = container_factory({CompressionUsecase: usecase})
 
@@ -799,6 +892,7 @@ async def test_compression_confirm_send_handler_missing_files(
     assert first_call.args[0] == messages.TASK_STATUS_ERROR_TEXT
     assert second_call.args[0] == messages.GREETING_TEXT
     assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
 
 
 @pytest.mark.asyncio()
@@ -835,6 +929,48 @@ async def test_compression_confirm_send_handler_success(
         messages.TASK_SENT_TEXT,
         reply_markup=task_type_keyboard(),
     )
+
+
+@pytest.mark.asyncio()
+async def test_compression_confirm_send_handler_unavailable_on_mark_ready(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        task_id=task_id,
+        video_file_id="video-1",
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(
+            side_effect=ManagerClientUnavailableError(
+                status=0,
+                message="unavailable",
+                payload=None,
+                error_code=None,
+            )
+        ),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({CompressionUsecase: usecase})
+
+    # Act
+    await compression_confirm_send_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id,
+        123,
+        "video-1",
+    )
+    usecase.mark_ready.assert_awaited_once_with(task_id, 123)
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(messages.SERVICE_UNAVAILABLE_TEXT)
 
 
 @pytest.mark.asyncio()
@@ -1056,6 +1192,7 @@ async def test_convertation_confirm_send_handler_missing_files(
     usecase = SimpleNamespace(
         upload_telegram_files=AsyncMock(),
         mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
     )
     container = container_factory({ConvertationUsecase: usecase})
 
@@ -1070,6 +1207,7 @@ async def test_convertation_confirm_send_handler_missing_files(
     assert first_call.args[0] == messages.TASK_STATUS_ERROR_TEXT
     assert second_call.args[0] == messages.GREETING_TEXT
     assert second_call.kwargs["reply_markup"] == task_type_keyboard()
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
 
 
 @pytest.mark.asyncio()
@@ -1106,6 +1244,48 @@ async def test_convertation_confirm_send_handler_success(
         messages.TASK_SENT_TEXT,
         reply_markup=task_type_keyboard(),
     )
+
+
+@pytest.mark.asyncio()
+async def test_convertation_confirm_send_handler_unavailable_on_upload(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        task_id=task_id,
+        video_file_id="video-1",
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        upload_telegram_files=AsyncMock(
+            side_effect=ManagerClientUnavailableError(
+                status=0,
+                message="unavailable",
+                payload=None,
+                error_code=None,
+            )
+        ),
+        mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({ConvertationUsecase: usecase})
+
+    # Act
+    await convertation_confirm_send_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id,
+        123,
+        "video-1",
+    )
+    usecase.mark_ready.assert_not_called()
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(messages.SERVICE_UNAVAILABLE_TEXT)
 
 
 @pytest.mark.asyncio()

@@ -19,7 +19,7 @@ class ProcessingUsecaseV1:
         self.task_notifier = task_notifier
         self.file_storage = file_storage
 
-    async def execute(self, obj: schemas.TaskTransferSchema) -> None:
+    async def execute(self, obj: schemas.TaskProcessingSchema) -> None:
         logger.info(
             "Processing usecase call!",
             task_id=str(obj.id),

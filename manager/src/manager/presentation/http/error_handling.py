@@ -14,6 +14,7 @@ from manager.presentation.http.const import (
     ERROR_CODE_INVALID_CREDENTIALS,
     ERROR_CODE_INVALID_OPERATION,
     ERROR_CODE_NOT_FOUND,
+    ERROR_CODE_TELEGRAM_FILE_TOO_LARGE,
     ERROR_CODE_USER_ALREADY_EXISTS,
 )
 
@@ -41,6 +42,7 @@ def setup_error_handling(app: FastAPI) -> None:
             errors.UserRepositoryError,
             errors.TaskPublisherError,
             errors.TelegramFileError,
+            errors.TelegramFileTooLargeError,
             HTTPException,
             RequestValidationError,
         ):
@@ -106,6 +108,13 @@ def setup_error_handling(app: FastAPI) -> None:
         _exc: errors.TelegramFileError,
     ) -> JSONResponse:
         return _code_response(status_code=500, code=ERROR_CODE_INFRASTRUCTURE_ERROR)
+
+    @app.exception_handler(errors.TelegramFileTooLargeError)
+    async def telegram_file_too_large_error_handler(  # noqa: ANN202
+        _request: Request,
+        _exc: errors.TelegramFileTooLargeError,
+    ) -> JSONResponse:
+        return _code_response(status_code=413, code=ERROR_CODE_TELEGRAM_FILE_TOO_LARGE)
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(  # noqa: ANN202

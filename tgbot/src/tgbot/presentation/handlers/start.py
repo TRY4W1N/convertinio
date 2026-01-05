@@ -14,6 +14,7 @@ from logs import get_logger
 from tgbot.application.usecases import RegisterTelegramUsecase
 from tgbot.infrastructure.manager_client import (
     ManagerClientUnauthorizedError,
+    ManagerClientUnavailableError,
     ManagerClientUserAlreadyExistsError,
 )
 from tgbot.presentation import messages
@@ -52,6 +53,9 @@ async def start_handler(
         return
     except ManagerClientUnauthorizedError:
         raise
+    except ManagerClientUnavailableError:
+        await message.answer(messages.SERVICE_UNAVAILABLE_TEXT)
+        return
     except Exception:
         logger.exception("Failed to register telegram user", user_id=user_id_value)
     await message.answer(

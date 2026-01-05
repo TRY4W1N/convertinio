@@ -23,8 +23,8 @@ async def test_task_send_processing_empty_returns_zero() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_transfer = AsyncMock(return_value=[])
-    task_repository.update_status_many = AsyncMock()
+    task_repository.list_tasks_for_processing = AsyncMock(return_value=[])
+    task_repository.set_task_status_bulk = AsyncMock()
 
     task_publisher = Mock()
     task_publisher.publish = AsyncMock()
@@ -39,20 +39,20 @@ async def test_task_send_processing_empty_returns_zero() -> None:
     # Assert
     assert result.success_cnt == 0
     assert result.failure_cnt == 0
-    task_repository.update_status_many.assert_not_called()
+    task_repository.set_task_status_bulk.assert_not_called()
     task_publisher.publish.assert_not_called()
     tx.commit.assert_not_called()
 
 
 async def test_task_send_processing_updates_success_and_failure() -> None:
     # Arrange
-    task_success = schemas.TaskTransferSchema(
+    task_success = schemas.TaskProcessingSchema(
         id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"k": "v"}),
         files=[],
     )
-    task_failure = schemas.TaskTransferSchema(
+    task_failure = schemas.TaskProcessingSchema(
         id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"k": "v"}),
@@ -68,10 +68,10 @@ async def test_task_send_processing_updates_success_and_failure() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_transfer = AsyncMock(
+    task_repository.list_tasks_for_processing = AsyncMock(
         return_value=[task_success, task_failure]
     )
-    task_repository.update_status_many = AsyncMock()
+    task_repository.set_task_status_bulk = AsyncMock()
 
     task_publisher = Mock()
     task_publisher.publish = AsyncMock(
@@ -89,11 +89,11 @@ async def test_task_send_processing_updates_success_and_failure() -> None:
     assert result.success_cnt == 1
     assert result.failure_cnt == 1
     assert task_publisher.publish.await_count == 2
-    assert task_repository.update_status_many.await_count == 2
+    assert task_repository.set_task_status_bulk.await_count == 2
     tx.commit.assert_awaited_once()
 
-    failure_call = task_repository.update_status_many.await_args_list[0]
-    success_call = task_repository.update_status_many.await_args_list[1]
+    failure_call = task_repository.set_task_status_bulk.await_args_list[0]
+    success_call = task_repository.set_task_status_bulk.await_args_list[1]
     assert failure_call.kwargs["obj"] == dto.TaskUpdateStatusManyDTO(
         ids=[types.TaskID(task_failure.id)],
         status=enums.TaskStatus.ERROR,
@@ -107,7 +107,7 @@ async def test_task_send_processing_updates_success_and_failure() -> None:
 
 async def test_task_send_processing_update_status_error_raises() -> None:
     # Arrange
-    task = schemas.TaskTransferSchema(
+    task = schemas.TaskProcessingSchema(
         id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"k": "v"}),
@@ -123,8 +123,8 @@ async def test_task_send_processing_update_status_error_raises() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_transfer = AsyncMock(return_value=[task])
-    task_repository.update_status_many = AsyncMock(
+    task_repository.list_tasks_for_processing = AsyncMock(return_value=[task])
+    task_repository.set_task_status_bulk = AsyncMock(
         side_effect=errors.TaskRepositoryError("fail")
     )
 

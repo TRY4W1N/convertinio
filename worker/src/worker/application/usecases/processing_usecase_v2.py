@@ -35,7 +35,7 @@ class ProcessingUsecaseV2:
     async def process_subtitling(
         self,
         task_id: uuid.UUID,
-        files: list[schemas.FileTransferSchema],
+        files: list[schemas.FileProcessingSchema],
         params: TaskSubtitlingParamsDTO,
     ) -> None:
         logger.info(
@@ -108,7 +108,7 @@ class ProcessingUsecaseV2:
     async def process_compression(
         self,
         task_id: uuid.UUID,
-        files: list[schemas.FileTransferSchema],
+        files: list[schemas.FileProcessingSchema],
         params: TaskCompressionParamsDTO,
     ) -> None:
         try:
@@ -178,7 +178,7 @@ class ProcessingUsecaseV2:
     async def process_convertation(
         self,
         task_id: uuid.UUID,
-        files: list[schemas.FileTransferSchema],
+        files: list[schemas.FileProcessingSchema],
         params: TaskConvertationParamsDTO,
     ) -> None:
         try:
@@ -308,9 +308,9 @@ class ProcessingUsecaseV2:
 
     @staticmethod
     def _get_file_by_type(
-        files: list[schemas.FileTransferSchema],
+        files: list[schemas.FileProcessingSchema],
         file_type: enums.FileType,
-    ) -> schemas.FileTransferSchema | None:
+    ) -> schemas.FileProcessingSchema | None:
         for file in files:
             if file.typeof == file_type:
                 return file

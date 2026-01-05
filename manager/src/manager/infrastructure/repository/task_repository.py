@@ -9,10 +9,13 @@ from uuid_extensions import uuid7
 
 from manager.application import dto, errors
 from manager.domain import models, types
+from manager.domain.enums import TaskResultStatus
 
 
 class TaskRepositoryPostgres:
-    async def create(self, tx: TransactionProto, obj: dto.TaskCreateDTO) -> models.Task:
+    async def create_task(
+        self, tx: TransactionProto, obj: dto.TaskCreateDTO
+    ) -> models.Task:
         query = """
         INSERT INTO tasks (
             id, user_id, type, params, status
@@ -47,7 +50,7 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
-    async def get(self, tx: TransactionProto, id: types.TaskID) -> models.Task:
+    async def get_task(self, tx: TransactionProto, id: types.TaskID) -> models.Task:
         query = """
         SELECT
             id, user_id, type, params, status, error, msg, created_at, updated_at
@@ -70,7 +73,7 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
-    async def update_status(
+    async def set_task_status(
         self, tx: TransactionProto, obj: dto.TaskUpdateStatusDTO
     ) -> dto.TaskStatusDTO:
         set_clause, where_clause, arguments = update_status_to_stmt(obj=obj)
@@ -91,7 +94,7 @@ class TaskRepositoryPostgres:
             status=enums.TaskStatus[result.get("status")],
         )
 
-    async def update_status_many(
+    async def set_task_status_bulk(
         self, tx: TransactionProto, obj: dto.TaskUpdateStatusManyDTO
     ) -> None:
         if len(obj.ids) == 0:
@@ -112,7 +115,7 @@ class TaskRepositoryPostgres:
                 f"Task update status many error: {e}"
             ) from e
 
-    async def create_file(
+    async def create_task_file(
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile:
         query = """
@@ -143,40 +146,83 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
-    async def create_result_file(
-        self, tx: TransactionProto, obj: dto.TaskFileCreateResultDTO
-    ) -> models.TaskFile:
-        task_file_obj = dto.TaskFileCreateStorageDTO(
-            id=uuid7(),
-            task_id=obj.task_id,
-            typeof=enums.FileType.RESULT,
-            path=obj.path,
+    async def create_task_result(
+        self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
+    ) -> models.TaskResult:
+        query = """
+        INSERT INTO task_results (
+            task_id, path, status
         )
-        return await self.create_file(tx=tx, obj=task_file_obj)
+        VALUES (
+            $1, $2, $3
+        )
+        RETURNING task_id, path, status, created_at, updated_at
+        """
+        try:
+            result = await tx.fetch_row_one(
+                query,
+                obj.task_id,
+                obj.path,
+                obj.status.value,
+            )
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(f"Task result create error: {e}") from e
 
-    async def select_result_transfer(
-        self, tx: TransactionProto
-    ) -> list[dto.TaskResultTransferDTO]:
+        return models.TaskResult(
+            task_id=types.TaskID(result.get("task_id")),
+            path=result.get("path"),
+            status=TaskResultStatus(result.get("status")),
+            created_at=result.get("created_at"),
+            updated_at=result.get("updated_at"),
+        )
+
+    async def list_task_ids_by_status(
+        self, tx: TransactionProto, status: enums.TaskStatus
+    ) -> list[types.TaskID]:
+        query = """
+        SELECT id
+        FROM tasks
+        WHERE status = $1
+        FOR UPDATE SKIP LOCKED
+        """
+        try:
+            records = await tx.fetch_rows(query, [status.value])
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Select task ids by status error: {e}"
+            ) from e
+
+        return [types.TaskID(record.get("id")) for record in records]
+
+    async def list_task_results(
+        self, tx: TransactionProto, task_ids: list[types.TaskID]
+    ) -> list[dto.TaskResultTelegramSendDTO]:
+        if len(task_ids) == 0:
+            return []
+
         query = """
         SELECT
-            task_files.task_id,
-            task_files.path,
+            task_results.task_id,
+            task_results.path,
             tasks.user_id
-        FROM task_files
-        JOIN tasks ON tasks.id = task_files.task_id
-        WHERE task_files.typeof = $1 AND tasks.status = $2
+        FROM task_results
+        JOIN tasks ON tasks.id = task_results.task_id
+        WHERE task_results.task_id = ANY($1)
+          AND task_results.status = $2
         FOR UPDATE SKIP LOCKED
         """
         try:
             records = await tx.fetch_rows(
                 query,
-                [enums.FileType.RESULT.value, enums.TaskStatus.SUCCESS.value],
+                [task_ids, TaskResultStatus.CREATED.value],
             )
         except TransactionError as e:
-            raise errors.TaskRepositoryError(f"Select result transfer error: {e}") from e
+            raise errors.TaskRepositoryError(
+                f"Select task results for transfer error: {e}"
+            ) from e
 
         return [
-            dto.TaskResultTransferDTO(
+            dto.TaskResultTelegramSendDTO(
                 task_id=types.TaskID(record.get("task_id")),
                 user_id=types.UserID(record.get("user_id")),
                 path=record.get("path"),
@@ -184,26 +230,31 @@ class TaskRepositoryPostgres:
             for record in records
         ]
 
-    async def delete_result_files(
-        self, tx: TransactionProto, task_ids: list[types.TaskID]
+    async def set_task_results_status(
+        self, tx: TransactionProto, obj: dto.TaskResultUpdateStatusDTO
     ) -> None:
-        if len(task_ids) == 0:
+        if len(obj.items) == 0:
             return
 
+        task_ids = [item.task_id for item in obj.items]
+        paths = [item.path for item in obj.items]
         query = """
-        DELETE FROM task_files
-        WHERE typeof = $1 AND task_id = ANY($2)
+        UPDATE task_results
+        SET status = $3, updated_at = NOW()
+        WHERE (task_id, path) IN (
+            SELECT * FROM UNNEST($1::uuid[], $2::text[])
+        )
         """
         try:
-            await tx.execute(query, enums.FileType.RESULT.value, task_ids)
+            await tx.execute(query, task_ids, paths, obj.status.value)
         except TransactionError as e:
             raise errors.TaskRepositoryError(
-                f"Task result files delete error: {e}"
+                f"Task results update status error: {e}"
             ) from e
 
-    async def select_transfer(
+    async def list_tasks_for_processing(
         self, tx: TransactionProto, status: enums.TaskStatus
-    ) -> list[schemas.TaskTransferSchema]:
+    ) -> list[schemas.TaskProcessingSchema]:
         query_task = """
         SELECT
             id, type, params
@@ -235,20 +286,20 @@ class TaskRepositoryPostgres:
                 f"Select files for transfer error: {e}"
             ) from e
 
-        files_map: dict[types.TaskID, list[schemas.FileTransferSchema]] = defaultdict(
+        files_map: dict[types.TaskID, list[schemas.FileProcessingSchema]] = defaultdict(
             list
         )
         for record in files_records:
             files_map[types.TaskID(record.get("task_id"))].append(
-                schemas.FileTransferSchema(
+                schemas.FileProcessingSchema(
                     id=record.get("id"),
                     typeof=enums.FileType(record.get("typeof")),
                     path=record.get("path"),
                 )
             )
 
-        result: list[schemas.TaskTransferSchema] = [
-            schemas.TaskTransferSchema(
+        result: list[schemas.TaskProcessingSchema] = [
+            schemas.TaskProcessingSchema(
                 id=types.TaskID(record.get("id")),
                 type=enums.TaskType[record.get("type")],
                 params=record.get("params"),

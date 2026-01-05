@@ -18,12 +18,12 @@ async def test_process_subtitling_success_notifies_and_processes() -> None:
     # Arrange
     task_id = uuid.uuid4()
     files = [
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
         ),
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.SUBTITLE,
             path="subs.srt",
@@ -78,7 +78,7 @@ async def test_process_subtitling_missing_files_notifies_error() -> None:
     # Arrange
     task_id = uuid.uuid4()
     files = [
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
@@ -119,12 +119,12 @@ async def test_process_subtitling_processor_error_notifies_error() -> None:
     # Arrange
     task_id = uuid.uuid4()
     files = [
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
         ),
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.SUBTITLE,
             path="subs.srt",
@@ -165,7 +165,7 @@ async def test_process_compression_success_notifies_and_processes() -> None:
     # Arrange
     task_id = uuid.uuid4()
     files = [
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
@@ -217,7 +217,7 @@ async def test_process_compression_success_notifies_and_processes() -> None:
 async def test_process_compression_missing_video_notifies_error() -> None:
     # Arrange
     task_id = uuid.uuid4()
-    files: list[schemas.FileTransferSchema] = []
+    files: list[schemas.FileProcessingSchema] = []
     params = TaskCompressionParamsDTO(level=CompressLevel.LIGHT)
     video_processor = MagicMock()
     task_notifier = AsyncMock()
@@ -253,7 +253,7 @@ async def test_process_convertation_success_notifies_and_processes() -> None:
     # Arrange
     task_id = uuid.uuid4()
     files = [
-        schemas.FileTransferSchema(
+        schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
@@ -305,7 +305,7 @@ async def test_process_convertation_success_notifies_and_processes() -> None:
 async def test_process_convertation_missing_video_notifies_error() -> None:
     # Arrange
     task_id = uuid.uuid4()
-    files: list[schemas.FileTransferSchema] = []
+    files: list[schemas.FileProcessingSchema] = []
     params = TaskConvertationParamsDTO(to_format=VideoFormat.MP4)
     video_processor = MagicMock()
     task_notifier = AsyncMock()

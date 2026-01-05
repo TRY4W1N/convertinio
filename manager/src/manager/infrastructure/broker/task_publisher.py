@@ -6,5 +6,5 @@ class TaskPublisherRMQ:
     def __init__(self, publisher: RMQPublisher) -> None:
         self._publisher = publisher
 
-    async def publish(self, message: schemas.TaskTransferSchema) -> None:
+    async def publish(self, message: schemas.TaskProcessingSchema) -> None:
         await self._publisher.publish(message=message.model_dump())

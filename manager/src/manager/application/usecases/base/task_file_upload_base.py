@@ -39,7 +39,7 @@ class BaseTaskFileUploadUsecase:
         )
         if not is_owner:
             raise errors.NotFoundError.from_id(task_id)
-        task_model = await self.task_repository.get(tx=tx.to_type(), id=task_id)
+        task_model = await self.task_repository.get_task(tx=tx.to_type(), id=task_id)
         if task_model.status != enums.TaskStatus.CREATED:
             raise errors.InvalidOperationError("task status must be `CREATED`")
 
@@ -74,7 +74,7 @@ class BaseTaskFileUploadUsecase:
             id=file_id, task_id=task_id, typeof=typeof, path=file_path
         )
         try:
-            task_file_model = await self.task_repository.create_file(
+            task_file_model = await self.task_repository.create_task_file(
                 tx=tx.to_type(), obj=task_file_obj
             )
             await tx.commit()

@@ -1,18 +1,18 @@
 from common.application.schemas.task import (
-    FileTransferSchema,
+    FileProcessingSchema,
     TaskCompressionResultSchema,
     TaskConvertationResultSchema,
     TaskNotifyResult,
     TaskNotifyResultUnion,
+    TaskProcessingSchema,
     TaskSubtitlingResultSchema,
-    TaskTransferSchema,
     TaskVideoCuttingResultSchema,
     TaskVideoJoiningResultSchema,
 )
 
 __all__ = [
-    "TaskTransferSchema",
-    "FileTransferSchema",
+    "TaskProcessingSchema",
+    "FileProcessingSchema",
     "TaskNotifyResult",
     "TaskNotifyResultUnion",
     "TaskSubtitlingResultSchema",

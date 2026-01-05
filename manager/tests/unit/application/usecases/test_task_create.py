@@ -39,7 +39,7 @@ async def test_task_create_creates_task_and_commits() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.create = AsyncMock(return_value=task)
+    task_repository.create_task = AsyncMock(return_value=task)
 
     usecase = TaskCreateUsecase(tm=tm, task_repository=task_repository)
 
@@ -48,5 +48,5 @@ async def test_task_create_creates_task_and_commits() -> None:
 
     # Assert
     assert result == task
-    task_repository.create.assert_awaited_once_with(tx=tx, obj=obj)
+    task_repository.create_task.assert_awaited_once_with(tx=tx, obj=obj)
     tx.commit.assert_awaited_once()

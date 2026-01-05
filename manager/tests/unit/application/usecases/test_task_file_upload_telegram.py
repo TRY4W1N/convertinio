@@ -76,8 +76,8 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     tm.begin = Mock(side_effect=[tx_check, tx_1, tx_2])
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock(side_effect=[task_file_1, task_file_2])
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock(side_effect=[task_file_1, task_file_2])
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -106,7 +106,7 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     authorization_service.is_owner_task.assert_awaited_once_with(
         tx=tx_check, user_identity=user_identity, task_id=task_id
     )
-    task_repository.get.assert_awaited_once_with(tx=tx_check, id=task_id)
+    task_repository.get_task.assert_awaited_once_with(tx=tx_check, id=task_id)
     assert telegram_file_storage.download.await_count == 2
     assert file_storage.upload.await_count == 2
     metadata_first = file_storage.upload.await_args_list[0].kwargs["metadata"]
@@ -117,7 +117,7 @@ async def test_task_file_upload_telegram_success_uploads_files() -> None:
     assert metadata_second.file_type == enums.FileType.VIDEO
     assert metadata_first.ttl_seconds == 10
     assert metadata_second.ttl_seconds == 10
-    assert task_repository.create_file.await_count == 2
+    assert task_repository.create_task_file.await_count == 2
     tx_check.commit.assert_not_called()
     tx_1.commit.assert_awaited_once()
     tx_2.commit.assert_awaited_once()
@@ -146,8 +146,8 @@ async def test_task_file_upload_telegram_not_owner_raises_not_found() -> None:
     tm.begin = Mock(return_value=tx_check)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock()
-    task_repository.create_file = AsyncMock()
+    task_repository.get_task = AsyncMock()
+    task_repository.create_task_file = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=False)
@@ -173,7 +173,7 @@ async def test_task_file_upload_telegram_not_owner_raises_not_found() -> None:
         await usecase.execute(obj=obj, user_identity=user_identity)
     telegram_file_storage.download.assert_not_called()
     file_storage.upload.assert_not_called()
-    task_repository.create_file.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
 
 
 async def test_task_file_upload_telegram_invalid_status_raises() -> None:
@@ -210,8 +210,8 @@ async def test_task_file_upload_telegram_invalid_status_raises() -> None:
     tm.begin = Mock(return_value=tx_check)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock()
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -237,7 +237,7 @@ async def test_task_file_upload_telegram_invalid_status_raises() -> None:
         await usecase.execute(obj=obj, user_identity=user_identity)
     telegram_file_storage.download.assert_not_called()
     file_storage.upload.assert_not_called()
-    task_repository.create_file.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
 
 
 async def test_task_file_upload_telegram_storage_error_raises() -> None:
@@ -275,8 +275,8 @@ async def test_task_file_upload_telegram_storage_error_raises() -> None:
     tm.begin = Mock(side_effect=[tx_check, tx_file])
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock()
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -300,7 +300,7 @@ async def test_task_file_upload_telegram_storage_error_raises() -> None:
     # Act / Assert
     with pytest.raises(S3Error):
         await usecase.execute(obj=obj, user_identity=user_identity)
-    task_repository.create_file.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
     tx_file.commit.assert_not_called()
 
 
@@ -339,8 +339,8 @@ async def test_task_file_upload_telegram_repository_error_deletes_file() -> None
     tm.begin = Mock(side_effect=[tx_check, tx_file])
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock(
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock(
         side_effect=errors.TaskRepositoryError("fail")
     )
 

@@ -19,6 +19,7 @@ from manager.presentation.http.const import (
     ERROR_CODE_INVALID_BOT_TOKEN,
     ERROR_CODE_INVALID_OPERATION,
     ERROR_CODE_NOT_FOUND,
+    ERROR_CODE_TELEGRAM_FILE_TOO_LARGE,
     ERROR_CODE_UNAUTHORIZED,
     ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL,
     ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID,
@@ -119,6 +120,7 @@ async def task_file_upload(
     responses={
         404: error_response(ERROR_CODE_NOT_FOUND),
         409: error_response(ERROR_CODE_INVALID_OPERATION),
+        413: error_response(ERROR_CODE_TELEGRAM_FILE_TOO_LARGE),
         400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
         401: error_response(ERROR_CODE_UNAUTHORIZED),
         403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),

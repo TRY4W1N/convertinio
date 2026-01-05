@@ -13,6 +13,6 @@ class TaskCreateUsecase:
 
     async def execute(self, obj: dto.TaskCreateDTO) -> models.Task:
         async with self.tm.begin() as tx:
-            task_model = await self.task_repository.create(tx=tx.to_type(), obj=obj)
+            task_model = await self.task_repository.create_task(tx=tx.to_type(), obj=obj)
             await tx.commit()
         return task_model

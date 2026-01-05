@@ -37,7 +37,7 @@ async def processing_handler(
     uc: FromDishka[ProcessingUsecaseV2],
 ) -> None:
     try:
-        obj = schemas.TaskTransferSchema(**payload)
+        obj = schemas.TaskProcessingSchema(**payload)
     except ValidationError as e:
         logger.error(
             "Failed to parse message on processing handler:\n%s",
@@ -58,7 +58,7 @@ async def processing_handler(
 
 def _handler_for_task(
     uc: ProcessingUsecaseV2,
-    obj: schemas.TaskTransferSchema,
+    obj: schemas.TaskProcessingSchema,
 ) -> Callable[[], Awaitable[None]] | None:
     match obj.type:
         case TaskType.SUBTITLING:
