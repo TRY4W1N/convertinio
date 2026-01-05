@@ -6,17 +6,17 @@ from common.application import types
 from common.domain import enums
 
 
-class FileTransferSchema(BaseModel):
+class FileProcessingSchema(BaseModel):
     id: uuid.UUID
     typeof: enums.FileType
     path: str
 
 
-class TaskTransferSchema(BaseModel):
+class TaskProcessingSchema(BaseModel):
     id: uuid.UUID
     type: enums.TaskType
     params: types.ParamMap
-    files: list[FileTransferSchema]
+    files: list[FileProcessingSchema]
 
 
 class TaskSubtitlingResultSchema(BaseModel):

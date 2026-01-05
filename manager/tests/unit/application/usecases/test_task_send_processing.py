@@ -46,13 +46,13 @@ async def test_task_send_processing_empty_returns_zero() -> None:
 
 async def test_task_send_processing_updates_success_and_failure() -> None:
     # Arrange
-    task_success = schemas.TaskTransferSchema(
+    task_success = schemas.TaskProcessingSchema(
         id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"k": "v"}),
         files=[],
     )
-    task_failure = schemas.TaskTransferSchema(
+    task_failure = schemas.TaskProcessingSchema(
         id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"k": "v"}),
@@ -107,7 +107,7 @@ async def test_task_send_processing_updates_success_and_failure() -> None:
 
 async def test_task_send_processing_update_status_error_raises() -> None:
     # Arrange
-    task = schemas.TaskTransferSchema(
+    task = schemas.TaskProcessingSchema(
         id=types.TaskID(uuid.uuid4()),
         type=enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"k": "v"}),

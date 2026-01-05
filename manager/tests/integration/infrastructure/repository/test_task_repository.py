@@ -365,7 +365,7 @@ async def test_select_transfer(
     assert len(transfer_list) == 2
     assert {item.id for item in transfer_list} == {task_model.id, task_model_2.id}
     for item in transfer_list:
-        assert isinstance(item, schemas.TaskTransferSchema)
+        assert isinstance(item, schemas.TaskProcessingSchema)
         if item.id == task_model.id:
             assert {file.id for file in item.files} == {file_model.id, file_model_2.id}
 

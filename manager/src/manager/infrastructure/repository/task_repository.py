@@ -254,7 +254,7 @@ class TaskRepositoryPostgres:
 
     async def list_tasks_for_processing(
         self, tx: TransactionProto, status: enums.TaskStatus
-    ) -> list[schemas.TaskTransferSchema]:
+    ) -> list[schemas.TaskProcessingSchema]:
         query_task = """
         SELECT
             id, type, params
@@ -286,20 +286,20 @@ class TaskRepositoryPostgres:
                 f"Select files for transfer error: {e}"
             ) from e
 
-        files_map: dict[types.TaskID, list[schemas.FileTransferSchema]] = defaultdict(
+        files_map: dict[types.TaskID, list[schemas.FileProcessingSchema]] = defaultdict(
             list
         )
         for record in files_records:
             files_map[types.TaskID(record.get("task_id"))].append(
-                schemas.FileTransferSchema(
+                schemas.FileProcessingSchema(
                     id=record.get("id"),
                     typeof=enums.FileType(record.get("typeof")),
                     path=record.get("path"),
                 )
             )
 
-        result: list[schemas.TaskTransferSchema] = [
-            schemas.TaskTransferSchema(
+        result: list[schemas.TaskProcessingSchema] = [
+            schemas.TaskProcessingSchema(
                 id=types.TaskID(record.get("id")),
                 type=enums.TaskType[record.get("type")],
                 params=record.get("params"),
