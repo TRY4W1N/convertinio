@@ -32,7 +32,7 @@ async def test_task_mark_ready_updates_status_for_owner() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.update_status = AsyncMock(return_value=status)
+    task_repository.set_task_status = AsyncMock(return_value=status)
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -51,7 +51,7 @@ async def test_task_mark_ready_updates_status_for_owner() -> None:
     authorization_service.is_owner_task.assert_awaited_once_with(
         tx=tx, user_identity=user_identity, task_id=task_id
     )
-    task_repository.update_status.assert_awaited_once()
+    task_repository.set_task_status.assert_awaited_once()
     tx.commit.assert_awaited_once()
 
 
@@ -73,7 +73,7 @@ async def test_task_mark_ready_not_owner_raises_not_found() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.update_status = AsyncMock()
+    task_repository.set_task_status = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=False)
@@ -87,4 +87,4 @@ async def test_task_mark_ready_not_owner_raises_not_found() -> None:
     # Act / Assert
     with pytest.raises(errors.NotFoundError):
         await usecase.execute(task_id=task_id, user_identity=user_identity)
-    task_repository.update_status.assert_not_called()
+    task_repository.set_task_status.assert_not_called()

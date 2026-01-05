@@ -33,11 +33,11 @@ class TaskNotifyHandleUsecase:
         result_path = self._extract_result_path(obj.result)
 
         async with self.tm.begin() as tx:
-            update_result = await self.task_repository.update_status(
+            update_result = await self.task_repository.set_task_status(
                 tx=tx.to_type(), obj=update_obj
             )
             if result_path is not None:
-                await self.task_repository.create_result(
+                await self.task_repository.create_task_result(
                     tx=tx.to_type(),
                     obj=dto.TaskResultCreateDTO(
                         task_id=types.TaskID(obj.id),

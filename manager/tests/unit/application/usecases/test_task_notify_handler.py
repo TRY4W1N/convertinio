@@ -33,8 +33,8 @@ async def test_task_notify_handler_updates_status_and_commits() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.update_status = AsyncMock(return_value=update_result)
-    task_repository.create_result = AsyncMock()
+    task_repository.set_task_status = AsyncMock(return_value=update_result)
+    task_repository.create_task_result = AsyncMock()
 
     usecase = TaskNotifyHandleUsecase(tm=tm, task_repository=task_repository)
 
@@ -42,7 +42,7 @@ async def test_task_notify_handler_updates_status_and_commits() -> None:
     await usecase.execute(obj=obj)
 
     # Assert
-    task_repository.update_status.assert_awaited_once_with(
+    task_repository.set_task_status.assert_awaited_once_with(
         tx=tx,
         obj=dto.TaskUpdateStatusDTO(
             id=types.TaskID(obj.id),
@@ -51,7 +51,7 @@ async def test_task_notify_handler_updates_status_and_commits() -> None:
             msg=obj.msg,
         ),
     )
-    task_repository.create_result.assert_not_called()
+    task_repository.create_task_result.assert_not_called()
     tx.commit.assert_awaited_once()
 
 
@@ -79,8 +79,8 @@ async def test_task_notify_handler_error_status_returns_none() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.update_status = AsyncMock(return_value=update_result)
-    task_repository.create_result = AsyncMock()
+    task_repository.set_task_status = AsyncMock(return_value=update_result)
+    task_repository.create_task_result = AsyncMock()
 
     usecase = TaskNotifyHandleUsecase(tm=tm, task_repository=task_repository)
 
@@ -88,8 +88,8 @@ async def test_task_notify_handler_error_status_returns_none() -> None:
     await usecase.execute(obj=obj)
 
     # Assert
-    task_repository.update_status.assert_awaited_once()
-    task_repository.create_result.assert_not_called()
+    task_repository.set_task_status.assert_awaited_once()
+    task_repository.create_task_result.assert_not_called()
     tx.commit.assert_awaited_once()
 
 
@@ -118,8 +118,8 @@ async def test_task_notify_handler_creates_result_file() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.update_status = AsyncMock(return_value=update_result)
-    task_repository.create_result = AsyncMock()
+    task_repository.set_task_status = AsyncMock(return_value=update_result)
+    task_repository.create_task_result = AsyncMock()
 
     usecase = TaskNotifyHandleUsecase(tm=tm, task_repository=task_repository)
 
@@ -127,7 +127,7 @@ async def test_task_notify_handler_creates_result_file() -> None:
     await usecase.execute(obj=obj)
 
     # Assert
-    task_repository.create_result.assert_awaited_once_with(
+    task_repository.create_task_result.assert_awaited_once_with(
         tx=tx,
         obj=dto.TaskResultCreateDTO(
             task_id=types.TaskID(obj.id),

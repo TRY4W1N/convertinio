@@ -32,8 +32,8 @@ async def test_task_file_upload_not_owner_raises_not_found() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock()
-    task_repository.create_file = AsyncMock()
+    task_repository.get_task = AsyncMock()
+    task_repository.create_task_file = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=False)
@@ -54,7 +54,7 @@ async def test_task_file_upload_not_owner_raises_not_found() -> None:
     with pytest.raises(errors.NotFoundError):
         await usecase.execute(obj=obj, file=Mock(), user_identity=user_identity)
     file_storage.upload.assert_not_called()
-    task_repository.create_file.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
 
 
 async def test_task_file_upload_success() -> None:
@@ -96,8 +96,8 @@ async def test_task_file_upload_success() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock(return_value=task_file)
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock(return_value=task_file)
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -127,7 +127,7 @@ async def test_task_file_upload_success() -> None:
     assert isinstance(metadata, dto.FileUploadMetadataDTO)
     assert metadata.file_type == obj.typeof
     assert metadata.ttl_seconds == 10
-    task_repository.create_file.assert_awaited_once()
+    task_repository.create_task_file.assert_awaited_once()
     tx.commit.assert_awaited_once()
 
 
@@ -162,8 +162,8 @@ async def test_task_file_upload_invalid_status_raises() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock()
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -184,7 +184,7 @@ async def test_task_file_upload_invalid_status_raises() -> None:
     with pytest.raises(errors.InvalidOperationError):
         await usecase.execute(obj=obj, file=Mock(), user_identity=user_identity)
     file_storage.upload.assert_not_called()
-    task_repository.create_file.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
 
 
 async def test_task_file_upload_storage_error_raises() -> None:
@@ -218,8 +218,8 @@ async def test_task_file_upload_storage_error_raises() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock()
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock()
 
     authorization_service = Mock()
     authorization_service.is_owner_task = AsyncMock(return_value=True)
@@ -239,7 +239,7 @@ async def test_task_file_upload_storage_error_raises() -> None:
     # Act / Assert
     with pytest.raises(S3Error):
         await usecase.execute(obj=obj, file=Mock(), user_identity=user_identity)
-    task_repository.create_file.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
     tx.commit.assert_not_called()
 
 
@@ -274,8 +274,8 @@ async def test_task_file_upload_repository_error_deletes_file() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock(
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock(
         side_effect=errors.TaskRepositoryError("fail")
     )
 
@@ -333,8 +333,8 @@ async def test_task_file_upload_repository_error_delete_fails() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.get = AsyncMock(return_value=task)
-    task_repository.create_file = AsyncMock(
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock(
         side_effect=errors.TaskRepositoryError("fail")
     )
 

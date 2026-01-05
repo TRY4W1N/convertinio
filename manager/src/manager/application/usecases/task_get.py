@@ -24,4 +24,4 @@ class TaskGetUsecase:
             )
             if not is_owner:
                 raise errors.NotFoundError.from_id(id)
-            return await self.task_repository.get(tx=tx.to_type(), id=id)
+            return await self.task_repository.get_task(tx=tx.to_type(), id=id)

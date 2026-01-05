@@ -21,9 +21,9 @@ async def test_task_send_result_telegram_no_success_tasks_returns_zero() -> None
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_task_ids_by_status = AsyncMock(return_value=[])
-    task_repository.select_task_results_for_tasks = AsyncMock()
-    task_repository.update_task_results_status = AsyncMock()
+    task_repository.list_task_ids_by_status = AsyncMock(return_value=[])
+    task_repository.list_task_results = AsyncMock()
+    task_repository.set_task_results_status = AsyncMock()
 
     file_storage = Mock()
     file_storage.download = AsyncMock()
@@ -48,8 +48,8 @@ async def test_task_send_result_telegram_no_success_tasks_returns_zero() -> None
     # Assert
     assert result.success_cnt == 0
     assert result.failure_cnt == 0
-    task_repository.select_task_results_for_tasks.assert_not_called()
-    task_repository.update_task_results_status.assert_not_called()
+    task_repository.list_task_results.assert_not_called()
+    task_repository.set_task_results_status.assert_not_called()
     file_storage.download.assert_not_called()
     telegram_file_storage.upload.assert_not_called()
     tx.commit.assert_not_called()
@@ -68,9 +68,9 @@ async def test_task_send_result_telegram_no_results_returns_zero() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_task_ids_by_status = AsyncMock(return_value=[task_id])
-    task_repository.select_task_results_for_tasks = AsyncMock(return_value=[])
-    task_repository.update_task_results_status = AsyncMock()
+    task_repository.list_task_ids_by_status = AsyncMock(return_value=[task_id])
+    task_repository.list_task_results = AsyncMock(return_value=[])
+    task_repository.set_task_results_status = AsyncMock()
 
     file_storage = Mock()
     file_storage.download = AsyncMock()
@@ -95,11 +95,11 @@ async def test_task_send_result_telegram_no_results_returns_zero() -> None:
     # Assert
     assert result.success_cnt == 0
     assert result.failure_cnt == 0
-    task_repository.select_task_results_for_tasks.assert_awaited_once_with(
+    task_repository.list_task_results.assert_awaited_once_with(
         tx=tx,
         task_ids=[task_id],
     )
-    task_repository.update_task_results_status.assert_not_called()
+    task_repository.set_task_results_status.assert_not_called()
     file_storage.download.assert_not_called()
     telegram_file_storage.upload.assert_not_called()
     tx.commit.assert_not_called()
@@ -128,11 +128,11 @@ async def test_task_send_result_telegram_sends_and_updates_success() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_task_ids_by_status = AsyncMock(return_value=[task_id])
-    task_repository.select_task_results_for_tasks = AsyncMock(
+    task_repository.list_task_ids_by_status = AsyncMock(return_value=[task_id])
+    task_repository.list_task_results = AsyncMock(
         return_value=[success_result, failure_result]
     )
-    task_repository.update_task_results_status = AsyncMock()
+    task_repository.set_task_results_status = AsyncMock()
 
     file_storage = Mock()
     file_storage.download = AsyncMock(side_effect=[b"ok", b"ok"])
@@ -166,7 +166,7 @@ async def test_task_send_result_telegram_sends_and_updates_success() -> None:
     assert result.failure_cnt == 1
     assert file_storage.download.await_count == 2
     assert telegram_file_storage.upload.await_count == 2
-    task_repository.update_task_results_status.assert_awaited_once_with(
+    task_repository.set_task_results_status.assert_awaited_once_with(
         tx=tx,
         obj=dto.TaskResultUpdateStatusDTO(
             items=[
@@ -199,9 +199,9 @@ async def test_task_send_result_telegram_update_failure_raises() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_task_ids_by_status = AsyncMock(return_value=[task_id])
-    task_repository.select_task_results_for_tasks = AsyncMock(return_value=[result_item])
-    task_repository.update_task_results_status = AsyncMock(
+    task_repository.list_task_ids_by_status = AsyncMock(return_value=[task_id])
+    task_repository.list_task_results = AsyncMock(return_value=[result_item])
+    task_repository.set_task_results_status = AsyncMock(
         side_effect=errors.TaskRepositoryError("fail")
     )
 
@@ -247,9 +247,9 @@ async def test_task_send_result_telegram_web_user_logs_and_skips() -> None:
     tm.begin = Mock(return_value=tx)
 
     task_repository = Mock()
-    task_repository.select_task_ids_by_status = AsyncMock(return_value=[task_id])
-    task_repository.select_task_results_for_tasks = AsyncMock(return_value=[result_item])
-    task_repository.update_task_results_status = AsyncMock()
+    task_repository.list_task_ids_by_status = AsyncMock(return_value=[task_id])
+    task_repository.list_task_results = AsyncMock(return_value=[result_item])
+    task_repository.set_task_results_status = AsyncMock()
 
     file_storage = Mock()
     file_storage.download = AsyncMock()
@@ -278,7 +278,7 @@ async def test_task_send_result_telegram_web_user_logs_and_skips() -> None:
     assert result.failure_cnt == 1
     file_storage.download.assert_not_called()
     telegram_file_storage.upload.assert_not_called()
-    task_repository.update_task_results_status.assert_awaited_once_with(
+    task_repository.set_task_results_status.assert_awaited_once_with(
         tx=tx,
         obj=dto.TaskResultUpdateStatusDTO(items=[], status=TaskResultStatus.SENT),
     )

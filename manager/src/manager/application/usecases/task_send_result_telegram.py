@@ -36,14 +36,14 @@ class TaskSendResultTelegramUsecase:
         result_success: list[dto.TaskResultKeyDTO] = []
         result_failure: list[dto.TaskResultKeyDTO] = []
         async with self.tm.begin() as tx:
-            task_ids = await self.task_repository.select_task_ids_by_status(
+            task_ids = await self.task_repository.list_task_ids_by_status(
                 tx=tx.to_type(), status=enums.TaskStatus.SUCCESS
             )
             if len(task_ids) == 0:
                 logger.debug("Not found tasks with success status")
                 return TaskSendResultTelegramResult(success_cnt=0, failure_cnt=0)
 
-            results = await self.task_repository.select_task_results_for_tasks(
+            results = await self.task_repository.list_task_results(
                 tx=tx.to_type(), task_ids=task_ids
             )
             if len(results) == 0:
@@ -103,7 +103,7 @@ class TaskSendResultTelegramUsecase:
                 status=TaskResultStatus.SENT,
             )
             try:
-                await self.task_repository.update_task_results_status(
+                await self.task_repository.set_task_results_status(
                     tx=tx.to_type(), obj=update_obj
                 )
                 await tx.commit()

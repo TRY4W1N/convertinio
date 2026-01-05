@@ -31,7 +31,7 @@ class TaskMarkReadyUsecase:
             )
             if not is_owner:
                 raise errors.NotFoundError.from_id(task_id)
-            obj = await self.task_repository.update_status(
+            obj = await self.task_repository.set_task_status(
                 tx=tx.to_type(), obj=update_obj
             )
             await tx.commit()

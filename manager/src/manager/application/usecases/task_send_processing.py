@@ -31,7 +31,7 @@ class TaskSendProcessingUsecase:
         task_failure: list[types.TaskID] = []
         task_success: list[types.TaskID] = []
         async with self.tm.begin() as tx:
-            tasks = await self.task_repository.select_transfer(
+            tasks = await self.task_repository.list_tasks_for_processing(
                 tx=tx.to_type(), status=enums.TaskStatus.READY_TO_QUEUE
             )
 
@@ -68,10 +68,10 @@ class TaskSendProcessingUsecase:
                 status=enums.TaskStatus.IN_QUEUE,
             )
             try:
-                await self.task_repository.update_status_many(
+                await self.task_repository.set_task_status_bulk(
                     tx=tx.to_type(), obj=update_failure_obj
                 )
-                await self.task_repository.update_status_many(
+                await self.task_repository.set_task_status_bulk(
                     tx=tx.to_type(), obj=update_success_obj
                 )
                 await tx.commit()
