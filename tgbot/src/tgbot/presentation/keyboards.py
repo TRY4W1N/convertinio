@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
 from common.domain.enums import CompressLevel, TaskType, VideoFormat
 
@@ -17,6 +19,7 @@ def _chunk_buttons(items: list[str], size: int) -> list[list[KeyboardButton]]:
     return buttons
 
 
+@lru_cache(maxsize=1)
 def task_type_keyboard() -> ReplyKeyboardMarkup:
     buttons: list[list[KeyboardButton]] = []
     row: list[KeyboardButton] = []
@@ -35,6 +38,7 @@ def task_type_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
+@lru_cache(maxsize=1)
 def confirm_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
@@ -49,6 +53,7 @@ def confirm_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
+@lru_cache(maxsize=1)
 def menu_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[[KeyboardButton(text=messages.MENU_TEXT)]],
@@ -57,12 +62,13 @@ def menu_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
+@lru_cache(maxsize=1)
 def params_decision_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
             [
-                KeyboardButton(text=messages.PARAMS_KEEP_DEFAULT_TEXT),
                 KeyboardButton(text=messages.PARAMS_CHANGE_TEXT),
+                KeyboardButton(text=messages.PARAMS_KEEP_DEFAULT_TEXT),
             ],
             [KeyboardButton(text=messages.MENU_TEXT)],
         ],
@@ -71,6 +77,7 @@ def params_decision_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
+@lru_cache(maxsize=1)
 def compress_level_keyboard() -> ReplyKeyboardMarkup:
     items = [level.name for level in CompressLevel]
     return ReplyKeyboardMarkup(
@@ -80,6 +87,7 @@ def compress_level_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
+@lru_cache(maxsize=1)
 def video_format_keyboard() -> ReplyKeyboardMarkup:
     items = [fmt.value for fmt in VideoFormat]
     return ReplyKeyboardMarkup(
