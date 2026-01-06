@@ -92,6 +92,10 @@ class ManagerClientUnavailableError(ManagerClientError):
     pass
 
 
+class ManagerClientTimeoutError(ManagerClientUnavailableError):
+    pass
+
+
 _ERROR_CLASSES: dict[str, type[ManagerClientError]] = {
     "missing_bot_headers": ManagerClientMissingBotHeadersError,
     "invalid_telegram_id": ManagerClientInvalidTelegramIdError,

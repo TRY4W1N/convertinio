@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from uuid import uuid4
 
+import aiohttp
 import pytest
 from aiohttp import web
 
@@ -177,9 +178,14 @@ async def manager_client(
     api_server: tuple[str, str, dict[str, object]],
 ) -> AsyncIterator[ManagerClient]:
     base_url, base_path, _ = api_server
-    async with ManagerClient(
+    session = aiohttp.ClientSession()
+    client = ManagerClient(
         base_url=base_url,
         base_path=base_path,
         api_token="token-123",
-    ) as client:
+        session=session,
+    )
+    try:
         yield client
+    finally:
+        await client.close()

@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from logs import bind_context_value, clear_log_context
 
 from manager.config import ApplicationConfig
@@ -19,7 +19,6 @@ def create_fastapi(
     app = FastAPI(
         title=f"API {config.SERVICE_NAME}",
         version=config.SERVICE_VERSION,
-        root_path=config.SERVICE_API_PREFIX,
         lifespan=lifespan,
     )
     setup_error_handling(app)
@@ -36,7 +35,9 @@ def create_fastapi(
         finally:
             clear_log_context("task_id")
 
-    app.include_router(health_router)
-    app.include_router(task_router)
-    app.include_router(user_router)
+    api_router = APIRouter(prefix=config.SERVICE_API_PREFIX)
+    api_router.include_router(health_router)
+    api_router.include_router(task_router)
+    api_router.include_router(user_router)
+    app.include_router(api_router)
     return app

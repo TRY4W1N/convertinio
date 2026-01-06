@@ -10,19 +10,28 @@ common:
   PG_USER: "postgres"
   PG_PASS: "postgres"
   PG_DATABASE: "convertinio_manager"
+  PG_POOL_MIN_SIZE: 1
+  PG_POOL_MAX_SIZE: 10
+  PG_POOL_TIMEOUT: 10
 
   RMQ_HOST: "127.0.0.1"
   RMQ_PORT: 5672
   RMQ_USERNAME: "default"
   RMQ_PASS: "default"
+  RMQ_GRACEFUL_TIMEOUT: 60
+  RMQ_RECONNECT_TIMEOUT: 5
+  RMQ_PREFETCH_COUNT: 10
   RMQ_USE_SSL: false
 
+  S3_SCHEME: "http"
   S3_HOST: "127.0.0.1"
   S3_PORT: 9000
   S3_ACCESS_KEY: "defaultUser"
   S3_SECRET_KEY: "defaultPassword"
   S3_DEFAULT_REGION: "us-east-1"
   S3_BUCKET_NAME: "convertinio"
+  S3_URL_DEFAULT_TTL: 3600
+  S3_FILE_DEFAULT_TTL: 3600
 
   API_TOKEN: "secret_token"
   BOT_TOKEN: "bot_token"
@@ -34,6 +43,7 @@ services:
     MANAGER_API_BASE_URL: "http://localhost:8000"
     MANAGER_API_BASE_PATH: "/api"
     MANAGER_API_TOKEN: "{{common.API_TOKEN}}"
+    MANAGER_API_TIMEOUT_SECONDS: 320
   manager:
     SERVICE_NAME: "manager"
     SERVICE_API_PREFIX: "/api"
@@ -42,14 +52,19 @@ services:
     LOG_FILE: true
     BOT_TOKEN: "{{common.BOT_TOKEN}}"
     API_TOKEN: "{{common.API_TOKEN}}"
+    WEB_SESSION_COOKIE: "convertinio_session_token"
+    WEB_SESSION_TTL_SECONDS: 172800
     UPLOAD_DIR_NAME: "work"
+    UPLOAD_FILE_TTL: 172800
     SCHEDULER_TASK_SEND_PROCESSING_CRONTAB: "* * * * *"
     SCHEDULER_TASK_SEND_RESULT_CRONTAB: "* * * * *"
+    TELEGRAM_TIMEOUT_SECONDS: 120
     TELEGRAM_RETRY_MAX_TIME_SECONDS: 300
-    TELEGRAM_RETRY_MAX_TRIES: 10
+    TELEGRAM_RETRY_MAX_TRIES: 5
   worker:
     SERVICE_NAME: "worker"
     UPLOAD_RESULT_DIR_NAME: "result"
+    UPLOAD_RESULT_FILE_TTL: 172800
 
 infrastructure:
   grafana:
