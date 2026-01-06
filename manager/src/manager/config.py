@@ -12,9 +12,9 @@ class ApplicationConfig(BaseSettings):
     WEB_SESSION_COOKIE: str = Field(
         alias="WEB_SESSION_COOKIE", default="convertinio_session_token"
     )
-    TASK_SEND_PROCESSING_CRONTAB: str = Field(
-        alias="SCHEDULER_TASK_SEND_PROCESSING_CRONTAB", default="* * * * *"
+    TASK_SEND_PROCESSING_INTERVAL_SECONDS: int = Field(
+        alias="SCHEDULER_TASK_SEND_PROCESSING_INTERVAL_SECONDS", default=60
     )
-    TASK_SEND_RESULT_CRONTAB: str = Field(
-        alias="SCHEDULER_TASK_SEND_RESULT_CRONTAB", default="* * * * *"
+    TASK_SEND_RESULT_INTERVAL_SECONDS: int = Field(
+        alias="SCHEDULER_TASK_SEND_RESULT_INTERVAL_SECONDS", default=60
     )

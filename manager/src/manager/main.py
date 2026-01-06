@@ -5,7 +5,7 @@ from datetime import datetime
 
 import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 from dishka.integrations.fastapi import setup_dishka as fastapi_setup_dishka
 from dishka.integrations.faststream import setup_dishka as faststream_setup_dishka
 from fastapi import FastAPI
@@ -53,16 +53,16 @@ def create_app() -> FastAPI:
         send_result_usecase = await container.get(TaskSendResultTelegramUsecase)
         scheduler.add_job(
             send_processing_usecase.execute,
-            trigger=CronTrigger.from_crontab(
-                application_config.TASK_SEND_PROCESSING_CRONTAB
+            trigger=IntervalTrigger(
+                seconds=application_config.TASK_SEND_PROCESSING_INTERVAL_SECONDS
             ),
             max_instances=1,
             next_run_time=datetime.now(),
         )
         scheduler.add_job(
             send_result_usecase.execute,
-            trigger=CronTrigger.from_crontab(
-                application_config.TASK_SEND_RESULT_CRONTAB
+            trigger=IntervalTrigger(
+                seconds=application_config.TASK_SEND_RESULT_INTERVAL_SECONDS
             ),
             max_instances=1,
             next_run_time=datetime.now(),
