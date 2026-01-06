@@ -3,15 +3,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 
+import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from dishka.integrations.fastapi import setup_dishka as fastapi_setup_dishka
 from dishka.integrations.faststream import setup_dishka as faststream_setup_dishka
 from fastapi import FastAPI
-from granian import Granian
-from granian.constants import Interfaces
-from granian.log import LogLevels
-from logs import GRANIAN_LOG_FORMAT, configure_granian, configure_logging, get_logger
+from logs import configure_logging, configure_uvicorn, get_logger
 from rmqlib import RMQBroker
 from s3lib.proto import S3StorageProto
 
@@ -89,28 +87,16 @@ def create_app() -> FastAPI:
     return app
 
 
-def on_shutdown() -> None:
-    logger.info(
-        "Shutdown %s-%s service",
-        application_config.SERVICE_NAME,
-        application_config.SERVICE_VERSION,
-    )
-
-
 if __name__ == "__main__":
     logger = configure_logging()  # type: ignore[assignment]
-    configure_granian("manager")
-
-    server = Granian(
+    configure_uvicorn()
+    uvicorn.run(
         "manager.main:create_app",
-        interface=Interfaces.ASGI,
         factory=True,
-        address=application_config.SERVICE_HOST,
+        host=application_config.SERVICE_HOST,
         port=application_config.SERVICE_PORT,
+        log_config=None,
+        access_log=True,
+        use_colors=False,
         workers=1,
-        log_level=LogLevels.info,
-        log_access=True,
-        log_access_format=GRANIAN_LOG_FORMAT,
     )
-    server.on_shutdown(on_shutdown)
-    server.serve()

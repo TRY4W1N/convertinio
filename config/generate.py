@@ -4,10 +4,9 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from jinja2 import Environment, StrictUndefined
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 VALUE_ENV = Environment(undefined=StrictUndefined)
 
 
@@ -43,21 +42,16 @@ def _render_data(data: Any, context: dict[str, Any]) -> Any:  # noqa: ANN401
 
 def _format_env_value(value: Any) -> str:  # noqa: ANN401
     if isinstance(value, bool):
-        return "true" if value else "false"
-    text = str(value)
-    if any(ch in text for ch in (" ", "\t")):
-        escaped = text.replace('"', '\\"')
-        return f'"{escaped}"'
-    return text
+        text = "true" if value else "false"
+    else:
+        text = str(value)
+    escaped = text.replace('"', '\\"')
+    return f'"{escaped}"'
 
 
 def _render_env(path: Path, items: dict[str, Any]) -> None:
-    env = Environment(loader=FileSystemLoader(TEMPLATE_DIR))
-    template = env.get_template("env.j2")
-    rendered = template.render(
-        items=[(key, _format_env_value(items[key])) for key in items]
-    )
-    path.write_text(rendered + "\n", encoding="utf-8")
+    lines = [f"{key}={_format_env_value(items[key])}" for key in items]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _ensure_dir(path: Path) -> None:

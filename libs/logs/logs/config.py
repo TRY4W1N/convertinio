@@ -28,6 +28,13 @@ class LogConfig(BaseSettings):
         return self.file_size_mb * 1024 * 1024
 
 
+class _ColorMessageFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:  # noqa: D401
+        if hasattr(record, "color_message"):
+            delattr(record, "color_message")
+        return True
+
+
 def _default_serializer(obj: Any) -> Any:  # noqa: ANN401
     try:
         return str(obj)
@@ -97,6 +104,7 @@ def configure_logging() -> structlog.BoundLogger:
     handler = logging.StreamHandler()
     handler.set_name("default")
     handler.setLevel(config.level)
+    handler.addFilter(_ColorMessageFilter())
     console_formatter = structlog.stdlib.ProcessorFormatter(
         foreign_pre_chain=common_processors,
         processors=logging_console_processors,
@@ -115,6 +123,7 @@ def configure_logging() -> structlog.BoundLogger:
         )
         file_handler.set_name("file")
         file_handler.setLevel(config.level)
+        file_handler.addFilter(_ColorMessageFilter())
         file_formatter = structlog.stdlib.ProcessorFormatter(
             foreign_pre_chain=common_processors,
             processors=logging_file_processors,
@@ -141,3 +150,14 @@ def configure_granian(service_name: str) -> None:
     getattr(logging.getLogger(), service_name).loggerDict.clear()
     logging.getLogger("_granian").propagate = True
     logging.getLogger("granian.access").propagate = True
+
+
+def configure_uvicorn() -> None:
+    uvicorn_loggers = (
+        logging.getLogger("uvicorn"),
+        logging.getLogger("uvicorn.error"),
+        logging.getLogger("uvicorn.access"),
+    )
+    for logger in uvicorn_loggers:
+        logger.handlers.clear()
+        logger.propagate = True
