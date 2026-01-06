@@ -77,7 +77,9 @@ class ProcessingUsecaseV2:
                 srt=subtitle_bytes,
                 params=params,
             )
-            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
+            result_path = (
+                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            )
             await self.file_storage.upload(
                 path=result_path,
                 content=result.content,
@@ -147,7 +149,9 @@ class ProcessingUsecaseV2:
                 video=video_bytes,
                 params=params,
             )
-            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
+            result_path = (
+                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            )
             await self.file_storage.upload(
                 path=result_path,
                 content=result.content,
@@ -217,7 +221,9 @@ class ProcessingUsecaseV2:
                 video=video_bytes,
                 params=params,
             )
-            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}"
+            result_path = (
+                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            )
             await self.file_storage.upload(
                 path=result_path,
                 content=result.content,
