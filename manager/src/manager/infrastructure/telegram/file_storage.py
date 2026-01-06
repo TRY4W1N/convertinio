@@ -66,11 +66,18 @@ class TelegramFileStorage:
             logger.exception("Telegram file upload failed", chat_id=chat_id)
             raise errors.TelegramFileError("Telegram file upload failed") from exc
 
-        document = response.document
-        if document is None or not document.file_id:
+        file_id: str | None = None
+        if response.document and response.document.file_id:
+            file_id = response.document.file_id
+        elif response.video and response.video.file_id:
+            file_id = response.video.file_id
+        elif response.animation and response.animation.file_id:
+            file_id = response.animation.file_id
+
+        if not file_id:
             raise errors.TelegramFileError("Telegram file upload returned empty file_id")
 
-        return document.file_id
+        return file_id
 
     async def _download_with_retry(self, file_id: str) -> BinaryIO | None:
         @self._retry
