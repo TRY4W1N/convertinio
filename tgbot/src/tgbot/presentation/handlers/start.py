@@ -26,6 +26,7 @@ from tgbot.presentation.keyboards import (
 from tgbot.presentation.states import (
     CompressionStates,
     ConvertationStates,
+    JoinStates,
     SubtitlingStates,
 )
 
@@ -108,6 +109,10 @@ async def task_type_handler(
             messages.PARAMS_DEFAULTS_TEXT.format(params=params_text),
             reply_markup=params_decision_keyboard(),
         )
+        return
+    if task_type == TaskType.VIDEO_JOINING:
+        await state.set_state(JoinStates.waiting_main_videos)
+        await message.answer(messages.JOIN_SEND_MAIN_VIDEOS_TEXT)
         return
     await message.answer(
         messages.UNSUPPORTED_TASK_TEXT,

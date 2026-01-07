@@ -21,3 +21,10 @@ class ConvertationStates(StatesGroup):
     waiting_format = State()
     waiting_video = State()
     confirm = State()
+
+
+class JoinStates(StatesGroup):
+    waiting_main_videos = State()
+    waiting_join_video_operator = State()
+    waiting_join_video = State()
+    confirm = State()

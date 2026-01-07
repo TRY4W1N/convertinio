@@ -66,6 +66,11 @@ PARAM_LABELS: dict[str, str] = {
     "to_format": "Итоговый формат",
 }
 
+JOIN_SEND_MAIN_VIDEOS_TEXT = "Отправьте основное видео"
+JOIN_SEND_VIDEO_LIST_TEXT = "Отправляйте видео в порядке присоединения к основному видео"
+JOIN_SEND_VIDEO_TEXT = "Отправьте видео для присоединения"
+JOIN_MORE_VIDEO_TEXT = "Добавить ещё видео"
+
 
 def task_type_labels() -> list[str]:
     return [TASK_TYPE_LABELS.get(task_type, task_type.value) for task_type in TaskType]
