@@ -32,6 +32,7 @@ from worker.infrastructure.video_processor_v1.tools.audio_silence import (
     impose_silence_audio_with_ffmpeg,
 )
 from worker.infrastructure.video_processor_v1.utils import get_video_type
+from worker.infrastructure.video_processor_v2.processor import _get_video_info
 
 
 class VideoProcessorFFmpegV1:
@@ -196,11 +197,15 @@ class VideoProcessorFFmpegV1:
         if target_audio_params is None or not isinstance(
             target_audio_params.acodec, str
         ):
+            output_path = (
+                f"{uuid.uuid4().hex}_output_path.{target_video_params.video_format}"
+            )
+            video_info = _get_video_info(input_path=input_filepath)
             input_filepath = impose_silence_audio_with_ffmpeg(
                 input_filepath=input_filepath,
                 workdir=workdir,
-                video_params=target_video_params,
-                audio_params=target_audio_params,
+                output_path=output_path,
+                video_params=video_info,
             )
         target_video_params = get_video_params(video_path=input_filepath)
         target_audio_params = get_audio_params(video_path=input_filepath)
@@ -244,14 +249,19 @@ class VideoProcessorFFmpegV1:
                 raise FileNotFoundError(f"write bytes into file {err=}") from err
             current_video_params = get_video_params(video_path=tmp_in)
             current_audio_params = get_audio_params(video_path=tmp_in)
+
+            current_video_info = _get_video_info(input_path=tmp_in)
             if not current_audio_params or not isinstance(
                 current_audio_params.acodec, str
             ):
+                output_path = (
+                    f"{uuid.uuid4().hex}_output_path.{target_video_params.video_format}"
+                )
                 tmp_in = impose_silence_audio_with_ffmpeg(
                     input_filepath=tmp_in,
                     workdir=workdir,
-                    video_params=current_video_params,
-                    audio_params=target_audio_params,
+                    output_path=output_path,
+                    video_params=current_video_info,
                 )
                 current_video_params = get_video_params(video_path=tmp_in)
                 current_audio_params = get_audio_params(video_path=tmp_in)

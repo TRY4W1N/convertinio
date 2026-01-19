@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel
 
@@ -10,6 +11,7 @@ class FileProcessingSchema(BaseModel):
     id: uuid.UUID
     typeof: enums.FileType
     path: str
+    created_at: datetime
 
 
 class TaskProcessingSchema(BaseModel):

@@ -18,11 +18,11 @@ class JoinVideoUsecase:
     def __init__(self, manager_client: ports.ManagerClientProtocol) -> None:
         self._manager_client = manager_client
 
-    async def create_task(self, user_id: int) -> UUID:
+    async def create_task(self, user_id: int, video_list: list[str]) -> UUID:
         logger.debug("Join video create_task", user_id=user_id)
         payload = TaskCreateRequestSchema(
             type=TaskType.VIDEO_JOINING,
-            params={"123": "УДАЛИТЬ ПОТОМ. ХУЙ ЗНАЕТ ЧТО СЮДА ПОДСТАВИТЬ"},
+            params={"video_order_list": video_list},
         )
         response = await self._manager_client.task_create(
             payload,

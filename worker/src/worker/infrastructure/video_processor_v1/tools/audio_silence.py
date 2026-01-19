@@ -2,61 +2,74 @@ import os
 import uuid
 
 import ffmpeg
+from logs import get_logger
 
-from worker.infrastructure.video_processor_v1.dto.video import AudioParams, VideoParams
+from worker.infrastructure.video_processor_v2.dto.video import VideoInfo
+
+logger = get_logger()
 
 
 def impose_silence_audio_with_ffmpeg(
     *,
     input_filepath: str,
     workdir: str,
-    video_params: VideoParams,
-    audio_params: AudioParams | None,
+    output_path: str,
+    video_params: VideoInfo,
 ) -> str:
-    # Use the smallest params for silent audio
-    default_bitrate = "96000"
-    default_ar = "22050"
+    logger.info("Impose silent audio for input_filepath=%s", input_filepath)
 
-    if audio_params is None:
-        audio_bitrate = default_bitrate
-        ar = default_ar
-    else:
-        audio_bitrate = audio_params.audio_bitrate or default_bitrate
-        ar = audio_params.ar or default_ar
+    assert video_params.duration
+    video_duration = float(video_params.duration)
+    silent_audio_file = os.path.join(workdir, f"silent_{uuid.uuid4().hex}.aac")
 
-    out_filename = f"{uuid.uuid4().hex}.{video_params.video_format}"
-    output_path = os.path.join(workdir, out_filename)
-
-    fltr = "lavfi"  # Use lavfi to generate silence via ffmpeg anullsrc filter
-    vd = video_params.video_duration
-
-    audio_kwargs = {
-        "b:a": audio_bitrate,
-        "ar": ar,
-    }
-    silent = ffmpeg.input(
-        f"anullsrc=channel_layout=stereo:sample_rate={audio_kwargs['ar']}",
-        format=fltr,
-        t=vd,
+    silent_cmd = (
+        ffmpeg.input(f"aevalsrc=0|0:d={video_duration}", f="lavfi")
+        .output(silent_audio_file, acodec="aac", ar="22050", ac=2, f="adts")
+        .overwrite_output()
     )
+
+    try:
+        silent_cmd.run(capture_stdout=True, capture_stderr=True)
+    except Exception as e:
+        stderr = getattr(e, "stderr", b"")
+        logger.error("ffmpeg failed: %s", stderr.decode(errors="ignore"))
+        if os.path.exists(silent_audio_file):
+            os.remove(silent_audio_file)
+        raise RuntimeError(f"Failed to create silent audio file: {e}") from e
 
     cmd = ffmpeg.output(
-        ffmpeg.input(input_filepath),
-        silent,
+        ffmpeg.input(input_filepath).video,
+        ffmpeg.input(silent_audio_file).audio,
         output_path,
         vcodec="copy",
-        acodec="aac",  # standard audio codec for all audio and for silent also
-        **audio_kwargs,
-    )
+        acodec="copy",
+        shortest=None,
+    ).overwrite_output()
+
     try:
         cmd.run(capture_stdout=True, capture_stderr=True)
 
-    except Exception as err:
-        if os.path.exists(output_path):
-            os.remove(output_path)
-        stderr = (
-            err.stderr.decode("utf-8", errors="ignore") if hasattr(err, "stderr") else ""
-        )
-        msg = stderr or str(err)
-        raise RuntimeError(f"ffmpeg failed: {msg}") from err
+        if os.path.exists(silent_audio_file):
+            os.remove(silent_audio_file)
+
+    except Exception as e:
+        stderr = getattr(e, "stderr", b"")
+        logger.error("ffmpeg failed: %s", stderr.decode(errors="ignore"))
+        cmd = ffmpeg.input(input_filepath)
+
+        cmd = cmd.output(
+            output_path,
+            vcodec="copy",
+            af="anullsrc=r=22050:cl=stereo",
+            acodec="aac",
+            t=video_duration,
+        ).overwrite_output()
+
+        try:
+            cmd.run(capture_stdout=True, capture_stderr=True)
+
+        except Exception as e2:
+            stderr = getattr(e, "stderr", b"")
+            logger.error("ffmpeg failed: %s", stderr.decode(errors="ignore"))
+            raise RuntimeError(f"All methods failed to add silent audio: {e2}") from e2
     return output_path

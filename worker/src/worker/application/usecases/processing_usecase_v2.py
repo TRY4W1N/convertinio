@@ -254,14 +254,95 @@ class ProcessingUsecaseV2:
     async def process_video_joining(
         self,
         task_id: uuid.UUID,
+        files: list[schemas.FileProcessingSchema],
         params: TaskVideoJoiningParamsDTO,
     ) -> None:
+        files = sorted(files, key=lambda x: x.created_at)
+
         try:
-            _ = params
-            await self._notify_not_implemented(task_id, enums.TaskType.VIDEO_JOINING)
+            logger.info(
+                "Start processing join task",
+                task_id=str(task_id),
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.VIDEO_JOINING,
+                    status=enums.TaskStatus.PROCESSING,
+                )
+            )
+
+            main_video = files[0]
+            if not main_video.typeof == enums.FileType.VIDEO:
+                logger.error(
+                    "Missing files for join task",
+                    task_id=str(task_id),
+                    task_type=enums.TaskType.VIDEO_JOINING.name,
+                    has_video=False,
+                )
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.VIDEO_JOINING,
+                        status=enums.TaskStatus.ERROR,
+                        msg="Missing files for join task",
+                    )
+                )
+                return
+
+            main_video_bytes = await self.file_storage.download(main_video.path)
+            videos_for_join = files[1:]
+            for video in videos_for_join:
+                if not video.typeof == enums.FileType.VIDEO:
+                    logger.error(
+                        "Missing files for join task",
+                        task_id=str(task_id),
+                        task_type=enums.TaskType.VIDEO_JOINING.name,
+                        has_video=False,
+                    )
+                    await self.task_notifier.notify(
+                        message=schemas.TaskNotifyResult(
+                            id=task_id,
+                            type=enums.TaskType.VIDEO_JOINING,
+                            status=enums.TaskStatus.ERROR,
+                            msg="Missing files for join task",
+                        )
+                    )
+                    return
+                video_join_bytes = await self.file_storage.download(video.path)
+
+                result = self.video_processor.process_join(
+                    task_id=task_id,
+                    main_video_bytes=main_video_bytes,
+                    join_video_bytes=video_join_bytes,
+                )
+                main_video_bytes = result.content
+
+            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt}"
+
+            await self.file_storage.upload(
+                path=result_path,
+                content=result.content,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+            logger.info(
+                "Success processing join task",
+                task_id=str(task_id),
+                result_size=len(result.content),
+                result_path=result_path,
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.VIDEO_JOINING,
+                    status=enums.TaskStatus.SUCCESS,
+                    result=schemas.TaskCompressionResultSchema(video_path=result_path),
+                )
+            )
         except Exception:
             logger.exception(
-                "Video joining processing failed",
+                "Join processing failed",
                 task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.VIDEO_JOINING)

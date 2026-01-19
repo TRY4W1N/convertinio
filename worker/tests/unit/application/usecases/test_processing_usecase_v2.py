@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock
 
 from common.application import schemas
@@ -22,11 +23,13 @@ async def test_process_subtitling_success_notifies_and_processes() -> None:
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
+            created_at=datetime.now(),
         ),
         schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.SUBTITLE,
             path="subs.srt",
+            created_at=datetime.now(),
         ),
     ]
     params = TaskSubtitlingParamsDTO(font_size=24)
@@ -82,6 +85,7 @@ async def test_process_subtitling_missing_files_notifies_error() -> None:
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
+            created_at=datetime.now(),
         )
     ]
     params = TaskSubtitlingParamsDTO(font_size=18)
@@ -123,11 +127,13 @@ async def test_process_subtitling_processor_error_notifies_error() -> None:
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
+            created_at=datetime.now(),
         ),
         schemas.FileProcessingSchema(
             id=uuid.uuid4(),
             typeof=enums.FileType.SUBTITLE,
             path="subs.srt",
+            created_at=datetime.now(),
         ),
     ]
     params = TaskSubtitlingParamsDTO(font_size=12)
@@ -169,6 +175,7 @@ async def test_process_compression_success_notifies_and_processes() -> None:
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
+            created_at=datetime.now(),
         )
     ]
     params = TaskCompressionParamsDTO(level=CompressLevel.STRONG)
@@ -257,6 +264,7 @@ async def test_process_convertation_success_notifies_and_processes() -> None:
             id=uuid.uuid4(),
             typeof=enums.FileType.VIDEO,
             path="video.mp4",
+            created_at=datetime.now(),
         )
     ]
     params = TaskConvertationParamsDTO(to_format=VideoFormat.MKV)

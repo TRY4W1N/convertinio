@@ -10,6 +10,9 @@ from s3lib.proto import S3StorageProto
 from worker.application import ports
 from worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
 from worker.infrastructure.video_processor_v1.processor import VideoProcessorFFmpegV1
+from worker.infrastructure.video_processor_v2.join_video_processor import (
+    JoinOperationProcessor,
+)
 from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFmpegV2
 
 logger = get_logger()
@@ -54,5 +57,11 @@ class InfrastructureProvider(Provider):
         return VideoProcessorFFmpegV1()
 
     @provide(scope=Scope.APP)
-    def video_processor_v2(self) -> ports.VideoProcessorProtoV2:
-        return VideoProcessorFFmpegV2()
+    def join_operation_processor(self) -> JoinOperationProcessor:
+        return JoinOperationProcessor()
+
+    @provide(scope=Scope.APP)
+    def video_processor_v2(
+        self, join_operation_processor: JoinOperationProcessor
+    ) -> ports.VideoProcessorProtoV2:
+        return VideoProcessorFFmpegV2(video_processor=join_operation_processor)
