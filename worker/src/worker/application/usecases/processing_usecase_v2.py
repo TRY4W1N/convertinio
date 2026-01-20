@@ -317,8 +317,8 @@ class ProcessingUsecaseV2:
                     join_video_bytes=video_join_bytes,
                 )
                 main_video_bytes = result.content
-
-            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt}"
+            fmt = result.fmt.value.lower()
+            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{fmt}"
 
             await self.file_storage.upload(
                 path=result_path,

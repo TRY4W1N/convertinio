@@ -1,7 +1,9 @@
 import os
 from fractions import Fraction
+from typing import TypeVar
 
 import ffmpeg
+from ffmpeg.nodes import FilterableStream, InputStream
 from logs import get_logger
 
 from worker.infrastructure.video_processor_v1.tools.audio_silence import (
@@ -18,6 +20,8 @@ from worker.infrastructure.video_processor_v2.processor import (
 )
 
 logger = get_logger()
+
+T = TypeVar("T")
 
 
 class JoinOperationProcessor:
@@ -68,7 +72,8 @@ class JoinOperationProcessor:
             main_video_path = self._transcode(
                 input_path=main_video_path,
                 output_path=out,
-                target=target_params,
+                target_params=target_params,
+                current_params=main_file_info,
             )
 
         join_qual_target = _compare_target_with_current(
@@ -80,7 +85,8 @@ class JoinOperationProcessor:
             join_video_path = self._transcode(
                 input_path=join_video_path,
                 output_path=out,
-                target=target_params,
+                target_params=target_params,
+                current_params=join_file_info,
             )
 
         return (main_video_path, join_video_path)
@@ -205,64 +211,112 @@ class JoinOperationProcessor:
         *,
         input_path: str,
         output_path: str,
-        target: VideoInfo,
+        target_params: VideoInfo,
+        current_params: VideoInfo,
         vcodec: str = "libx264",
         acodec: str = "aac",
         crf: int = 18,
         preset: str = "slow",
     ) -> str:
-        inp = ffmpeg.input(input_path)
-
         if (
-            target.video_stream is None
-            or target.video_stream.width is None
-            or target.video_stream.height is None
+            target_params.video_stream is None
+            or target_params.video_stream.width is None
+            or target_params.video_stream.height is None
+            or current_params.video_stream is None
+            or current_params.video_stream.width is None
+            or current_params.video_stream.height is None
         ):
             raise RuntimeError("Target missing width/height for transcode")
 
-        tgt_w = int(target.video_stream.width)
-        tgt_h = int(target.video_stream.height)
+        target_width = int(target_params.video_stream.width)
+        target_height = int(target_params.video_stream.height)
 
-        v = inp.video.filter("setpts", "PTS-STARTPTS").filter("scale", tgt_w, tgt_h)
+        current_width = int(current_params.video_stream.width)
+        current_height = int(current_params.video_stream.height)
 
-        if target.video_stream.fps:
-            v = v.filter("fps", str(target.video_stream.fps))
+        inp = ffmpeg.input(input_path)
 
-        if target.video_stream.pix_fmt:
-            v = v.filter("format", target.video_stream.pix_fmt)
+        v = self._build_scale_filter(
+            inp=inp,
+            cur_w=current_width,
+            cur_h=current_height,
+            tgt_w=target_width,
+            tgt_h=target_height,
+        )
 
-        if target.video_stream.sample_aspect_ratio:
-            v = v.filter("setsar", target.video_stream.sample_aspect_ratio)
-        if target.video_stream.display_aspect_ratio:
-            v = v.filter("setdar", target.video_stream.display_aspect_ratio)
+        v = v.filter("setpts", "PTS-STARTPTS")
+
+        if target_params.video_stream.fps:
+            v = v.filter("fps", str(target_params.video_stream.fps))
+
+        if target_params.video_stream.pix_fmt:
+            v = v.filter("format", target_params.video_stream.pix_fmt)
+
+        if target_params.video_stream.sample_aspect_ratio:
+            v = v.filter("setsar", target_params.video_stream.sample_aspect_ratio)
+        if target_params.video_stream.display_aspect_ratio:
+            v = v.filter("setdar", target_params.video_stream.display_aspect_ratio)
 
         output_kwargs = {
             "vcodec": vcodec,
             "crf": crf,
             "preset": preset,
-            "pix_fmt": target.video_stream.pix_fmt or "yuv420p",
+            "pix_fmt": target_params.video_stream.pix_fmt or "yuv420p",
         }
 
-        if target.audio_stream:
-            sample_fmt = target.audio_stream.sample_fmt or "fltp"
-            sample_rate = (
-                int(target.audio_stream.sample_rate)
-                if target.audio_stream.sample_rate
-                else 48000
+        if current_params.audio_stream:
+            target_audio = target_params.audio_stream
+            current_audio = current_params.audio_stream
+
+            def pick_param_or_default(*values: T | None, default: T) -> T:
+                for v in values:
+                    if v is not None:
+                        return v
+                return default
+
+            sample_fmt = pick_param_or_default(
+                target_audio.sample_fmt if target_audio else None,
+                current_audio.sample_fmt if current_audio else None,
+                default="fltp",
             )
-            ch_layout = target.audio_stream.channel_layout or (
-                "stereo" if (target.audio_stream.channels or 2) >= 2 else "mono"
+
+            sample_rate = int(
+                pick_param_or_default(
+                    target_audio.sample_rate if target_audio else None,
+                    current_audio.sample_rate if current_audio else None,
+                    default=48000,
+                )
+            )
+
+            channels = int(
+                pick_param_or_default(
+                    target_audio.channels if target_audio else None,
+                    current_audio.channels if current_audio else None,
+                    default=2,
+                )
+            )
+
+            channel_layout = pick_param_or_default(
+                target_audio.channel_layout if target_audio else None,
+                current_audio.channel_layout if current_audio else None,
+                default="stereo" if channels >= 2 else "mono",
+            )
+
+            audio_bitrate = pick_param_or_default(
+                target_audio.bit_rate if target_audio else None,
+                current_audio.bit_rate if current_audio else None,
+                default="128k",
             )
 
             a = inp.audio.filter(
                 "aformat",
                 sample_fmts=sample_fmt,
                 sample_rates=sample_rate,
-                channel_layouts=ch_layout,
+                channel_layouts=channel_layout,
             ).filter("asetpts", "PTS-STARTPTS")
 
             output_kwargs["acodec"] = acodec
-            output_kwargs["audio_bitrate"] = target.audio_stream.bit_rate or "128k"
+            output_kwargs["audio_bitrate"] = audio_bitrate
 
             stmt = ffmpeg.output(v, a, output_path, **output_kwargs).overwrite_output()
 
@@ -277,6 +331,45 @@ class JoinOperationProcessor:
             raise RuntimeError(f"ffmpeg transcode failed: {msg}") from e
 
         return output_path
+
+    def _build_scale_filter(
+        self,
+        *,
+        inp: InputStream,
+        cur_w: int,
+        cur_h: int,
+        tgt_w: int,
+        tgt_h: int,
+    ) -> FilterableStream:
+        def is_horizontal(w: int, h: int) -> bool:
+            return w >= h
+
+        cur_horizontal = is_horizontal(cur_w, cur_h)
+        tgt_horizontal = is_horizontal(tgt_w, tgt_h)
+
+        if cur_horizontal and tgt_horizontal:
+            return inp.video.filter("scale", tgt_w, tgt_h)
+
+        if not cur_horizontal and tgt_horizontal:
+            scale_factor = tgt_h / cur_h
+            new_w = int(round(cur_w * scale_factor))
+
+            bg = (
+                inp.video.filter("scale", tgt_w, tgt_h).filter(
+                    "boxblur", 40, 1
+                )  # 40 - Blur background
+            )
+
+            fg = inp.video.filter("scale", new_w, tgt_h)
+
+            return ffmpeg.overlay(
+                bg,
+                fg,
+                x="(main_w-overlay_w)/2",
+                y="(main_h-overlay_h)/2",
+            )
+
+        return inp.video.filter("scale", tgt_w, tgt_h)
 
 
 def _compare_target_with_current(
@@ -399,9 +492,8 @@ def _build_target_from_two(
     target = VideoInfo(video_stream=target_video)
     target.video_format = main.video_format
 
-    if not main.audio_stream and not join.audio_stream:
+    if main.audio_stream is None and join.audio_stream is None:
         return target
-
     target_audio = AudioStreamInfo()
 
     def pick_sample_rate(*values: int | None) -> int | None:
@@ -467,4 +559,5 @@ def _build_target_from_two(
     target_audio.channels = channels
     target_audio.channel_layout = channel_layout
 
+    target.audio_stream = target_audio
     return target

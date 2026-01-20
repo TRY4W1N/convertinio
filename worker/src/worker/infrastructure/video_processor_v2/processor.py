@@ -346,7 +346,7 @@ class VideoProcessorFFmpegV2:
             join_file_info = _get_video_info(input_path=join_video_path)
 
             output_format = _get_video_type(input_path=main_video_path)
-            output_path = os.path.join(tmpdir, f"output.{output_format}")
+            output_path = os.path.join(tmpdir, f"output.{output_format.value.lower()}")
 
             result = self._video_processor.concat(
                 main_file_path=main_video_path,
