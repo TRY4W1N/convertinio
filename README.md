@@ -14,6 +14,3 @@ pre-commit install
 make build
 make run
 ```
-
-
-"Check pre-commit hook asdd "
