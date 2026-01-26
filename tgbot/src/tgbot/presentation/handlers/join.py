@@ -6,7 +6,7 @@ from aiogram.types import Message
 from dishka import AsyncContainer
 from logs.func import get_logger
 
-from tgbot.application.usecases.joining import JoinVideoUsecase
+from tgbot.application.usecases.join import JoinVideoUsecase
 from tgbot.infrastructure.manager_client.errors import (
     ManagerClientTelegramFileTooLargeError,
     ManagerClientUnauthorizedError,

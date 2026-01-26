@@ -150,11 +150,15 @@ class JoinOperationProcessor:
 
             join_audio = join_input.audio.filter("asetpts", "PTS-STARTPTS")
 
-            concat_node = ffmpeg.concat(
-                main_video, main_audio, join_video, join_audio, v=1, a=1, n=2
+            concat_node = ffmpeg.filter(
+                [main_video, main_audio, join_video, join_audio],
+                "concat",
+                n=2,
+                v=1,
+                a=1,
             )
-
-            stmt = concat_node.output(
+            stmt = ffmpeg.output(
+                concat_node,
                 output,
                 vcodec="libx264",
                 acodec="aac",

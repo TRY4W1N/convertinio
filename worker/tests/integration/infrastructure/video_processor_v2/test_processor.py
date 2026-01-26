@@ -8,6 +8,7 @@ from common.domain.dto import (
     TaskSubtitlingParamsDTO,
 )
 from common.domain.enums import CompressLevel, VideoFormat
+from worker.infrastructure.video_processor_v2.ffmpeg_helpers import get_video_info
 
 from tests.integration.infrastructure.video_processor_v2.const import (
     ASSETS_DIR,
@@ -109,3 +110,96 @@ def test_process_convertation(
     output_duration = float(output_probe["format"]["duration"])
     assert "matroska" in format_name.split(",")
     assert abs(output_duration - input_duration) <= 1.0
+
+
+# pytest worker/tests/integration/infrastructure/video_processor_v2/test_processor.py::test_process_join_all_video_with_audio_ok -v -s
+def test_process_join_all_video_with_audio_ok(
+    tmp_path: Path, video_processor: VideoProcessorFFmpegV2) -> None:
+    # Arrange
+    main_video_path = ASSETS_DIR / "video" / "video_vertical_cat.mp4"
+    join_video_path = ASSETS_DIR / "video" / "video_1.MP4"
+
+    main_info = get_video_info(str(main_video_path))
+    join_info = get_video_info(str(join_video_path))
+
+    main_video_bytes = main_video_path.read_bytes()
+    join_video_bytes = join_video_path.read_bytes()
+    task_id = uuid.uuid4()
+
+    # Act
+    result = video_processor.process_join(
+        task_id=task_id,
+        main_video_bytes=main_video_bytes,
+        join_video_bytes=join_video_bytes,
+    )
+    # Assert
+    assert isinstance(result.content, bytes)
+    assert result.content
+    output_path = tmp_path / "output.mp4"
+    output_path.write_bytes(result.content)
+    result_info = get_video_info(str(output_path))
+    expected = float(main_info.duration) + float(join_info.duration) # type: ignore[arg-type]
+    assert abs(float(result_info.duration) - expected) < 0.1 # type: ignore[arg-type]
+    assert result_info.audio_stream is not None
+
+
+
+# pytest worker/tests/integration/infrastructure/video_processor_v2/test_processor.py::test_process_join_all_video_without_audio_ok -v -s
+def test_process_join_all_video_without_audio_ok(
+    tmp_path: Path, video_processor: VideoProcessorFFmpegV2) -> None:
+    # Arrange
+    main_video_path = ASSETS_DIR / "video" / "video_horizontal_silent.mp4"
+    join_video_path = ASSETS_DIR / "video" / "video_vertical_silent.mp4"
+
+    main_info = get_video_info(str(main_video_path))
+    join_info = get_video_info(str(join_video_path))
+
+    main_video_bytes = main_video_path.read_bytes()
+    join_video_bytes = join_video_path.read_bytes()
+    task_id = uuid.uuid4()
+
+    # Act
+    result = video_processor.process_join(
+        task_id=task_id,
+        main_video_bytes=main_video_bytes,
+        join_video_bytes=join_video_bytes,
+    )
+    # Assert
+    assert isinstance(result.content, bytes)
+    assert result.content
+    output_path = tmp_path / "output.mp4"
+    output_path.write_bytes(result.content)
+    result_info = get_video_info(str(output_path))
+    expected = float(main_info.duration) + float(join_info.duration) # type: ignore[arg-type]
+    assert abs(float(result_info.duration) - expected) < 0.1 # type: ignore[arg-type]
+    assert result_info.audio_stream is not None
+
+# pytest worker/tests/integration/infrastructure/video_processor_v2/test_processor.py::test_process_join_one_video_without_audio_ok -v -s
+def test_process_join_one_video_without_audio_ok(
+    tmp_path: Path, video_processor: VideoProcessorFFmpegV2) -> None:
+    # Arrange
+    main_video_path = ASSETS_DIR / "video" / "video_horizontal_silent.mp4"
+    join_video_path = ASSETS_DIR / "video" / "video_vertical_cat.mp4"
+
+    main_info = get_video_info(str(main_video_path))
+    join_info = get_video_info(str(join_video_path))
+
+    main_video_bytes = main_video_path.read_bytes()
+    join_video_bytes = join_video_path.read_bytes()
+    task_id = uuid.uuid4()
+
+    # Act
+    result = video_processor.process_join(
+        task_id=task_id,
+        main_video_bytes=main_video_bytes,
+        join_video_bytes=join_video_bytes,
+    )
+    # Assert
+    assert isinstance(result.content, bytes)
+    assert result.content
+    output_path = tmp_path / "output.mp4"
+    output_path.write_bytes(result.content)
+    result_info = get_video_info(str(output_path))
+    expected = float(main_info.duration) + float(join_info.duration) # type: ignore[arg-type]
+    assert abs(float(result_info.duration) - expected) < 0.1 # type: ignore[arg-type]
+    assert result_info.audio_stream is not None

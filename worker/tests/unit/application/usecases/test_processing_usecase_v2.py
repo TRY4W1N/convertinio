@@ -343,3 +343,149 @@ async def test_process_convertation_missing_video_notifies_error() -> None:
     assert file_storage.download.await_count == 0
     assert file_storage.upload.await_count == 0
     video_processor.process_convertation.assert_not_called()
+
+
+async def test_process_join_video_wrong_type_error() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    first_file = schemas.FileProcessingSchema(
+        id=uuid.uuid4(),
+        typeof=enums.FileType.VIDEO,
+        path="video1.mp4",
+        created_at=datetime.now(),
+    )
+    second_file = schemas.FileProcessingSchema(
+        id=uuid.uuid4(),
+        typeof=enums.FileType.SUBTITLE,
+        path="audio1.mp3",
+        created_at=datetime.now(),
+    )
+    files = [first_file, second_file]
+    video_processor = MagicMock()
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
+    )
+
+    # Act
+    await usecase.process_video_joining(task_id=task_id, files=files)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.VIDEO_JOINING
+    assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.type == enums.TaskType.VIDEO_JOINING
+    assert "has wrong type" in second_message.msg
+    assert second_message.result is None
+
+
+async def test_process_join_video_ok() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    first_file = schemas.FileProcessingSchema(
+        id=uuid.uuid4(),
+        typeof=enums.FileType.VIDEO,
+        path="video1.mp4",
+        created_at=datetime.now(),
+    )
+    second_file = schemas.FileProcessingSchema(
+        id=uuid.uuid4(),
+        typeof=enums.FileType.VIDEO,
+        path="video2.mp4",
+        created_at=datetime.now(),
+    )
+    files = [first_file, second_file]
+    video_processor = MagicMock()
+    video_processor.process_video_joining.return_value = VideoProcessingResultDTO(
+        content=b"joined",
+        fmt=VideoFormat.MP4,
+    )
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    file_storage.download = AsyncMock(side_effect=[b"video1", b"video2"])
+    file_storage.upload = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
+    )
+
+    # Act
+    await usecase.process_video_joining(task_id=task_id, files=files)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.VIDEO_JOINING
+    assert second_message.status == enums.TaskStatus.SUCCESS
+    assert second_message.type == enums.TaskType.VIDEO_JOINING
+    assert second_message.result is not None
+    assert second_message.result.video_path.startswith(f"result/{task_id}/")
+    file_storage.download.assert_any_await("video1.mp4")
+    file_storage.download.assert_any_await("video2.mp4")
+    assert file_storage.upload.await_count == 1
+    upload_kwargs = file_storage.upload.await_args.kwargs
+    assert upload_kwargs["ttl_seconds"] == 172800
+    assert upload_kwargs["path"].startswith(f"result/{task_id}/")
+    video_processor.process_join.assert_called_once_with(
+        task_id=task_id,
+        main_video_bytes=b"video1",
+        join_video_bytes=b"video2",
+    )
+
+
+async def test_process_join_video_processor_error() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    first_file = schemas.FileProcessingSchema(
+        id=uuid.uuid4(),
+        typeof=enums.FileType.VIDEO,
+        path="video1.mp4",
+        created_at=datetime.now(),
+    )
+    second_file = schemas.FileProcessingSchema(
+        id=uuid.uuid4(),
+        typeof=enums.FileType.VIDEO,
+        path="video2.mp4",
+        created_at=datetime.now(),
+    )
+    files = [first_file, second_file]
+    video_processor = MagicMock()
+    video_processor.process_join.side_effect = RuntimeError("join error")
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    file_storage.download = AsyncMock(side_effect=[b"video1", b"video2"])
+    file_storage.upload = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
+    )
+
+    # Act
+    await usecase.process_video_joining(task_id=task_id, files=files)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.VIDEO_JOINING
+    assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.type == enums.TaskType.VIDEO_JOINING
+    assert second_message.msg == "Task processing error"
+    assert second_message.result is None

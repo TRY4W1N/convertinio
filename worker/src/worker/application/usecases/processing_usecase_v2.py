@@ -256,7 +256,6 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
     ) -> None:
         files = sorted(files, key=lambda x: x.created_at)
-
         try:
             logger.info(
                 "Start processing join task",
@@ -269,31 +268,10 @@ class ProcessingUsecaseV2:
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
-
-            main_video = files[0]
-            if not main_video.typeof == enums.FileType.VIDEO:
-                logger.error(
-                    "Missing files for join task",
-                    task_id=str(task_id),
-                    task_type=enums.TaskType.VIDEO_JOINING.name,
-                    has_video=False,
-                )
-                await self.task_notifier.notify(
-                    message=schemas.TaskNotifyResult(
-                        id=task_id,
-                        type=enums.TaskType.VIDEO_JOINING,
-                        status=enums.TaskStatus.ERROR,
-                        msg="Missing files for join task",
-                    )
-                )
-                return
-
-            main_video_bytes = await self.file_storage.download(main_video.path)
-            videos_for_join = files[1:]
-            for video in videos_for_join:
-                if not video.typeof == enums.FileType.VIDEO:
+            for file in files:
+                if not file.typeof == enums.FileType.VIDEO:
                     logger.error(
-                        "Missing files for join task",
+                        f"{file} has wrong type",
                         task_id=str(task_id),
                         task_type=enums.TaskType.VIDEO_JOINING.name,
                         has_video=False,
@@ -303,10 +281,15 @@ class ProcessingUsecaseV2:
                             id=task_id,
                             type=enums.TaskType.VIDEO_JOINING,
                             status=enums.TaskStatus.ERROR,
-                            msg="Missing files for join task",
+                            msg=f"{file} has wrong type",
                         )
                     )
                     return
+
+            main_video = files[0]
+            main_video_bytes = await self.file_storage.download(main_video.path)
+            videos_for_join = files[1:]
+            for video in videos_for_join:
                 video_join_bytes = await self.file_storage.download(video.path)
 
                 result = self.video_processor.process_join(
@@ -317,7 +300,6 @@ class ProcessingUsecaseV2:
                 main_video_bytes = result.content
             fmt = result.fmt.value.lower()
             result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{fmt}"
-
             await self.file_storage.upload(
                 path=result_path,
                 content=result.content,

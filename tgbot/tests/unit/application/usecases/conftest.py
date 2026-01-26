@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 
 import pytest
+from tgbot.application.usecases.join import JoinVideoUsecase
 
 from tests.unit.application.usecases.stub import FakeManagerClient
 from tgbot.application.usecases import (
@@ -46,3 +47,8 @@ def compression_usecase(manager_client: FakeManagerClient) -> CompressionUsecase
 @pytest.fixture()
 def convertation_usecase(manager_client: FakeManagerClient) -> ConvertationUsecase:
     return ConvertationUsecase(manager_client)
+
+
+@pytest.fixture()
+def join_usecase(manager_client: FakeManagerClient) -> JoinVideoUsecase:
+    return JoinVideoUsecase(manager_client)

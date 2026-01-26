@@ -9,20 +9,15 @@ from common.domain.dto import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
 )
-from common.domain.enums import CompressLevel, VideoFormat
+from common.domain.enums import CompressLevel
 from logs import get_logger
 
 from worker.application.ports.processor import VideoProcessor
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
-from worker.infrastructure.video_processor_v2.dto.video import (
-    AudioStreamInfo,
-    VideoInfo,
-    VideoStreamInfo,
-)
+from worker.infrastructure.video_processor_v2.ffmpeg_helpers import get_video_info, get_video_type, run_ffmpeg
+
 
 logger = get_logger()
-
-from worker.infrastructure.video_processor_v2.ffmpeg_helpers import get_video_info, get_video_type, run_ffmpeg
 
 
 _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
@@ -33,10 +28,6 @@ _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
     CompressLevel.ULTRA: {"preset": "veryslow", "crf": 32, "audio_bitrate": "48k"},
     CompressLevel.SHAKAL: {"preset": "ultrafast", "crf": 44, "audio_bitrate": "16k"},
 }
-
-
-# ffmpeg helpers moved to ffmpeg_helpers.py (infra-level, reusable)
-
 
 class VideoProcessorFFmpegV2:
     def __init__(self, *, video_processor: VideoProcessor) -> None:
