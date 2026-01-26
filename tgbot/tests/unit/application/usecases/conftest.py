@@ -1,7 +1,6 @@
 from uuid import UUID, uuid4
 
 import pytest
-from tgbot.application.usecases.join import JoinVideoUsecase
 
 from tests.unit.application.usecases.stub import FakeManagerClient
 from tgbot.application.usecases import (
@@ -10,6 +9,7 @@ from tgbot.application.usecases import (
     RegisterTelegramUsecase,
     SubtitlingUsecase,
 )
+from tgbot.application.usecases.join import JoinVideoUsecase
 
 
 @pytest.fixture()

@@ -1,10 +1,10 @@
 import pytest
+from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 
 from worker.infrastructure.video_processor_v2.join_video_processor import (
     JoinOperationProcessor,
 )
 from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFmpegV2
-from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 
 
 @pytest.fixture

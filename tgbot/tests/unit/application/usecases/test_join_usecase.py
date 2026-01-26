@@ -1,10 +1,10 @@
-import pytest
 from uuid import UUID
-from common.domain.enums import TaskType, FileType
+
+import pytest
+from common.domain.enums import FileType, TaskType
 
 from tests.unit.application.usecases.stub import FakeManagerClient
 from tgbot.application.usecases.join import JoinVideoUsecase
-
 
 
 @pytest.mark.asyncio()
@@ -42,7 +42,7 @@ async def test_mark_ready_calls_manager_client(
     # Assert
     assert manager_client.ready_ids == [task_id]
     assert manager_client.ready_telegram_ids == [user_id]
-    
+
 
 @pytest.mark.asyncio()
 async def test_mark_reject_calls_manager_client(

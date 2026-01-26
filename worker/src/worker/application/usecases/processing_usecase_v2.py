@@ -271,10 +271,10 @@ class ProcessingUsecaseV2:
             for file in files:
                 if not file.typeof == enums.FileType.VIDEO:
                     logger.error(
-                        f"{file} has wrong type",
+                        "%s has wrong type",
+                        file,
                         task_id=str(task_id),
                         task_type=enums.TaskType.VIDEO_JOINING.name,
-                        has_video=False,
                     )
                     await self.task_notifier.notify(
                         message=schemas.TaskNotifyResult(

@@ -1,13 +1,13 @@
 from typing import TypeVar
-import ffmpeg
 
+import ffmpeg
 from common.domain.enums import VideoFormat
+
 from worker.infrastructure.video_processor_v2.dto.video import (
     AudioStreamInfo,
     VideoInfo,
     VideoStreamInfo,
 )
-
 
 T = TypeVar("T")
 
@@ -25,7 +25,6 @@ def compare_target_with_current(
         current_params.video_stream == target_params.video_stream
         and current_params.audio_stream == target_params.audio_stream
     )
-
 
 
 def is_horizontal(v: VideoStreamInfo) -> bool:
@@ -109,6 +108,7 @@ def parse_ratio_string_or_none(s: str | None = None) -> float | None:
         return float(s)
     except Exception:
         return None
+
 
 def effective_dar_float(
     width: int, height: int, sar: str | None = None, dar: str | None = None

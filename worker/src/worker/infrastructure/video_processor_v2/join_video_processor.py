@@ -13,14 +13,24 @@ from worker.infrastructure.video_processor_v2.dto.video import (
     VideoInfo,
     VideoStreamInfo,
 )
-from worker.infrastructure.video_processor_v2.ffmpeg_helpers import compare_target_with_current, effective_dar_float, get_channels_from_two, int_or_default, is_horizontal, pick_param_or_default, pick_sample_rate, safe_fps, get_video_info, get_video_type, safe_int, scaled_width_to_height
-
+from worker.infrastructure.video_processor_v2.ffmpeg_helpers import (
+    compare_target_with_current,
+    effective_dar_float,
+    get_channels_from_two,
+    get_video_info,
+    get_video_type,
+    int_or_default,
+    is_horizontal,
+    pick_param_or_default,
+    pick_sample_rate,
+    safe_fps,
+    scaled_width_to_height,
+)
 
 logger = get_logger()
 
 
 class JoinOperationProcessor:
-
     def __init__(self, blur_strength: int) -> None:
         self.blur_strength = blur_strength
 
@@ -332,8 +342,6 @@ class JoinOperationProcessor:
         tgt_w: int,
         tgt_h: int,
     ) -> FilterableStream:
-
-
         cur_horizontal = cur_w >= cur_h
         tgt_horizontal = tgt_w >= tgt_h
 
