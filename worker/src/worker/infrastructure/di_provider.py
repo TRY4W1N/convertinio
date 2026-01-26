@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterable
 
 from common.broker import QUEUE_TASK_NOTIFY, QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
+from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 from dishka import Provider, Scope, provide
 from logs import get_logger
 from rmqlib import RMQBroker, RMQConfig
@@ -58,7 +59,7 @@ class InfrastructureProvider(Provider):
 
     @provide(scope=Scope.APP)
     def join_operation_processor(self) -> JoinOperationProcessor:
-        return JoinOperationProcessor()
+        return JoinOperationProcessor(blur_strength=DEFAULT_BLUR_STRENGTH)
 
     @provide(scope=Scope.APP)
     def video_processor_v2(

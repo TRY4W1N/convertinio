@@ -7,7 +7,6 @@ from common.domain.dto import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
-    TaskVideoJoiningParamsDTO,
 )
 from logs import get_logger
 from s3lib.proto import S3StorageProto
@@ -255,7 +254,6 @@ class ProcessingUsecaseV2:
         self,
         task_id: uuid.UUID,
         files: list[schemas.FileProcessingSchema],
-        params: TaskVideoJoiningParamsDTO,
     ) -> None:
         files = sorted(files, key=lambda x: x.created_at)
 

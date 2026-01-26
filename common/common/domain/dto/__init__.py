@@ -3,7 +3,6 @@ from common.domain.dto.task_params import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
-    TaskVideoJoiningParamsDTO,
 )
 
 __all__ = [
@@ -11,5 +10,4 @@ __all__ = [
     "TaskConvertationParamsDTO",
     "TaskSubtitlingParamsDTO",
     "TaskVideoCuttingParamsDTO",
-    "TaskVideoJoiningParamsDTO",
 ]

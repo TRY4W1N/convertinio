@@ -19,10 +19,5 @@ class TaskConvertationParamsDTO:
 
 
 @dataclass(slots=True, frozen=True)
-class TaskVideoJoiningParamsDTO:
-    video_order_list: list[str]
-
-
-@dataclass(slots=True, frozen=True)
 class TaskVideoCuttingParamsDTO:
     pass

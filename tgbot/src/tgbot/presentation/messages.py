@@ -66,8 +66,8 @@ PARAM_LABELS: dict[str, str] = {
     "to_format": "Итоговый формат",
 }
 
-JOIN_SEND_MAIN_VIDEOS_TEXT = "Отправьте основное видео"
-JOIN_SEND_VIDEO_LIST_TEXT = "Отправляйте видео в порядке присоединения к основному видео"
+JOIN_SEND_MAIN_VIDEOS_TEXT = "Отправьте видео, которое будет эталонным по параметрам"
+JOIN_SEND_VIDEO_LIST_TEXT = "Отправляйте видео в порядке присоединения к первому видео"
 JOIN_SEND_VIDEO_TEXT = "Отправьте видео для присоединения"
 JOIN_MORE_VIDEO_TEXT = "Добавить ещё видео"
 

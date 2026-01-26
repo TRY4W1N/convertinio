@@ -22,6 +22,8 @@ from worker.infrastructure.video_processor_v2.dto.video import (
 
 logger = get_logger()
 
+from worker.infrastructure.video_processor_v2.ffmpeg_helpers import get_video_info, get_video_type, run_ffmpeg
+
 
 _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
     CompressLevel.LIGHT: {"preset": "fast", "crf": 18, "audio_bitrate": "192k"},
@@ -33,99 +35,7 @@ _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
 }
 
 
-def _get_video_info(input_path: str) -> VideoInfo:
-    def _safe_int(x: str | None = None) -> int | None:
-        try:
-            if x is None:
-                return None
-            return int(x)
-        except Exception:
-            return None
-
-    try:
-        info = ffmpeg.probe(input_path)
-    except ffmpeg.Error as e:
-        stderr = getattr(e, "stderr", None)
-        msg = stderr.decode("utf-8", errors="ignore") if stderr else str(e)
-        raise RuntimeError(f"ffprobe failed for {input_path}:\n{msg}") from e
-
-    video_info = VideoInfo()
-
-    fmt = info.get("format", {}) or {}
-    video_info.duration = fmt.get("duration")
-    video_info.video_format = _get_video_type(input_path=input_path)
-    video_info.format_name = fmt.get("format_name")
-    video_info.format_long_name = fmt.get("format_long_name")
-
-    streams = info.get("streams", []) or []
-    video_stream = None
-    audio_stream = None
-    if not streams:
-        return video_info
-
-    for s in streams:
-        codec_type = s.get("codec_type")
-        if codec_type == "video" and video_stream is None:
-            if not video_info.duration:
-                video_info.duration = s.get("duration")
-            video_stream = VideoStreamInfo()
-            video_stream.width = _safe_int(s.get("width"))
-            video_stream.height = _safe_int(s.get("height"))
-            video_stream.pix_fmt = s.get("pix_fmt")
-            video_stream.sample_aspect_ratio = s.get("sample_aspect_ratio")
-            video_stream.display_aspect_ratio = s.get("display_aspect_ratio")
-
-            video_info.video_stream = video_stream
-
-        elif codec_type == "audio" and audio_stream is None:
-            audio_stream = AudioStreamInfo()
-            audio_stream.sample_rate = _safe_int(s.get("sample_rate"))
-            audio_stream.channels = _safe_int(s.get("channels"))
-            audio_stream.channel_layout = s.get("channel_layout")
-            audio_stream.sample_fmt = s.get("sample_fmt")
-            audio_stream.bit_rate = s.get("bit_rate")
-            video_info.audio_stream = audio_stream
-    return video_info
-
-
-def _get_video_type(input_path: str) -> VideoFormat:
-    if not input_path:
-        raise ValueError("Video path is absent")
-    try:
-        probe = ffmpeg.probe(input_path)
-    except ffmpeg.Error as e:
-        stderr = getattr(e, "stderr", None)
-        msg = stderr.decode(errors="ignore") if stderr else str(e)
-        raise RuntimeError(f"ffprobe failed: {msg}") from e
-
-    format_info = probe.get("format", {})
-    format_names = format_info.get("format_name")
-    if not format_names:
-        raise ValueError("Unable to detect video format")
-
-    format_tags = format_info.get("tags", {})
-    if isinstance(format_tags, dict):
-        major_brand = format_tags.get("major_brand")
-        if major_brand in {"isom", "mp41", "mp42", "iso6", "avc1"}:
-            return VideoFormat.MP4
-        if major_brand in {"qt"}:
-            return VideoFormat.MOV
-
-    candidates = [name.strip() for name in format_names.split(",")]
-    allowed = {v.value for v in VideoFormat}
-    for candidate in candidates:
-        if candidate in allowed:
-            return VideoFormat(candidate)
-    raise ValueError(f"Format is not allowed: {format_names}")
-
-
-def _run_ffmpeg(stmt: ffmpeg.nodes.OutputStream) -> None:
-    try:
-        stmt.run(capture_stdout=True, capture_stderr=True)
-    except ffmpeg.Error as e:
-        stderr = getattr(e, "stderr", None)
-        msg = stderr.decode(errors="ignore") if stderr else str(e)
-        raise RuntimeError(f"ffmpeg failed: {msg}") from e
+# ffmpeg helpers moved to ffmpeg_helpers.py (infra-level, reusable)
 
 
 class VideoProcessorFFmpegV2:
@@ -160,7 +70,7 @@ class VideoProcessorFFmpegV2:
             with open(subtitle_path, "wb") as subtitle_file:
                 subtitle_file.write(srt)
 
-            video_format = _get_video_type(input_path=input_path)
+            video_format = get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
                 video_format=video_format.value,
@@ -185,7 +95,7 @@ class VideoProcessorFFmpegV2:
                 vcodec="libx264",
                 acodec="copy",
             ).overwrite_output()
-            _run_ffmpeg(stmt)
+            run_ffmpeg(stmt)
 
             logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
@@ -225,7 +135,7 @@ class VideoProcessorFFmpegV2:
             with open(input_path, "wb") as video_file:
                 video_file.write(video)
 
-            video_format = _get_video_type(input_path=input_path)
+            video_format = get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
                 video_format=video_format.value,
@@ -249,7 +159,7 @@ class VideoProcessorFFmpegV2:
                 )
                 .overwrite_output()
             )
-            _run_ffmpeg(stmt)
+            run_ffmpeg(stmt)
 
             logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
@@ -296,7 +206,7 @@ class VideoProcessorFFmpegV2:
                 to_format=params.to_format.value,
             )
             stmt = ffmpeg.input(input_path).output(output_path).overwrite_output()
-            _run_ffmpeg(stmt)
+            run_ffmpeg(stmt)
 
             logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
@@ -342,10 +252,10 @@ class VideoProcessorFFmpegV2:
                 )
             )
 
-            main_file_info = _get_video_info(input_path=main_video_path)
-            join_file_info = _get_video_info(input_path=join_video_path)
+            main_file_info = get_video_info(input_path=main_video_path)
+            join_file_info = get_video_info(input_path=join_video_path)
 
-            output_format = _get_video_type(input_path=main_video_path)
+            output_format = get_video_type(input_path=main_video_path)
             output_path = os.path.join(tmpdir, f"output.{output_format.value.lower()}")
 
             result = self._video_processor.concat(
@@ -359,7 +269,8 @@ class VideoProcessorFFmpegV2:
             with open(result, "rb") as b:
                 data = b.read()
 
-            res = VideoProcessingResultDTO(content=data, fmt=output_format)
-            return res
         except Exception as err:
             raise ValueError(f"Join video execute error {err=}") from err
+
+        res = VideoProcessingResultDTO(content=data, fmt=output_format)
+        return res

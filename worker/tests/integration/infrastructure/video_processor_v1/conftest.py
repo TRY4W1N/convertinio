@@ -10,6 +10,7 @@ import ffmpeg
 import numpy as np
 import pytest
 from common.domain.enums import VideoFormat
+from worker.infrastructure.video_processor_v2.ffmpeg_helpers import get_video_info
 
 from tests.integration.infrastructure.video_processor_v1.dto import (
     VideoParametersTestDTO,
@@ -17,8 +18,6 @@ from tests.integration.infrastructure.video_processor_v1.dto import (
 from worker.infrastructure.video_processor_v1.tools.audio_silence import (
     impose_silence_audio_with_ffmpeg,
 )
-from worker.infrastructure.video_processor_v2.processor import _get_video_info
-
 
 @pytest.fixture(scope="function")
 def tmp_dir() -> Generator[str, None, None]:
@@ -100,7 +99,7 @@ def create_test_video(
             raise RuntimeError(f"FFmpeg failed:\n{stderr}") from err
 
         if not video_params.is_silent:
-            info = _get_video_info(input_path=video_path)
+            info = get_video_info(input_path=video_path)
             output_path = str(tmp_dir) + f"/{vn}_output_path.{video_params.video_format}"
             video_path = impose_silence_audio_with_ffmpeg(
                 input_filepath=video_path,

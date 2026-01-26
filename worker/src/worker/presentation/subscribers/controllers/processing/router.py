@@ -13,7 +13,6 @@ from common.domain.dto import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
-    TaskVideoJoiningParamsDTO,
 )
 from common.domain.enums import CompressLevel, TaskType, VideoFormat
 from dishka.integrations.faststream import FromDishka, inject
@@ -105,17 +104,9 @@ def _handler_for_task(
                 params=TaskConvertationParamsDTO(to_format=to_format),
             )
         case TaskType.VIDEO_JOINING:
-            raw = obj.params.get("video_order_list", [])
-            if raw is None:
-                video_order_list: list[str] = []
-            elif isinstance(raw, list):
-                video_order_list = [str(x) for x in raw]
-            else:
-                video_order_list = [str(raw)]
             return lambda: uc.process_video_joining(
                 task_id=obj.id,
                 files=obj.files,
-                params=TaskVideoJoiningParamsDTO(video_order_list=video_order_list),
             )
         case TaskType.VIDEO_CUTTING:
             return lambda: uc.process_video_cutting(
