@@ -3,7 +3,7 @@ from typing import Protocol
 from worker.infrastructure.video_processor_v2.dto.video import VideoInfo
 
 
-class VideoProcessor(Protocol):
+class JoinOperationProcessor(Protocol):
     def prepare_videos_for_concat(
         self, main_video_path: str, join_video_path: str, tmpdir: str
     ) -> tuple[str, str]: ...

@@ -14,10 +14,8 @@ async def test_create_task_ok(
     task_id: UUID,
     user_id: int,
 ) -> None:
-    # Arrange
     # Act
-    video_list = ["vid1", "vid2", "vid3"]
-    res = await join_usecase.create_task(user_id, video_list=video_list)
+    res = await join_usecase.create_task(user_id)
 
     # Assert
     assert res == task_id
@@ -25,7 +23,7 @@ async def test_create_task_ok(
     assert manager_client.created_telegram_ids == [user_id]
     payload = manager_client.created_payloads[0]
     assert payload.type == TaskType.VIDEO_JOINING
-    assert payload.params == {"video_order_list": video_list}
+    assert payload.params == {}
 
 
 @pytest.mark.asyncio()
@@ -35,7 +33,6 @@ async def test_mark_ready_calls_manager_client(
     task_id: UUID,
     user_id: int,
 ) -> None:
-    # Arrange
     # Act
     await join_usecase.mark_ready(task_id, user_id)
 
@@ -51,7 +48,6 @@ async def test_mark_reject_calls_manager_client(
     task_id: UUID,
     user_id: int,
 ) -> None:
-    # Arrange
     # Act
     await join_usecase.mark_reject(task_id, user_id)
 

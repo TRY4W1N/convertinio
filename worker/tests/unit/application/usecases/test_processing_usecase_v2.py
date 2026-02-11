@@ -9,6 +9,7 @@ from common.domain.dto import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
 )
+from common.domain.dto.task_params import TaskVideoJoiningParamsDTO
 from common.domain.enums import CompressLevel, VideoFormat
 
 from worker.application.usecases.processing_usecase_v2 import ProcessingUsecaseV2
@@ -372,8 +373,10 @@ async def test_process_join_video_wrong_type_error() -> None:
         upload_file_ttl=172800,
     )
 
+    mock_params = TaskVideoJoiningParamsDTO(video_list=["__noop__"])
+
     # Act
-    await usecase.process_video_joining(task_id=task_id, files=files)
+    await usecase.process_video_joining(task_id=task_id, files=files, params=mock_params)
 
     # Assert
     assert task_notifier.notify.await_count == 2
@@ -420,8 +423,10 @@ async def test_process_join_video_ok() -> None:
         upload_file_ttl=172800,
     )
 
+    mock_params = TaskVideoJoiningParamsDTO(video_list=["__noop__"])
+
     # Act
-    await usecase.process_video_joining(task_id=task_id, files=files)
+    await usecase.process_video_joining(task_id=task_id, files=files, params=mock_params)
 
     # Assert
     assert task_notifier.notify.await_count == 2
@@ -476,8 +481,10 @@ async def test_process_join_video_processor_error() -> None:
         upload_file_ttl=172800,
     )
 
+    mock_params = TaskVideoJoiningParamsDTO(video_list=["__noop__"])
+
     # Act
-    await usecase.process_video_joining(task_id=task_id, files=files)
+    await usecase.process_video_joining(task_id=task_id, files=files, params=mock_params)
 
     # Assert
     assert task_notifier.notify.await_count == 2

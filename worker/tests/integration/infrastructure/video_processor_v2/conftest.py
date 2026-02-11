@@ -10,4 +10,4 @@ from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFm
 @pytest.fixture
 def video_processor() -> VideoProcessorFFmpegV2:
     join_processor = JoinOperationProcessor(blur_strength=DEFAULT_BLUR_STRENGTH)
-    return VideoProcessorFFmpegV2(video_processor=join_processor)
+    return VideoProcessorFFmpegV2(join_processor=join_processor)

@@ -16,7 +16,7 @@ def impose_silence_audio_with_ffmpeg(
     output_path: str,
     video_params: VideoInfo,
 ) -> str:
-    logger.info("Impose silent audio for input_filepath=%s", input_filepath)
+    logger.info("Impose silent audio", input_path=input_filepath)
 
     assert video_params.duration
     video_duration = float(video_params.duration)

@@ -8,6 +8,7 @@ from common.domain.dto import (
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
 )
+from common.domain.dto.task_params import TaskVideoJoiningParamsDTO
 from logs import get_logger
 from s3lib.proto import S3StorageProto
 
@@ -254,6 +255,7 @@ class ProcessingUsecaseV2:
         self,
         task_id: uuid.UUID,
         files: list[schemas.FileProcessingSchema],
+        params: TaskVideoJoiningParamsDTO,
     ) -> None:
         files = sorted(files, key=lambda x: x.created_at)
         try:
@@ -271,8 +273,8 @@ class ProcessingUsecaseV2:
             for file in files:
                 if not file.typeof == enums.FileType.VIDEO:
                     logger.error(
-                        "%s has wrong type",
-                        file,
+                        "File has wrong type",
+                        file_id=file.id,
                         task_id=str(task_id),
                         task_type=enums.TaskType.VIDEO_JOINING.name,
                     )

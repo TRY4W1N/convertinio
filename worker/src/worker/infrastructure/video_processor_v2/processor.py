@@ -12,12 +12,14 @@ from common.domain.dto import (
 from common.domain.enums import CompressLevel
 from logs import get_logger
 
-from worker.application.ports.processor import VideoProcessor
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 from worker.infrastructure.video_processor_v2.ffmpeg_helpers import (
     get_video_info,
     get_video_type,
     run_ffmpeg,
+)
+from worker.infrastructure.video_processor_v2.ports.processor import (
+    JoinOperationProcessor,
 )
 
 logger = get_logger()
@@ -34,8 +36,8 @@ _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
 
 
 class VideoProcessorFFmpegV2:
-    def __init__(self, *, video_processor: VideoProcessor) -> None:
-        self._video_processor = video_processor
+    def __init__(self, *, join_processor: JoinOperationProcessor) -> None:
+        self._join_processor = join_processor
 
     def process_subtitling(
         self,
@@ -225,6 +227,10 @@ class VideoProcessorFFmpegV2:
         main_video_bytes: bytes,
         join_video_bytes: bytes,
     ) -> VideoProcessingResultDTO:
+        logger.debug(
+            "Starting video joining",
+            task_id=str(task_id),
+        )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
         logger.debug("Temporary directory created", tmpdir=tmpdir)
 
@@ -240,7 +246,7 @@ class VideoProcessorFFmpegV2:
                 join_file.write(join_video_bytes)
 
             main_video_path, join_video_path = (
-                self._video_processor.prepare_videos_for_concat(
+                self._join_processor.prepare_videos_for_concat(
                     main_video_path=main_video_path,
                     join_video_path=join_video_path,
                     tmpdir=tmpdir,
@@ -253,7 +259,7 @@ class VideoProcessorFFmpegV2:
             output_format = get_video_type(input_path=main_video_path)
             output_path = os.path.join(tmpdir, f"output.{output_format.value.lower()}")
 
-            result = self._video_processor.concat(
+            result = self._join_processor.concat(
                 main_file_path=main_video_path,
                 main_file_info=main_file_info,
                 join_video_path=join_video_path,

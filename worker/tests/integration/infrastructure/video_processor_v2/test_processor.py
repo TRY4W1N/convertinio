@@ -171,7 +171,7 @@ def test_process_join_all_video_without_audio_ok(
     result_info = get_video_info(str(output_path))
     expected = float(main_info.duration) + float(join_info.duration)  # type: ignore[arg-type]
     assert abs(float(result_info.duration) - expected) < 0.1  # type: ignore[arg-type]
-    assert result_info.audio_stream is not None
+    assert result_info.audio_stream is None
 
 
 def test_process_join_one_video_without_audio_ok(

@@ -14,6 +14,7 @@ from common.domain.dto import (
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
 )
+from common.domain.dto.task_params import TaskVideoJoiningParamsDTO
 from common.domain.enums import CompressLevel, TaskType, VideoFormat
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
@@ -107,6 +108,7 @@ def _handler_for_task(
             return lambda: uc.process_video_joining(
                 task_id=obj.id,
                 files=obj.files,
+                params=TaskVideoJoiningParamsDTO(video_list=["__noop__"]),
             )
         case TaskType.VIDEO_CUTTING:
             return lambda: uc.process_video_cutting(

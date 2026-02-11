@@ -65,4 +65,4 @@ class InfrastructureProvider(Provider):
     def video_processor_v2(
         self, join_operation_processor: JoinOperationProcessor
     ) -> ports.VideoProcessorProtoV2:
-        return VideoProcessorFFmpegV2(video_processor=join_operation_processor)
+        return VideoProcessorFFmpegV2(join_processor=join_operation_processor)

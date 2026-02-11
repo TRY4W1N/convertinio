@@ -5,9 +5,6 @@ import ffmpeg
 from ffmpeg.nodes import FilterableStream, InputNode
 from logs import get_logger
 
-from worker.infrastructure.video_processor_v1.tools.audio_silence import (
-    impose_silence_audio_with_ffmpeg,
-)
 from worker.infrastructure.video_processor_v2.dto.video import (
     AudioStreamInfo,
     VideoInfo,
@@ -23,8 +20,12 @@ from worker.infrastructure.video_processor_v2.ffmpeg_helpers import (
     is_horizontal,
     pick_param_or_default,
     pick_sample_rate,
+    run_ffmpeg,
     safe_fps,
     scaled_width_to_height,
+)
+from worker.infrastructure.video_processor_v2.tools.audio_silence import (
+    impose_silence_audio_with_ffmpeg,
 )
 
 logger = get_logger()
@@ -37,7 +38,7 @@ class JoinOperationProcessor:
     def prepare_videos_for_concat(
         self, main_video_path: str, join_video_path: str, tmpdir: str
     ) -> tuple[str, str]:
-        logger.info("Preparing videos for concat")
+        logger.debug("Preparing videos for concat")
 
         main_file_info = get_video_info(input_path=main_video_path)
         join_file_info = get_video_info(input_path=join_video_path)
@@ -178,7 +179,7 @@ class JoinOperationProcessor:
             ).overwrite_output()
 
             try:
-                stmt.run(capture_stdout=True, capture_stderr=True)
+                run_ffmpeg(stmt=stmt)
             except ffmpeg.Error as e:
                 stderr = getattr(e, "stderr", None)
                 msg = stderr.decode(errors="ignore") if stderr else str(e)
@@ -202,7 +203,7 @@ class JoinOperationProcessor:
             ).overwrite_output()
 
             try:
-                stmt.run(capture_stdout=True, capture_stderr=True)
+                run_ffmpeg(stmt=stmt)
             except ffmpeg.Error as e:
                 stderr = getattr(e, "stderr", None)
                 msg = stderr.decode(errors="ignore") if stderr else str(e)
@@ -325,7 +326,7 @@ class JoinOperationProcessor:
             stmt = ffmpeg.output(v, output_path, **output_kwargs).overwrite_output()
 
         try:
-            stmt.run(capture_stdout=True, capture_stderr=True)
+            run_ffmpeg(stmt=stmt)
         except ffmpeg.Error as e:
             stderr = getattr(e, "stderr", None)
             msg = stderr.decode(errors="ignore") if stderr else str(e)

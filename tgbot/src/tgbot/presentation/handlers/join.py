@@ -49,10 +49,10 @@ async def join_main_videos_handler(
         file_name = video.file_name or "video"
 
     data = await state.get_data()
-    video_list: list[str] = data.get("video_order_list", [])
-    video_list.append(file_id)
+    video_id_list: list[str] = data.get("video_id_list", [])
+    video_id_list.append(file_id)
     await state.update_data(
-        main_video_id=file_id, main_file_name=file_name, video_order_list=video_list
+        main_video_id=file_id, main_file_name=file_name, video_id_list=video_id_list
     )
 
     await state.set_state(JoinStates.waiting_join_video)
@@ -72,13 +72,13 @@ async def join_video_operator_handler(
         data = await state.get_data()
         main_file_name = data.get("main_file_name")
 
-        video_list = data.get("video_order_list", [])
+        video_id_list = data.get("video_id_list", [])
 
         await state.set_state(JoinStates.confirm)
         await message.answer(
             f"{messages.CONFIRM_TEXT}\n\n"
             f"Видео {main_file_name}\n\n"
-            f"Количество присоединяемых видео: {len(video_list) - 1}\n\n"
+            f"Количество присоединяемых видео: {len(video_id_list) - 1}\n\n"
             f"{messages.SEND_CONFIRM_TEXT}",
             reply_markup=confirm_keyboard(),
         )
@@ -105,10 +105,10 @@ async def join_video_handler(
         file_id = video.file_id
 
     data = await state.get_data()
-    video_list: list[str] = data.get("video_order_list", [])
-    video_list.append(file_id)
+    video_id_list: list[str] = data.get("video_id_list", [])
+    video_id_list.append(file_id)
 
-    await state.update_data(video_order_list=video_list)
+    await state.update_data(video_id_list=video_id_list)
 
     await state.set_state(JoinStates.waiting_join_video_operator)
     await message.answer(
@@ -125,14 +125,13 @@ async def join_confirm_handler(
 ) -> None:
     data = await state.get_data()
     main_video_id = data.get("main_video_id")
-    video_list: list[str] = data.get("video_order_list", [])
+    video_id_list: list[str] = data.get("video_id_list", [])
     user_id_value = user_id(message)
 
     await _create_task_and_request_video(
         message=message,
         state=state,
         container=container,
-        video_list=video_list,
     )
 
     data = await state.get_data()
@@ -143,7 +142,7 @@ async def join_confirm_handler(
         await message.answer(messages.GREETING_TEXT, reply_markup=task_type_keyboard())
         return
 
-    if not isinstance(main_video_id, str) or len(video_list) == 0:
+    if not isinstance(main_video_id, str) or len(video_id_list) == 0:
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         usecase = await container.get(JoinVideoUsecase)
         await _try_reject_task(usecase, task_id, user_id_value)
@@ -152,7 +151,7 @@ async def join_confirm_handler(
     usecase = await container.get(JoinVideoUsecase)
     try:
         await usecase.upload_telegram_files(
-            task_id=task_id, user_id=user_id_value, video_files_id=video_list
+            task_id=task_id, user_id=user_id_value, video_files_id=video_id_list
         )
     except ManagerClientUnauthorizedError:
         raise
@@ -255,12 +254,11 @@ async def _create_task_and_request_video(
     message: Message,
     state: FSMContext,
     container: AsyncContainer,
-    video_list: list[str],
 ) -> None:
     user_id_value = user_id(message)
     usecase = await container.get(JoinVideoUsecase)
     try:
-        task_id = await usecase.create_task(user_id=user_id_value, video_list=video_list)
+        task_id = await usecase.create_task(user_id=user_id_value)
     except ManagerClientUnauthorizedError:
         raise
     except ManagerClientUnavailableError:

@@ -63,6 +63,7 @@ from tgbot.presentation.keyboards import (
 from tgbot.presentation.states import (
     CompressionStates,
     ConvertationStates,
+    JoinStates,
     SubtitlingStates,
 )
 
@@ -220,10 +221,8 @@ async def test_task_type_handler_non_subtitling_shows_notice(
     await task_type_handler(message, state)
 
     # Assert
-    message.answer.assert_awaited_once_with(
-        messages.UNSUPPORTED_TASK_TEXT,
-        reply_markup=task_type_keyboard(),
-    )
+    assert state.state == JoinStates.waiting_main_videos
+    message.answer.assert_awaited_once_with(messages.JOIN_SEND_MAIN_VIDEOS_TEXT)
 
 
 @pytest.mark.asyncio()
