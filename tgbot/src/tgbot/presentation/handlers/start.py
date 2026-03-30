@@ -114,6 +114,13 @@ async def task_type_handler(
         await state.set_state(JoinStates.waiting_main_videos)
         await message.answer(messages.JOIN_SEND_MAIN_VIDEOS_TEXT)
         return
+    if task_type == TaskType.VIDEO_CUTTING:
+        await state.clear()
+        await message.answer(
+            messages.TASK_NOT_IMPLEMENTED_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
+        return
     await message.answer(
         messages.UNSUPPORTED_TASK_TEXT,
         reply_markup=task_type_keyboard(),

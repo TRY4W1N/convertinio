@@ -3,18 +3,13 @@ from typing import Any
 
 from common.application import schemas
 from common.broker import QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
-from common.domain.const import (
-    DEFAULT_COMPRESSION_LEVEL,
-    DEFAULT_CONVERTATION_FORMAT,
-    DEFAULT_SUBTITLE_FONT_SIZE,
-)
 from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
+    TaskVideoJoiningParamsDTO,
 )
-from common.domain.dto.task_params import TaskVideoJoiningParamsDTO
 from common.domain.enums import CompressLevel, TaskType, VideoFormat
 from dishka.integrations.faststream import FromDishka, inject
 from faststream import AckPolicy
@@ -62,55 +57,54 @@ def _handler_for_task(
 ) -> Callable[[], Awaitable[None]] | None:
     match obj.type:
         case TaskType.SUBTITLING:
-            font_size = obj.params.get("font_size")
-            if not isinstance(font_size, int):
-                font_size = DEFAULT_SUBTITLE_FONT_SIZE
-            params = TaskSubtitlingParamsDTO(font_size=font_size)
+            try:
+                subtitling_params = _build_subtitling_params(obj.params)
+            except (TypeError, ValueError) as exc:
+                return _invalid_params_handler(uc, obj, str(exc))
             return lambda: uc.process_subtitling(
                 task_id=obj.id,
                 files=obj.files,
-                params=params,
+                params=subtitling_params,
             )
         case TaskType.COMPRESSION:
-            raw_level = obj.params.get("level")
-            level: CompressLevel | None = None
-            if isinstance(raw_level, CompressLevel):
-                level = raw_level
-            elif isinstance(raw_level, str):
-                normalized_level = raw_level.upper()
-                level = CompressLevel.__members__.get(normalized_level)
-            if level is None:
-                level = DEFAULT_COMPRESSION_LEVEL
+            try:
+                compression_params = _build_compression_params(obj.params)
+            except (TypeError, ValueError) as exc:
+                return _invalid_params_handler(uc, obj, str(exc))
             return lambda: uc.process_compression(
                 task_id=obj.id,
                 files=obj.files,
-                params=TaskCompressionParamsDTO(level=level),
+                params=compression_params,
             )
         case TaskType.CONVERTATION:
-            raw_format = obj.params.get("to_format")
-            to_format: VideoFormat | None = None
-            if isinstance(raw_format, VideoFormat):
-                to_format = raw_format
-            elif isinstance(raw_format, str):
-                normalized_format = raw_format.lower()
-                try:
-                    to_format = VideoFormat(normalized_format)
-                except ValueError:
-                    to_format = None
-            if to_format is None:
-                to_format = DEFAULT_CONVERTATION_FORMAT
+            try:
+                convertation_params = _build_convertation_params(obj.params)
+            except (TypeError, ValueError) as exc:
+                return _invalid_params_handler(uc, obj, str(exc))
             return lambda: uc.process_convertation(
                 task_id=obj.id,
                 files=obj.files,
-                params=TaskConvertationParamsDTO(to_format=to_format),
+                params=convertation_params,
             )
         case TaskType.VIDEO_JOINING:
+            if obj.params:
+                return _invalid_params_handler(
+                    uc,
+                    obj,
+                    "VIDEO_JOINING task does not accept params",
+                )
             return lambda: uc.process_video_joining(
                 task_id=obj.id,
                 files=obj.files,
-                params=TaskVideoJoiningParamsDTO(video_list=["__noop__"]),
+                params=TaskVideoJoiningParamsDTO(),
             )
         case TaskType.VIDEO_CUTTING:
+            if obj.params:
+                return _invalid_params_handler(
+                    uc,
+                    obj,
+                    "VIDEO_CUTTING task does not accept params",
+                )
             return lambda: uc.process_video_cutting(
                 task_id=obj.id,
                 params=TaskVideoCuttingParamsDTO(),
@@ -122,3 +116,49 @@ def _handler_for_task(
                 task_type=obj.type.name,
             )
             return None
+
+
+def _build_subtitling_params(params: dict[str, Any]) -> TaskSubtitlingParamsDTO:
+    font_size = params.get("font_size")
+    if font_size is None:
+        raise ValueError("Missing `font_size` param for subtitling task")
+    return TaskSubtitlingParamsDTO(font_size=font_size)
+
+
+def _build_compression_params(params: dict[str, Any]) -> TaskCompressionParamsDTO:
+    raw_level = params.get("level")
+    if raw_level is None:
+        raise ValueError("Missing `level` param for compression task")
+    if isinstance(raw_level, CompressLevel):
+        return TaskCompressionParamsDTO(level=raw_level)
+    if isinstance(raw_level, str):
+        level = CompressLevel.__members__.get(raw_level.upper())
+        if level is not None:
+            return TaskCompressionParamsDTO(level=level)
+    raise ValueError("Invalid `level` param for compression task")
+
+
+def _build_convertation_params(params: dict[str, Any]) -> TaskConvertationParamsDTO:
+    raw_format = params.get("to_format")
+    if raw_format is None:
+        raise ValueError("Missing `to_format` param for convertation task")
+    if isinstance(raw_format, VideoFormat):
+        return TaskConvertationParamsDTO(to_format=raw_format)
+    if isinstance(raw_format, str):
+        try:
+            return TaskConvertationParamsDTO(to_format=VideoFormat(raw_format.lower()))
+        except ValueError:
+            pass
+    raise ValueError("Invalid `to_format` param for convertation task")
+
+
+def _invalid_params_handler(
+    uc: ProcessingUsecaseV2,
+    obj: schemas.TaskProcessingSchema,
+    msg: str,
+) -> Callable[[], Awaitable[None]]:
+    return lambda: uc.notify_invalid_task_params(
+        task_id=obj.id,
+        task_type=obj.type,
+        msg=msg,
+    )

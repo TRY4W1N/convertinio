@@ -237,6 +237,7 @@ class VideoProcessorFFmpegV2:
         main_video_path = os.path.join(tmpdir, "main_input")
         join_video_path = os.path.join(tmpdir, "join_input")
         logger.debug("Input/output paths prepared")
+        processing_error: Exception | None = None
 
         try:
             with open(main_video_path, "wb") as main_file:
@@ -271,7 +272,19 @@ class VideoProcessorFFmpegV2:
                 data = b.read()
 
         except Exception as err:
+            processing_error = err
             raise ValueError(f"Join video execute error {err=}") from err
+        finally:
+            logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+            try:
+                shutil.rmtree(tmpdir)
+            except OSError as e:
+                logger.exception(
+                    "Failed to cleanup temporary directory after join",
+                    tmpdir=tmpdir,
+                )
+                if processing_error is None:
+                    raise OSError("Deleting directory error") from e
 
         res = VideoProcessingResultDTO(content=data, fmt=output_format)
         return res

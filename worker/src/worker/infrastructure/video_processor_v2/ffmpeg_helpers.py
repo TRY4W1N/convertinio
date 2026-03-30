@@ -21,9 +21,43 @@ def compare_target_with_current(
     current_params: VideoInfo,
     target_params: VideoInfo,
 ) -> bool:
+    return _compare_video_streams(
+        current=current_params.video_stream,
+        target=target_params.video_stream,
+    ) and _compare_audio_streams(
+        current=current_params.audio_stream,
+        target=target_params.audio_stream,
+    )
+
+
+def _compare_video_streams(
+    *,
+    current: VideoStreamInfo | None,
+    target: VideoStreamInfo | None,
+) -> bool:
+    if current is None or target is None:
+        return current is target
     return (
-        current_params.video_stream == target_params.video_stream
-        and current_params.audio_stream == target_params.audio_stream
+        current.width == target.width
+        and current.height == target.height
+        and current.pix_fmt == target.pix_fmt
+        and current.fps == target.fps
+        and current.sample_aspect_ratio == target.sample_aspect_ratio
+        and current.display_aspect_ratio == target.display_aspect_ratio
+    )
+
+
+def _compare_audio_streams(
+    *,
+    current: AudioStreamInfo | None,
+    target: AudioStreamInfo | None,
+) -> bool:
+    if current is None or target is None:
+        return current is target
+    return (
+        current.sample_rate == target.sample_rate
+        and current.channels == target.channels
+        and current.channel_layout == target.channel_layout
     )
 
 
@@ -151,6 +185,10 @@ def safe_int(x: str | None = None) -> int | None:
         return None
 
 
+def safe_float_ratio(x: str | None = None) -> float | None:
+    return parse_ratio_string_or_none(x)
+
+
 def get_video_info(input_path: str) -> VideoInfo:
     try:
         info = ffmpeg.probe(input_path)
@@ -182,6 +220,9 @@ def get_video_info(input_path: str) -> VideoInfo:
             video_stream.width = safe_int(s.get("width"))
             video_stream.height = safe_int(s.get("height"))
             video_stream.pix_fmt = s.get("pix_fmt")
+            video_stream.fps = safe_float_ratio(
+                s.get("avg_frame_rate") or s.get("r_frame_rate")
+            )
             video_stream.sample_aspect_ratio = s.get("sample_aspect_ratio")
             video_stream.display_aspect_ratio = s.get("display_aspect_ratio")
 
@@ -193,7 +234,7 @@ def get_video_info(input_path: str) -> VideoInfo:
             audio_stream.channels = safe_int(s.get("channels"))
             audio_stream.channel_layout = s.get("channel_layout")
             audio_stream.sample_fmt = s.get("sample_fmt")
-            audio_stream.bit_rate = s.get("bit_rate")
+            audio_stream.bit_rate = safe_int(s.get("bit_rate"))
             video_info.audio_stream = audio_stream
     return video_info
 

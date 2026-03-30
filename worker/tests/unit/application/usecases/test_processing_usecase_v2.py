@@ -8,8 +8,8 @@ from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    TaskVideoJoiningParamsDTO,
 )
-from common.domain.dto.task_params import TaskVideoJoiningParamsDTO
 from common.domain.enums import CompressLevel, VideoFormat
 
 from worker.application.usecases.processing_usecase_v2 import ProcessingUsecaseV2
@@ -373,7 +373,7 @@ async def test_process_join_video_wrong_type_error() -> None:
         upload_file_ttl=172800,
     )
 
-    mock_params = TaskVideoJoiningParamsDTO(video_list=["__noop__"])
+    mock_params = TaskVideoJoiningParamsDTO()
 
     # Act
     await usecase.process_video_joining(task_id=task_id, files=files, params=mock_params)
@@ -407,7 +407,7 @@ async def test_process_join_video_ok() -> None:
     )
     files = [first_file, second_file]
     video_processor = MagicMock()
-    video_processor.process_video_joining.return_value = VideoProcessingResultDTO(
+    video_processor.process_join.return_value = VideoProcessingResultDTO(
         content=b"joined",
         fmt=VideoFormat.MP4,
     )
@@ -423,7 +423,7 @@ async def test_process_join_video_ok() -> None:
         upload_file_ttl=172800,
     )
 
-    mock_params = TaskVideoJoiningParamsDTO(video_list=["__noop__"])
+    mock_params = TaskVideoJoiningParamsDTO()
 
     # Act
     await usecase.process_video_joining(task_id=task_id, files=files, params=mock_params)
@@ -437,6 +437,7 @@ async def test_process_join_video_ok() -> None:
     assert second_message.status == enums.TaskStatus.SUCCESS
     assert second_message.type == enums.TaskType.VIDEO_JOINING
     assert second_message.result is not None
+    assert isinstance(second_message.result, schemas.TaskVideoJoiningResultSchema)
     assert second_message.result.video_path.startswith(f"result/{task_id}/")
     file_storage.download.assert_any_await("video1.mp4")
     file_storage.download.assert_any_await("video2.mp4")
@@ -481,7 +482,7 @@ async def test_process_join_video_processor_error() -> None:
         upload_file_ttl=172800,
     )
 
-    mock_params = TaskVideoJoiningParamsDTO(video_list=["__noop__"])
+    mock_params = TaskVideoJoiningParamsDTO()
 
     # Act
     await usecase.process_video_joining(task_id=task_id, files=files, params=mock_params)
@@ -496,3 +497,43 @@ async def test_process_join_video_processor_error() -> None:
     assert second_message.type == enums.TaskType.VIDEO_JOINING
     assert second_message.msg == "Task processing error"
     assert second_message.result is None
+
+
+async def test_process_join_video_requires_at_least_two_files() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    files = [
+        schemas.FileProcessingSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.VIDEO,
+            path="video1.mp4",
+            created_at=datetime.now(),
+        )
+    ]
+    video_processor = MagicMock()
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
+    )
+
+    # Act
+    await usecase.process_video_joining(
+        task_id=task_id,
+        files=files,
+        params=TaskVideoJoiningParamsDTO(),
+    )
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.msg == "At least two video files are required for joining task"
+    file_storage.download.assert_not_called()
+    video_processor.process_join.assert_not_called()

@@ -7,8 +7,8 @@ from common.domain.dto import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
+    TaskVideoJoiningParamsDTO,
 )
-from common.domain.dto.task_params import TaskVideoJoiningParamsDTO
 from logs import get_logger
 from s3lib.proto import S3StorageProto
 
@@ -257,6 +257,7 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
         params: TaskVideoJoiningParamsDTO,
     ) -> None:
+        _ = params
         files = sorted(files, key=lambda x: x.created_at)
         try:
             logger.info(
@@ -270,6 +271,22 @@ class ProcessingUsecaseV2:
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
+            if len(files) < 2:
+                logger.error(
+                    "Not enough files for join task",
+                    task_id=str(task_id),
+                    task_type=enums.TaskType.VIDEO_JOINING.name,
+                    files_count=len(files),
+                )
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.VIDEO_JOINING,
+                        status=enums.TaskStatus.ERROR,
+                        msg="At least two video files are required for joining task",
+                    )
+                )
+                return
             for file in files:
                 if not file.typeof == enums.FileType.VIDEO:
                     logger.error(
@@ -319,7 +336,7 @@ class ProcessingUsecaseV2:
                     id=task_id,
                     type=enums.TaskType.VIDEO_JOINING,
                     status=enums.TaskStatus.SUCCESS,
-                    result=schemas.TaskCompressionResultSchema(video_path=result_path),
+                    result=schemas.TaskVideoJoiningResultSchema(video_path=result_path),
                 )
             )
         except Exception:
@@ -372,6 +389,27 @@ class ProcessingUsecaseV2:
                 type=task_type,
                 status=enums.TaskStatus.ERROR,
                 msg="Task processing error",
+            )
+        )
+
+    async def notify_invalid_task_params(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        msg: str,
+    ) -> None:
+        logger.error(
+            "Invalid task params",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            msg=msg,
+        )
+        await self.task_notifier.notify(
+            message=schemas.TaskNotifyResult(
+                id=task_id,
+                type=task_type,
+                status=enums.TaskStatus.ERROR,
+                msg=msg,
             )
         )
 

@@ -78,7 +78,11 @@ class JoinOperationProcessor:
             target_params=target_params,
         )
         if not main_equal_target:
-            out = os.path.join(tmpdir, f"new_main_input.{main_file_info.video_format}")
+            if main_file_info.video_format is None:
+                raise RuntimeError("Missing main video format for transcode")
+            out = os.path.join(
+                tmpdir, f"new_main_input.{main_file_info.video_format.value}"
+            )
             main_video_path = self._transcode(
                 input_path=main_video_path,
                 output_path=out,
@@ -91,7 +95,11 @@ class JoinOperationProcessor:
             target_params=target_params,
         )
         if not join_qual_target:
-            out = os.path.join(tmpdir, f"new_join_input.{join_file_info.video_format}")
+            if join_file_info.video_format is None:
+                raise RuntimeError("Missing join video format for transcode")
+            out = os.path.join(
+                tmpdir, f"new_join_input.{join_file_info.video_format.value}"
+            )
             join_video_path = self._transcode(
                 input_path=join_video_path,
                 output_path=out,
@@ -157,9 +165,40 @@ class JoinOperationProcessor:
         join_video = join_video.filter("fps", str(target_fps))
 
         if main_file_info.audio_stream and join_video_info.audio_stream:
-            main_audio = main_input.audio.filter("asetpts", "PTS-STARTPTS")
+            target_audio = _build_target_from_two(
+                main_file_info, join_video_info
+            ).audio_stream
+            if target_audio is None:
+                raise RuntimeError("Missing target audio params for concat")
 
-            join_audio = join_input.audio.filter("asetpts", "PTS-STARTPTS")
+            target_sample_rate = int(
+                pick_param_or_default(
+                    target_audio.sample_rate,
+                    main_file_info.audio_stream.sample_rate,
+                    join_video_info.audio_stream.sample_rate,
+                    default=48000,
+                )
+            )
+            target_channel_layout = pick_param_or_default(
+                target_audio.channel_layout,
+                main_file_info.audio_stream.channel_layout,
+                join_video_info.audio_stream.channel_layout,
+                default="stereo" if (target_audio.channels or 2) >= 2 else "mono",
+            )
+
+            main_audio = main_input.audio.filter(
+                "aformat",
+                sample_fmts="fltp",
+                sample_rates=target_sample_rate,
+                channel_layouts=target_channel_layout,
+            ).filter("asetpts", "PTS-STARTPTS")
+
+            join_audio = join_input.audio.filter(
+                "aformat",
+                sample_fmts="fltp",
+                sample_rates=target_sample_rate,
+                channel_layouts=target_channel_layout,
+            ).filter("asetpts", "PTS-STARTPTS")
 
             concat_node = ffmpeg.filter(
                 [main_video, main_audio, join_video, join_audio],
@@ -177,13 +216,7 @@ class JoinOperationProcessor:
                 crf=18,
                 audio_bitrate="192k",
             ).overwrite_output()
-
-            try:
-                run_ffmpeg(stmt=stmt)
-            except ffmpeg.Error as e:
-                stderr = getattr(e, "stderr", None)
-                msg = stderr.decode(errors="ignore") if stderr else str(e)
-                raise RuntimeError(f"Join ffmpeg failed: {msg}") from e
+            run_ffmpeg(stmt=stmt)
 
         elif not main_file_info.audio_stream and not join_video_info.audio_stream:
             out_video = ffmpeg.filter(
@@ -201,13 +234,7 @@ class JoinOperationProcessor:
                 crf=18,
                 pix_fmt=pix_fmt,
             ).overwrite_output()
-
-            try:
-                run_ffmpeg(stmt=stmt)
-            except ffmpeg.Error as e:
-                stderr = getattr(e, "stderr", None)
-                msg = stderr.decode(errors="ignore") if stderr else str(e)
-                raise RuntimeError(f"Join ffmpeg failed: {msg}") from e
+            run_ffmpeg(stmt=stmt)
         else:
             raise RuntimeError(
                 "Both videos must have audio or both must be silent for concat"
@@ -324,13 +351,7 @@ class JoinOperationProcessor:
 
         else:
             stmt = ffmpeg.output(v, output_path, **output_kwargs).overwrite_output()
-
-        try:
-            run_ffmpeg(stmt=stmt)
-        except ffmpeg.Error as e:
-            stderr = getattr(e, "stderr", None)
-            msg = stderr.decode(errors="ignore") if stderr else str(e)
-            raise RuntimeError(f"ffmpeg transcode failed: {msg}") from e
+        run_ffmpeg(stmt=stmt)
 
         return output_path
 

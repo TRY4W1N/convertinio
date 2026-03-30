@@ -19,8 +19,9 @@ TASK_TYPE_LABELS: dict[TaskType, str] = {
 GREETING_TEXT = "Привет! Выбери тип задачи 👇"
 ALREADY_REGISTERED_TEXT = "С возвращением! Выбери тип задачи 👇"
 UNSUPPORTED_TASK_TEXT = (
-    "Пока поддерживаются только «Субтитры», «Сжатие» и «Конвертация». 🔧"
+    "Пока поддерживаются «Субтитры», «Сжатие», «Конвертация» и «Склейка видео». 🔧"
 )
+TASK_NOT_IMPLEMENTED_TEXT = "Эта задача пока не реализована. Выбери другую 👇"
 VIDEO_REQUEST_TEXT = "Отправь видеофайл 🎥"
 VIDEO_REQUIRED_TEXT = "Нужно видео 🎬 Пришли видеофайл."
 SUBTITLES_REQUEST_TEXT = (
@@ -70,6 +71,9 @@ JOIN_SEND_MAIN_VIDEOS_TEXT = "Отправьте видео, которое бу
 JOIN_SEND_VIDEO_LIST_TEXT = "Отправляйте видео в порядке присоединения к первому видео"
 JOIN_SEND_VIDEO_TEXT = "Отправьте видео для присоединения"
 JOIN_MORE_VIDEO_TEXT = "Добавить ещё видео"
+JOIN_OPERATOR_INVALID_TEXT = (
+    "Используй кнопки ниже: добавь ещё видео или отправь задачу ⚠️"
+)
 
 
 def task_type_labels() -> list[str]:

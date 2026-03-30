@@ -82,6 +82,12 @@ async def join_video_operator_handler(
             f"{messages.SEND_CONFIRM_TEXT}",
             reply_markup=confirm_keyboard(),
         )
+        return
+
+    await message.answer(
+        messages.JOIN_OPERATOR_INVALID_TEXT,
+        reply_markup=join_video_operator_keyboard(),
+    )
 
 
 @router.message(JoinStates.waiting_join_video)
@@ -123,10 +129,22 @@ async def join_confirm_handler(
     state: FSMContext,
     container: AsyncContainer,
 ) -> None:
+    user_id_value = user_id(message)
     data = await state.get_data()
     main_video_id = data.get("main_video_id")
-    video_id_list: list[str] = data.get("video_id_list", [])
-    user_id_value = user_id(message)
+    video_id_list = data.get("video_id_list", [])
+    if (
+        not isinstance(main_video_id, str)
+        or not isinstance(video_id_list, list)
+        or len(video_id_list) < 2
+        or any(not isinstance(file_id, str) for file_id in video_id_list)
+    ):
+        await state.clear()
+        await message.answer(
+            messages.TASK_STATUS_ERROR_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
+        return
 
     await _create_task_and_request_video(
         message=message,
@@ -137,17 +155,8 @@ async def join_confirm_handler(
     data = await state.get_data()
     task_id = data.get("task_id")
     if not isinstance(task_id, UUID):
-        await message.answer(messages.TASK_ID_MISSING_TEXT)
-        await state.clear()
-        await message.answer(messages.GREETING_TEXT, reply_markup=task_type_keyboard())
         return
 
-    if not isinstance(main_video_id, str) or len(video_id_list) == 0:
-        await message.answer(messages.TASK_STATUS_ERROR_TEXT)
-        usecase = await container.get(JoinVideoUsecase)
-        await _try_reject_task(usecase, task_id, user_id_value)
-        await state.clear()
-        return
     usecase = await container.get(JoinVideoUsecase)
     try:
         await usecase.upload_telegram_files(
@@ -218,9 +227,11 @@ async def join_confirm_cancel_handler(
     data = await state.get_data()
     task_id = data.get("task_id")
     if not isinstance(task_id, UUID):
-        await message.answer(messages.TASK_ID_MISSING_TEXT)
         await state.clear()
-        await message.answer(messages.GREETING_TEXT, reply_markup=task_type_keyboard())
+        await message.answer(
+            messages.TASK_CANCELED_TEXT,
+            reply_markup=task_type_keyboard(),
+        )
         return
 
     user_id_value = user_id(message)
