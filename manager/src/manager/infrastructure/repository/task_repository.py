@@ -204,7 +204,8 @@ class TaskRepositoryPostgres:
         SELECT
             task_results.task_id,
             task_results.path,
-            tasks.user_id
+            tasks.user_id,
+            tasks.created_at
         FROM task_results
         JOIN tasks ON tasks.id = task_results.task_id
         WHERE task_results.task_id = ANY($1)
@@ -273,7 +274,7 @@ class TaskRepositoryPostgres:
         task_ids = [types.TaskID(record.get("id")) for record in task_records]
         query_files = """
         SELECT
-            id, task_id, typeof, path
+            id, task_id, typeof, path, created_at
         FROM task_files
         WHERE task_id = ANY($1)
         FOR UPDATE
@@ -295,6 +296,7 @@ class TaskRepositoryPostgres:
                     id=record.get("id"),
                     typeof=enums.FileType(record.get("typeof")),
                     path=record.get("path"),
+                    created_at=record.get("created_at"),
                 )
             )
 

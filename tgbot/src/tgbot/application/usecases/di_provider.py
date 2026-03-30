@@ -3,6 +3,7 @@ from dishka import Provider, Scope, provide
 from tgbot.application import ports
 from tgbot.application.usecases.compression import CompressionUsecase
 from tgbot.application.usecases.convertation import ConvertationUsecase
+from tgbot.application.usecases.join import JoinVideoUsecase
 from tgbot.application.usecases.register_telegram import RegisterTelegramUsecase
 from tgbot.application.usecases.subtitling import SubtitlingUsecase
 
@@ -35,3 +36,10 @@ class UsecaseProvider(Provider):
         manager_client: ports.ManagerClientProtocol,
     ) -> ConvertationUsecase:
         return ConvertationUsecase(manager_client)
+
+    @provide(scope=Scope.APP)
+    def joining_usecase(
+        self,
+        manager_client: ports.ManagerClientProtocol,
+    ) -> JoinVideoUsecase:
+        return JoinVideoUsecase(manager_client)

@@ -9,10 +9,18 @@ from common.domain.dto import (
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
 )
-from common.domain.enums import CompressLevel, VideoFormat
+from common.domain.enums import CompressLevel
 from logs import get_logger
 
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
+from worker.infrastructure.video_processor_v2.ffmpeg_helpers import (
+    get_video_info,
+    get_video_type,
+    run_ffmpeg,
+)
+from worker.infrastructure.video_processor_v2.ports.processor import (
+    JoinOperationProcessor,
+)
 
 logger = get_logger()
 
@@ -27,47 +35,10 @@ _COMPRESS_PRESETS: dict[CompressLevel, dict[str, int | str]] = {
 }
 
 
-def _get_video_type(input_path: str) -> VideoFormat:
-    if not input_path:
-        raise ValueError("Video path is absent")
-    try:
-        probe = ffmpeg.probe(input_path)
-    except ffmpeg.Error as e:
-        stderr = getattr(e, "stderr", None)
-        msg = stderr.decode(errors="ignore") if stderr else str(e)
-        raise RuntimeError(f"ffprobe failed: {msg}") from e
-
-    format_info = probe.get("format", {})
-    format_names = format_info.get("format_name")
-    if not format_names:
-        raise ValueError("Unable to detect video format")
-
-    format_tags = format_info.get("tags", {})
-    if isinstance(format_tags, dict):
-        major_brand = format_tags.get("major_brand")
-        if major_brand in {"isom", "mp41", "mp42", "iso6", "avc1"}:
-            return VideoFormat.MP4
-        if major_brand in {"qt"}:
-            return VideoFormat.MOV
-
-    candidates = [name.strip() for name in format_names.split(",")]
-    allowed = {v.value for v in VideoFormat}
-    for candidate in candidates:
-        if candidate in allowed:
-            return VideoFormat(candidate)
-    raise ValueError(f"Format is not allowed: {format_names}")
-
-
-def _run_ffmpeg(stmt: ffmpeg.nodes.OutputStream) -> None:
-    try:
-        stmt.run(capture_stdout=True, capture_stderr=True)
-    except ffmpeg.Error as e:
-        stderr = getattr(e, "stderr", None)
-        msg = stderr.decode(errors="ignore") if stderr else str(e)
-        raise RuntimeError(f"ffmpeg failed: {msg}") from e
-
-
 class VideoProcessorFFmpegV2:
+    def __init__(self, *, join_processor: JoinOperationProcessor) -> None:
+        self._join_processor = join_processor
+
     def process_subtitling(
         self,
         task_id: uuid.UUID,
@@ -96,7 +67,7 @@ class VideoProcessorFFmpegV2:
             with open(subtitle_path, "wb") as subtitle_file:
                 subtitle_file.write(srt)
 
-            video_format = _get_video_type(input_path=input_path)
+            video_format = get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
                 video_format=video_format.value,
@@ -121,7 +92,7 @@ class VideoProcessorFFmpegV2:
                 vcodec="libx264",
                 acodec="copy",
             ).overwrite_output()
-            _run_ffmpeg(stmt)
+            run_ffmpeg(stmt)
 
             logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
@@ -161,7 +132,7 @@ class VideoProcessorFFmpegV2:
             with open(input_path, "wb") as video_file:
                 video_file.write(video)
 
-            video_format = _get_video_type(input_path=input_path)
+            video_format = get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
                 video_format=video_format.value,
@@ -185,7 +156,7 @@ class VideoProcessorFFmpegV2:
                 )
                 .overwrite_output()
             )
-            _run_ffmpeg(stmt)
+            run_ffmpeg(stmt)
 
             logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
@@ -232,7 +203,7 @@ class VideoProcessorFFmpegV2:
                 to_format=params.to_format.value,
             )
             stmt = ffmpeg.input(input_path).output(output_path).overwrite_output()
-            _run_ffmpeg(stmt)
+            run_ffmpeg(stmt)
 
             logger.debug("Reading processed output", output_path=output_path)
             with open(output_path, "rb") as out_file:
@@ -249,3 +220,71 @@ class VideoProcessorFFmpegV2:
 
         logger.debug("Video convertation completed")
         return VideoProcessingResultDTO(content=content, fmt=params.to_format)
+
+    def process_join(
+        self,
+        task_id: uuid.UUID,
+        main_video_bytes: bytes,
+        join_video_bytes: bytes,
+    ) -> VideoProcessingResultDTO:
+        logger.debug(
+            "Starting video joining",
+            task_id=str(task_id),
+        )
+        tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
+        logger.debug("Temporary directory created", tmpdir=tmpdir)
+
+        main_video_path = os.path.join(tmpdir, "main_input")
+        join_video_path = os.path.join(tmpdir, "join_input")
+        logger.debug("Input/output paths prepared")
+        processing_error: Exception | None = None
+
+        try:
+            with open(main_video_path, "wb") as main_file:
+                main_file.write(main_video_bytes)
+
+            with open(join_video_path, "wb") as join_file:
+                join_file.write(join_video_bytes)
+
+            main_video_path, join_video_path = (
+                self._join_processor.prepare_videos_for_concat(
+                    main_video_path=main_video_path,
+                    join_video_path=join_video_path,
+                    tmpdir=tmpdir,
+                )
+            )
+
+            main_file_info = get_video_info(input_path=main_video_path)
+            join_file_info = get_video_info(input_path=join_video_path)
+
+            output_format = get_video_type(input_path=main_video_path)
+            output_path = os.path.join(tmpdir, f"output.{output_format.value.lower()}")
+
+            result = self._join_processor.concat(
+                main_file_path=main_video_path,
+                main_file_info=main_file_info,
+                join_video_path=join_video_path,
+                join_video_info=join_file_info,
+                output=output_path,
+            )
+
+            with open(result, "rb") as b:
+                data = b.read()
+
+        except Exception as err:
+            processing_error = err
+            raise ValueError(f"Join video execute error {err=}") from err
+        finally:
+            logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+            try:
+                shutil.rmtree(tmpdir)
+            except OSError as e:
+                logger.exception(
+                    "Failed to cleanup temporary directory after join",
+                    tmpdir=tmpdir,
+                )
+                if processing_error is None:
+                    raise OSError("Deleting directory error") from e
+
+        res = VideoProcessingResultDTO(content=data, fmt=output_format)
+        return res

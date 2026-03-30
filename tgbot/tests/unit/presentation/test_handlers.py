@@ -15,6 +15,7 @@ from tests.unit.presentation.stub import FakeContainer, FakeMessage, FakeState
 from tgbot.application.usecases import (
     CompressionUsecase,
     ConvertationUsecase,
+    JoinVideoUsecase,
     RegisterTelegramUsecase,
     SubtitlingUsecase,
 )
@@ -39,6 +40,11 @@ from tgbot.presentation.handlers.convertation import (
     convertation_video_handler,
 )
 from tgbot.presentation.handlers.fallback import fallback_message_handler
+from tgbot.presentation.handlers.join import (
+    join_confirm_cancel_handler,
+    join_confirm_handler,
+    join_video_operator_handler,
+)
 from tgbot.presentation.handlers.start import (
     menu_handler,
     start_handler,
@@ -55,6 +61,7 @@ from tgbot.presentation.handlers.subtitling import (
 from tgbot.presentation.keyboards import (
     compress_level_keyboard,
     confirm_keyboard,
+    join_video_operator_keyboard,
     menu_keyboard,
     params_decision_keyboard,
     task_type_keyboard,
@@ -63,6 +70,7 @@ from tgbot.presentation.keyboards import (
 from tgbot.presentation.states import (
     CompressionStates,
     ConvertationStates,
+    JoinStates,
     SubtitlingStates,
 )
 
@@ -220,8 +228,27 @@ async def test_task_type_handler_non_subtitling_shows_notice(
     await task_type_handler(message, state)
 
     # Assert
+    assert state.state == JoinStates.waiting_main_videos
+    message.answer.assert_awaited_once_with(messages.JOIN_SEND_MAIN_VIDEOS_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_task_type_handler_video_cutting_shows_not_implemented_notice(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory(
+        text=messages.TASK_TYPE_LABELS.get(TaskType.VIDEO_CUTTING, "VIDEO_CUTTING"),
+    )
+
+    # Act
+    await task_type_handler(message, state)
+
+    # Assert
+    assert state.cleared is True
     message.answer.assert_awaited_once_with(
-        messages.UNSUPPORTED_TASK_TEXT,
+        messages.TASK_NOT_IMPLEMENTED_TEXT,
         reply_markup=task_type_keyboard(),
     )
 
@@ -704,6 +731,277 @@ async def test_subtitling_confirm_cancel_handler_unauthorized_raises(
     # Act / Assert
     with pytest.raises(ManagerClientUnauthorizedError):
         await subtitling_confirm_cancel_handler(message, state, container)
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_cancel_handler_without_task_id_cancels_locally(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1", "video-2"],
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(mark_reject=AsyncMock())
+    container = container_factory({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_cancel_handler(message, state, container)
+
+    # Assert
+    usecase.mark_reject.assert_not_called()
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_CANCELED_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_join_video_operator_handler_invalid_text_repeats_operator_prompt(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+) -> None:
+    # Arrange
+    message = message_factory(text="bad input")
+
+    # Act
+    await join_video_operator_handler(message, state)
+
+    # Assert
+    message.answer.assert_awaited_once_with(
+        messages.JOIN_OPERATOR_INVALID_TEXT,
+        reply_markup=join_video_operator_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_handler_create_task_unavailable_does_not_send_extra_messages(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1", "video-2"],
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        create_task=AsyncMock(
+            side_effect=ManagerClientUnavailableError(
+                status=0,
+                message="unavailable",
+                payload=None,
+                error_code=None,
+            )
+        ),
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_not_called()
+    usecase.mark_ready.assert_not_called()
+    usecase.mark_reject.assert_not_called()
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(messages.SERVICE_UNAVAILABLE_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_handler_requires_at_least_two_videos(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1"],
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        create_task=AsyncMock(),
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_handler(message, state, container)
+
+    # Assert
+    usecase.create_task.assert_not_called()
+    usecase.upload_telegram_files.assert_not_called()
+    usecase.mark_ready.assert_not_called()
+    usecase.mark_reject.assert_not_called()
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_STATUS_ERROR_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_handler_create_task_error_does_not_send_extra_messages(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1", "video-2"],
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        create_task=AsyncMock(side_effect=RuntimeError("boom")),
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_not_called()
+    usecase.mark_ready.assert_not_called()
+    usecase.mark_reject.assert_not_called()
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_CREATE_ERROR_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_handler_success() -> None:
+    # Arrange
+    state = FakeState()
+    task_id = uuid4()
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1", "video-2"],
+    )
+    message = FakeMessage(
+        from_user=SimpleNamespace(id=123, username="tester", full_name="Test User")
+    )
+    usecase = SimpleNamespace(
+        create_task=AsyncMock(return_value=task_id),
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(),
+    )
+    container = FakeContainer({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_handler(message, state, container)
+
+    # Assert
+    usecase.create_task.assert_awaited_once_with(user_id=123)
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id=task_id,
+        user_id=123,
+        video_files_id=["video-1", "video-2"],
+    )
+    usecase.mark_ready.assert_awaited_once_with(task_id=task_id, user_id=123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_SENT_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_handler_mark_ready_error_rejects_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1", "video-2"],
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        create_task=AsyncMock(return_value=task_id),
+        upload_telegram_files=AsyncMock(),
+        mark_ready=AsyncMock(
+            side_effect=ManagerClientUnavailableError(
+                status=0,
+                message="unavailable",
+                payload=None,
+                error_code=None,
+            )
+        ),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id=task_id,
+        user_id=123,
+        video_files_id=["video-1", "video-2"],
+    )
+    usecase.mark_ready.assert_awaited_once_with(task_id=task_id, user_id=123)
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(messages.SERVICE_UNAVAILABLE_TEXT)
+
+
+@pytest.mark.asyncio()
+async def test_join_confirm_handler_upload_error_rejects_task(
+    state: FakeState,
+    message_factory: Callable[..., FakeMessage],
+    container_factory: Callable[[dict[type[object], object]], FakeContainer],
+) -> None:
+    # Arrange
+    task_id = uuid4()
+    await state.update_data(
+        main_video_id="video-1",
+        video_id_list=["video-1", "video-2"],
+    )
+    message = message_factory()
+    usecase = SimpleNamespace(
+        create_task=AsyncMock(return_value=task_id),
+        upload_telegram_files=AsyncMock(side_effect=RuntimeError("boom")),
+        mark_ready=AsyncMock(),
+        mark_reject=AsyncMock(),
+    )
+    container = container_factory({JoinVideoUsecase: usecase})
+
+    # Act
+    await join_confirm_handler(message, state, container)
+
+    # Assert
+    usecase.upload_telegram_files.assert_awaited_once_with(
+        task_id=task_id,
+        user_id=123,
+        video_files_id=["video-1", "video-2"],
+    )
+    usecase.mark_ready.assert_not_called()
+    usecase.mark_reject.assert_awaited_once_with(task_id, 123)
+    assert state.cleared is True
+    message.answer.assert_awaited_once_with(
+        messages.TASK_STATUS_ERROR_TEXT,
+        reply_markup=task_type_keyboard(),
+    )
 
 
 @pytest.mark.asyncio()

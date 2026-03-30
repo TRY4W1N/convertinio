@@ -9,6 +9,7 @@ from tgbot.application.usecases import (
     RegisterTelegramUsecase,
     SubtitlingUsecase,
 )
+from tgbot.application.usecases.join import JoinVideoUsecase
 
 
 @pytest.fixture()
@@ -46,3 +47,8 @@ def compression_usecase(manager_client: FakeManagerClient) -> CompressionUsecase
 @pytest.fixture()
 def convertation_usecase(manager_client: FakeManagerClient) -> ConvertationUsecase:
     return ConvertationUsecase(manager_client)
+
+
+@pytest.fixture()
+def join_usecase(manager_client: FakeManagerClient) -> JoinVideoUsecase:
+    return JoinVideoUsecase(manager_client)

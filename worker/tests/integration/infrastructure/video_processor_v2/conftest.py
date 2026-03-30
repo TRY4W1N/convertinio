@@ -1,8 +1,13 @@
 import pytest
+from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 
+from worker.infrastructure.video_processor_v2.join_video_processor import (
+    JoinOperationProcessor,
+)
 from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFmpegV2
 
 
 @pytest.fixture
 def video_processor() -> VideoProcessorFFmpegV2:
-    return VideoProcessorFFmpegV2()
+    join_processor = JoinOperationProcessor(blur_strength=DEFAULT_BLUR_STRENGTH)
+    return VideoProcessorFFmpegV2(join_processor=join_processor)

@@ -32,3 +32,10 @@ class VideoProcessorProtoV2(Protocol):
         video: bytes,
         params: TaskConvertationParamsDTO,
     ) -> VideoProcessingResultDTO: ...
+
+    def process_join(
+        self,
+        task_id: uuid.UUID,
+        main_video_bytes: bytes,
+        join_video_bytes: bytes,
+    ) -> VideoProcessingResultDTO: ...

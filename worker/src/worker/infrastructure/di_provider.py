@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterable
 
 from common.broker import QUEUE_TASK_NOTIFY, QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
+from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 from dishka import Provider, Scope, provide
 from logs import get_logger
 from rmqlib import RMQBroker, RMQConfig
@@ -10,6 +11,9 @@ from s3lib.proto import S3StorageProto
 from worker.application import ports
 from worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
 from worker.infrastructure.video_processor_v1.processor import VideoProcessorFFmpegV1
+from worker.infrastructure.video_processor_v2.join_video_processor import (
+    JoinOperationProcessor,
+)
 from worker.infrastructure.video_processor_v2.processor import VideoProcessorFFmpegV2
 
 logger = get_logger()
@@ -54,5 +58,11 @@ class InfrastructureProvider(Provider):
         return VideoProcessorFFmpegV1()
 
     @provide(scope=Scope.APP)
-    def video_processor_v2(self) -> ports.VideoProcessorProtoV2:
-        return VideoProcessorFFmpegV2()
+    def join_operation_processor(self) -> JoinOperationProcessor:
+        return JoinOperationProcessor(blur_strength=DEFAULT_BLUR_STRENGTH)
+
+    @provide(scope=Scope.APP)
+    def video_processor_v2(
+        self, join_operation_processor: JoinOperationProcessor
+    ) -> ports.VideoProcessorProtoV2:
+        return VideoProcessorFFmpegV2(join_processor=join_operation_processor)

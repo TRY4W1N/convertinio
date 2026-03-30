@@ -1,3 +1,4 @@
+from dataclasses import field
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -36,7 +37,7 @@ class ErrorResponseSchema(BaseModel):
 
 class TaskCreateRequestSchema(BaseModel):
     type: TaskType
-    params: dict[str, TaskParamValue]
+    params: dict[str, TaskParamValue] = field(default_factory=dict)
 
 
 class TaskCreateResponseSchema(BaseModel):

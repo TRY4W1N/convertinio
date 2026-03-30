@@ -95,3 +95,18 @@ def video_format_keyboard() -> ReplyKeyboardMarkup:
         resize_keyboard=True,
         one_time_keyboard=True,
     )
+
+
+@lru_cache(maxsize=1)
+def join_video_operator_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [
+                KeyboardButton(text=messages.JOIN_MORE_VIDEO_TEXT),
+                KeyboardButton(text=messages.SEND_TASK_LABEL),
+            ],
+            [KeyboardButton(text=messages.MENU_TEXT)],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )

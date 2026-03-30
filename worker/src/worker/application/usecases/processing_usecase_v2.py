@@ -254,14 +254,94 @@ class ProcessingUsecaseV2:
     async def process_video_joining(
         self,
         task_id: uuid.UUID,
+        files: list[schemas.FileProcessingSchema],
         params: TaskVideoJoiningParamsDTO,
     ) -> None:
+        _ = params
+        files = sorted(files, key=lambda x: x.created_at)
         try:
-            _ = params
-            await self._notify_not_implemented(task_id, enums.TaskType.VIDEO_JOINING)
+            logger.info(
+                "Start processing join task",
+                task_id=str(task_id),
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.VIDEO_JOINING,
+                    status=enums.TaskStatus.PROCESSING,
+                )
+            )
+            if len(files) < 2:
+                logger.error(
+                    "Not enough files for join task",
+                    task_id=str(task_id),
+                    task_type=enums.TaskType.VIDEO_JOINING.name,
+                    files_count=len(files),
+                )
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.VIDEO_JOINING,
+                        status=enums.TaskStatus.ERROR,
+                        msg="At least two video files are required for joining task",
+                    )
+                )
+                return
+            for file in files:
+                if not file.typeof == enums.FileType.VIDEO:
+                    logger.error(
+                        "File has wrong type",
+                        file_id=file.id,
+                        task_id=str(task_id),
+                        task_type=enums.TaskType.VIDEO_JOINING.name,
+                    )
+                    await self.task_notifier.notify(
+                        message=schemas.TaskNotifyResult(
+                            id=task_id,
+                            type=enums.TaskType.VIDEO_JOINING,
+                            status=enums.TaskStatus.ERROR,
+                            msg=f"{file} has wrong type",
+                        )
+                    )
+                    return
+
+            main_video = files[0]
+            main_video_bytes = await self.file_storage.download(main_video.path)
+            videos_for_join = files[1:]
+            for video in videos_for_join:
+                video_join_bytes = await self.file_storage.download(video.path)
+
+                result = self.video_processor.process_join(
+                    task_id=task_id,
+                    main_video_bytes=main_video_bytes,
+                    join_video_bytes=video_join_bytes,
+                )
+                main_video_bytes = result.content
+            fmt = result.fmt.value.lower()
+            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{fmt}"
+            await self.file_storage.upload(
+                path=result_path,
+                content=result.content,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+            logger.info(
+                "Success processing join task",
+                task_id=str(task_id),
+                result_size=len(result.content),
+                result_path=result_path,
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.VIDEO_JOINING,
+                    status=enums.TaskStatus.SUCCESS,
+                    result=schemas.TaskVideoJoiningResultSchema(video_path=result_path),
+                )
+            )
         except Exception:
             logger.exception(
-                "Video joining processing failed",
+                "Join processing failed",
                 task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.VIDEO_JOINING)
@@ -309,6 +389,27 @@ class ProcessingUsecaseV2:
                 type=task_type,
                 status=enums.TaskStatus.ERROR,
                 msg="Task processing error",
+            )
+        )
+
+    async def notify_invalid_task_params(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        msg: str,
+    ) -> None:
+        logger.error(
+            "Invalid task params",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            msg=msg,
+        )
+        await self.task_notifier.notify(
+            message=schemas.TaskNotifyResult(
+                id=task_id,
+                type=task_type,
+                status=enums.TaskStatus.ERROR,
+                msg=msg,
             )
         )
 
