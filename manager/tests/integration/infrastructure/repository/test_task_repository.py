@@ -4,13 +4,12 @@ from datetime import datetime
 
 from common.application import schemas
 from common.application import types as common_types
-from common.domain import enums
+from common.domain import enums as common_enums
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
 from manager.application import dto, ports
-from manager.domain import types
-from manager.domain.enums import TaskResultStatus
+from manager.domain import enums, types
 
 
 async def test_create_task(
@@ -18,17 +17,14 @@ async def test_create_task(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
-    task_type = enums.TaskType.SUBTITLING
+    task_type = common_enums.TaskType.SUBTITLING
     task_params = common_types.ParamMap({"super": "param"})
     obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
 
-    # Act
     async with tm.begin() as tx:
         result = await task_repository.create_task(tx=tx.to_type(), obj=obj)
         await tx.commit()
 
-    # Assert
     assert result.id is not None
     assert result.user_id == user_id
     assert result.type == task_type
@@ -45,19 +41,16 @@ async def test_get_task(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
-    task_type = enums.TaskType.SUBTITLING
+    task_type = common_enums.TaskType.SUBTITLING
     task_params = common_types.ParamMap({"super": "param"})
     obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
     async with tm.begin() as tx:
         task_model = await task_repository.create_task(tx=tx.to_type(), obj=obj)
         await tx.commit()
 
-    # Act
     async with tm.begin() as tx:
         result = await task_repository.get_task(tx=tx.to_type(), id=task_model.id)
 
-    # Assert
     assert task_model == result
 
 
@@ -66,15 +59,15 @@ async def test_create_file(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
-    task_type = enums.TaskType.SUBTITLING
+    task_type = common_enums.TaskType.SUBTITLING
     task_params = common_types.ParamMap({"super": "param"})
     task_obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
     async with tm.begin() as tx:
         task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
         await tx.commit()
+
     task_file_id: uuid.UUID = uuid7()
-    task_file_typeof = enums.FileType.VIDEO
+    task_file_typeof = common_enums.FileType.VIDEO
     task_file_path = "any_path"
     task_file_obj = dto.TaskFileCreateStorageDTO(
         id=task_file_id,
@@ -83,14 +76,12 @@ async def test_create_file(
         path=task_file_path,
     )
 
-    # Act
     async with tm.begin() as tx:
         file_model = await task_repository.create_task_file(
             tx=tx.to_type(), obj=task_file_obj
         )
         await tx.commit()
 
-    # Assert
     assert file_model.id == task_file_id
     assert file_model.task_id == task_model.id
     assert file_model.typeof == task_file_typeof
@@ -105,59 +96,15 @@ async def test_create_result(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
-    task_type = enums.TaskType.SUBTITLING
+    task_type = common_enums.TaskType.SUBTITLING
     task_params = common_types.ParamMap({"super": "param"})
     task_obj = dto.TaskCreateDTO(user_id=user_id, type=task_type, params=task_params)
     async with tm.begin() as tx:
         task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
         await tx.commit()
-    task_file_path = "result_path"
 
-    # Act
     async with tm.begin() as tx:
         result_model = await task_repository.create_task_result(
-            tx=tx.to_type(),
-            obj=dto.TaskResultCreateDTO(
-                task_id=task_model.id,
-                path=task_file_path,
-            ),
-        )
-        await tx.commit()
-
-    # Assert
-    assert result_model.task_id == task_model.id
-    assert result_model.path == task_file_path
-    assert result_model.status == TaskResultStatus.CREATED
-    assert isinstance(result_model.created_at, datetime)
-    assert isinstance(result_model.updated_at, datetime)
-    assert len(asdict(result_model)) == 5
-
-
-async def test_select_task_results_and_update_status(
-    tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
-    user_id: types.UserID,
-) -> None:
-    # Arrange
-    task_params = common_types.ParamMap({"super": "param"})
-    task_obj = dto.TaskCreateDTO(
-        user_id=user_id,
-        type=enums.TaskType.SUBTITLING,
-        params=task_params,
-    )
-    async with tm.begin() as tx:
-        task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
-        await task_repository.set_task_status(
-            tx=tx.to_type(),
-            obj=dto.TaskUpdateStatusDTO(
-                id=task_model.id, status=enums.TaskStatus.SUCCESS
-            ),
-        )
-        await tx.commit()
-
-    async with tm.begin() as tx:
-        await task_repository.create_task_result(
             tx=tx.to_type(),
             obj=dto.TaskResultCreateDTO(
                 task_id=task_model.id,
@@ -166,45 +113,141 @@ async def test_select_task_results_and_update_status(
         )
         await tx.commit()
 
-    # Act
-    async with tm.begin() as tx:
-        task_ids = await task_repository.list_task_ids_by_status(
-            tx=tx.to_type(), status=enums.TaskStatus.SUCCESS
-        )
-        transfer_list = await task_repository.list_task_results(
-            tx=tx.to_type(), task_ids=task_ids
-        )
+    assert result_model.id is not None
+    assert result_model.task_id == task_model.id
+    assert result_model.path == "result_path"
+    assert isinstance(result_model.created_at, datetime)
+    assert isinstance(result_model.updated_at, datetime)
+    assert len(asdict(result_model)) == 5
 
-    # Assert
-    assert len(task_ids) == 1
-    assert len(transfer_list) == 1
-    transfer_item = transfer_list[0]
-    assert transfer_item.task_id == task_model.id
-    assert transfer_item.user_id == user_id
-    assert transfer_item.path == "result_path"
 
-    # Act
+async def test_list_task_results_by_task_and_get_result_by_id(
+    tm: TransactionManagerProto,
+    task_repository: ports.TaskRepositoryProto,
+    user_id: types.UserID,
+) -> None:
+    task_obj = dto.TaskCreateDTO(
+        user_id=user_id,
+        type=common_enums.TaskType.SUBTITLING,
+        params=common_types.ParamMap({"super": "param"}),
+    )
     async with tm.begin() as tx:
-        await task_repository.set_task_results_status(
+        task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
+        await task_repository.set_task_status(
             tx=tx.to_type(),
-            obj=dto.TaskResultUpdateStatusDTO(
-                items=[
-                    dto.TaskResultKeyDTO(
-                        task_id=task_model.id,
-                        path="result_path",
-                    )
-                ],
-                status=TaskResultStatus.SENT,
+            obj=dto.TaskUpdateStatusDTO(
+                id=task_model.id,
+                status=common_enums.TaskStatus.SUCCESS,
             ),
         )
         await tx.commit()
 
     async with tm.begin() as tx:
-        transfer_list = await task_repository.list_task_results(
-            tx=tx.to_type(), task_ids=[task_model.id]
+        result_1 = await task_repository.create_task_result(
+            tx=tx.to_type(),
+            obj=dto.TaskResultCreateDTO(
+                task_id=task_model.id,
+                path="result_path_1",
+            ),
+        )
+        result_2 = await task_repository.create_task_result(
+            tx=tx.to_type(),
+            obj=dto.TaskResultCreateDTO(
+                task_id=task_model.id,
+                path="result_path_2",
+            ),
+        )
+        await tx.commit()
+
+    async with tm.begin() as tx:
+        result_list = await task_repository.list_task_results_by_task(
+            tx=tx.to_type(),
+            task_id=task_model.id,
+        )
+        result_item = await task_repository.get_task_result_by_id(
+            tx=tx.to_type(),
+            task_id=task_model.id,
+            result_id=result_2.id,
         )
 
-    # Assert
+    assert [item.path for item in result_list] == ["result_path_1", "result_path_2"]
+    assert {item.id for item in result_list} == {result_1.id, result_2.id}
+    assert result_item == result_2
+
+
+async def test_create_and_update_task_result_delivery(
+    tm: TransactionManagerProto,
+    task_repository: ports.TaskRepositoryProto,
+    user_id: types.UserID,
+) -> None:
+    task_obj = dto.TaskCreateDTO(
+        user_id=user_id,
+        type=common_enums.TaskType.SUBTITLING,
+        params=common_types.ParamMap({"super": "param"}),
+    )
+    async with tm.begin() as tx:
+        task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
+        await task_repository.set_task_status(
+            tx=tx.to_type(),
+            obj=dto.TaskUpdateStatusDTO(
+                id=task_model.id,
+                status=common_enums.TaskStatus.SUCCESS,
+            ),
+        )
+        task_result = await task_repository.create_task_result(
+            tx=tx.to_type(),
+            obj=dto.TaskResultCreateDTO(
+                task_id=task_model.id,
+                path="result_path",
+            ),
+        )
+        delivery = await task_repository.create_task_result_delivery(
+            tx=tx.to_type(),
+            obj=dto.TaskResultDeliveryCreateDTO(
+                task_result_id=task_result.id,
+                channel=enums.TaskResultDeliveryChannel.TELEGRAM,
+            ),
+        )
+        await tx.commit()
+
+    assert delivery.id is not None
+    assert delivery.task_result_id == task_result.id
+    assert delivery.channel == enums.TaskResultDeliveryChannel.TELEGRAM
+    assert delivery.status == enums.TaskResultDeliveryStatus.PENDING
+
+    async with tm.begin() as tx:
+        transfer_list = await task_repository.list_task_result_deliveries(
+            tx=tx.to_type(),
+            channel=enums.TaskResultDeliveryChannel.TELEGRAM,
+            status=enums.TaskResultDeliveryStatus.PENDING,
+        )
+
+    assert len(transfer_list) == 1
+    transfer_item = transfer_list[0]
+    assert transfer_item.delivery_id == delivery.id
+    assert transfer_item.task_result_id == task_result.id
+    assert transfer_item.task_id == task_model.id
+    assert transfer_item.user_id == user_id
+    assert transfer_item.channel == enums.TaskResultDeliveryChannel.TELEGRAM
+    assert transfer_item.path == "result_path"
+
+    async with tm.begin() as tx:
+        await task_repository.set_task_result_deliveries_status(
+            tx=tx.to_type(),
+            obj=dto.TaskResultDeliveryUpdateStatusDTO(
+                ids=[delivery.id],
+                status=enums.TaskResultDeliveryStatus.SENT,
+            ),
+        )
+        await tx.commit()
+
+    async with tm.begin() as tx:
+        transfer_list = await task_repository.list_task_result_deliveries(
+            tx=tx.to_type(),
+            channel=enums.TaskResultDeliveryChannel.TELEGRAM,
+            status=enums.TaskResultDeliveryStatus.PENDING,
+        )
+
     assert transfer_list == []
 
 
@@ -213,19 +256,17 @@ async def test_update_status(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
     task_obj = dto.TaskCreateDTO(
         user_id=user_id,
-        type=enums.TaskType.SUBTITLING,
+        type=common_enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"super": "param"}),
     )
     async with tm.begin() as tx:
         task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
         await tx.commit()
-    assert task_model.status == enums.TaskStatus.CREATED  # default status = 'CREATED'
-    new_status = enums.TaskStatus.READY_TO_QUEUE
+    assert task_model.status == common_enums.TaskStatus.CREATED
+    new_status = common_enums.TaskStatus.READY_TO_QUEUE
 
-    # Act
     async with tm.begin() as tx:
         task_status = await task_repository.set_task_status(
             tx=tx.to_type(),
@@ -233,7 +274,6 @@ async def test_update_status(
         )
         await tx.commit()
 
-    # Assert
     assert task_status.id == task_model.id
     assert task_status.status == new_status
     assert task_status.user_id == task_model.user_id
@@ -244,23 +284,21 @@ async def test_update_status_many(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
     task_obj = dto.TaskCreateDTO(
         user_id=user_id,
-        type=enums.TaskType.SUBTITLING,
+        type=common_enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"super": "param"}),
     )
     async with tm.begin() as tx:
         task_model = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
         task_model_2 = await task_repository.create_task(tx=tx.to_type(), obj=task_obj)
         await tx.commit()
-    assert task_model.status == enums.TaskStatus.CREATED  # default status = 'CREATED'
-    assert task_model_2.status == enums.TaskStatus.CREATED  # default status = 'CREATED'
-    new_status = enums.TaskStatus.READY_TO_QUEUE
+    assert task_model.status == common_enums.TaskStatus.CREATED
+    assert task_model_2.status == common_enums.TaskStatus.CREATED
+    new_status = common_enums.TaskStatus.READY_TO_QUEUE
     new_error = "F"
     new_msg = "call aboba"
 
-    # Act
     task_update_obj = dto.TaskUpdateStatusManyDTO(
         ids=[task_model.id, task_model_2.id],
         status=new_status,
@@ -271,7 +309,6 @@ async def test_update_status_many(
         await task_repository.set_task_status_bulk(tx=tx.to_type(), obj=task_update_obj)
         await tx.commit()
 
-    # Assert
     async with tm.begin() as tx:
         task_model_update = await task_repository.get_task(
             tx=tx.to_type(), id=task_model.id
@@ -286,8 +323,6 @@ async def test_update_status_many(
     assert task_model_2_update.error == new_error
     assert task_model_update.msg == new_msg
     assert task_model_2_update.msg == new_msg
-    assert task_model_update.msg == new_msg
-    assert task_model_2_update.msg == new_msg
     assert task_model_update.updated_at > task_model.updated_at
     assert task_model_2_update.updated_at > task_model_2.updated_at
 
@@ -297,12 +332,11 @@ async def test_select_transfer(
     task_repository: ports.TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
-    # Arrange
-    transfer_status = enums.TaskStatus.READY_TO_QUEUE
+    transfer_status = common_enums.TaskStatus.READY_TO_QUEUE
 
     task_obj = dto.TaskCreateDTO(
         user_id=user_id,
-        type=enums.TaskType.SUBTITLING,
+        type=common_enums.TaskType.SUBTITLING,
         params=common_types.ParamMap({"super": "param"}),
     )
     async with tm.begin() as tx:
@@ -320,17 +354,15 @@ async def test_select_transfer(
             tx=tx.to_type(),
             obj=dto.TaskUpdateStatusDTO(id=task_model_2.id, status=transfer_status),
         )
-        # task_3 skipped, has default `CREATED`
         await tx.commit()
 
     async with tm.begin() as tx:
-        # task_1 files
         file_model = await task_repository.create_task_file(
             tx=tx.to_type(),
             obj=dto.TaskFileCreateStorageDTO(
                 id=uuid7(),
                 task_id=task_model.id,
-                typeof=enums.FileType.VIDEO,
+                typeof=common_enums.FileType.VIDEO,
                 path="path_3",
             ),
         )
@@ -339,29 +371,26 @@ async def test_select_transfer(
             obj=dto.TaskFileCreateStorageDTO(
                 id=uuid7(),
                 task_id=task_model.id,
-                typeof=enums.FileType.SUBTITLE,
+                typeof=common_enums.FileType.SUBTITLE,
                 path="path_3",
             ),
         )
-        # task_2 files
         file_model_3 = await task_repository.create_task_file(
             tx=tx.to_type(),
             obj=dto.TaskFileCreateStorageDTO(
                 id=uuid7(),
                 task_id=task_model_2.id,
-                typeof=enums.FileType.VIDEO,
+                typeof=common_enums.FileType.VIDEO,
                 path="path_3",
             ),
         )
         await tx.commit()
 
-    # Act
     async with tm.begin() as tx:
         transfer_list = await task_repository.list_tasks_for_processing(
             tx=tx.to_type(), status=transfer_status
         )
 
-    # Assert
     assert len(transfer_list) == 2
     assert {item.id for item in transfer_list} == {task_model.id, task_model_2.id}
     for item in transfer_list:
@@ -369,7 +398,5 @@ async def test_select_transfer(
         if item.id == task_model.id:
             assert {file.id for file in item.files} == {file_model.id, file_model_2.id}
 
-        if item.id == task_model_2:
-            assert {file.id for file in item.files} == {
-                file_model_3.id,
-            }
+        if item.id == task_model_2.id:
+            assert {file.id for file in item.files} == {file_model_3.id}

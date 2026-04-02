@@ -1,12 +1,14 @@
 from typing import Protocol
 
-from s3lib.proto import FileStream
+from s3lib import FileDownloadStreamProto, FileStream
 
 from manager.application import dto
 
 
 class FileStorageProto(Protocol):
     async def download(self, path: str) -> bytes: ...
+
+    async def download_stream(self, path: str) -> FileDownloadStreamProto: ...
 
     async def upload(
         self,

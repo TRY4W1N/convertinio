@@ -4,11 +4,13 @@ from pglib.txmanager.proto import TransactionManagerProto
 from manager.application import ports
 from manager.application.usecases.config import UsecaseConfig
 from manager.application.usecases.task_create import TaskCreateUsecase
+from manager.application.usecases.task_download_result import TaskDownloadResultUsecase
 from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
 from manager.application.usecases.task_file_upload_telegram import (
     TaskFileUploadTelegramUsecase,
 )
 from manager.application.usecases.task_get import TaskGetUsecase
+from manager.application.usecases.task_list_results import TaskListResultsUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
 from manager.application.usecases.task_notify_handler import TaskNotifyHandleUsecase
@@ -97,6 +99,34 @@ class UsecaseProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
+    def task_list_results(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
+    ) -> TaskListResultsUsecase:
+        return TaskListResultsUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_download_result(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
+        file_storage: ports.FileStorageProto,
+    ) -> TaskDownloadResultUsecase:
+        return TaskDownloadResultUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+            file_storage=file_storage,
+        )
+
+    @provide(scope=Scope.APP)
     def task_mark_ready(
         self,
         pg_transaction_manager: TransactionManagerProto,
@@ -157,9 +187,12 @@ class UsecaseProvider(Provider):
         self,
         pg_transaction_manager: TransactionManagerProto,
         task_repository: ports.TaskRepositoryProto,
+        telegram_identity_repository: ports.TelegramIdentityRepositoryProto,
     ) -> TaskNotifyHandleUsecase:
         return TaskNotifyHandleUsecase(
-            tm=pg_transaction_manager, task_repository=task_repository
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            telegram_identity_repository=telegram_identity_repository,
         )
 
     @provide(scope=Scope.APP)

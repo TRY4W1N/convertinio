@@ -2,16 +2,15 @@ import uuid
 from dataclasses import dataclass
 
 from common.application import types as common_types
-from common.domain import enums
+from common.domain import enums as common_enums
 
-from manager.domain import types
-from manager.domain.enums import TaskResultStatus
+from manager.domain import enums, types
 
 
 @dataclass(slots=True, frozen=True)
 class TaskCreateDTO:
     user_id: types.UserID
-    type: enums.TaskType
+    type: common_enums.TaskType
     params: common_types.ParamMap
 
 
@@ -19,13 +18,13 @@ class TaskCreateDTO:
 class TaskStatusDTO:
     id: types.TaskID
     user_id: types.UserID
-    status: enums.TaskStatus
+    status: common_enums.TaskStatus
 
 
 @dataclass(slots=True, frozen=True)
 class TaskUpdateStatusDTO:
     id: types.TaskID
-    status: enums.TaskStatus
+    status: common_enums.TaskStatus
     error: str | None = None
     msg: str | None = None
 
@@ -33,7 +32,7 @@ class TaskUpdateStatusDTO:
 @dataclass(slots=True, frozen=True)
 class TaskUpdateStatusManyDTO:
     ids: list[types.TaskID]
-    status: enums.TaskStatus
+    status: common_enums.TaskStatus
     error: str | None = None
     msg: str | None = None
 
@@ -41,14 +40,14 @@ class TaskUpdateStatusManyDTO:
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateDTO:
     task_id: types.TaskID
-    typeof: enums.FileType
+    typeof: common_enums.FileType
 
 
 @dataclass(slots=True, frozen=True)
 class TaskFileCreateStorageDTO:
     id: uuid.UUID
     task_id: types.TaskID
-    typeof: enums.FileType
+    typeof: common_enums.FileType
     path: str  # S3 path
 
 
@@ -56,32 +55,35 @@ class TaskFileCreateStorageDTO:
 class TaskResultCreateDTO:
     task_id: types.TaskID
     path: str  # S3 path
-    status: TaskResultStatus = TaskResultStatus.CREATED
 
 
 @dataclass(slots=True, frozen=True)
 class TaskResultDeliveryDTO:
+    delivery_id: uuid.UUID
+    task_result_id: uuid.UUID
     task_id: types.TaskID
     user_id: types.UserID
+    channel: enums.TaskResultDeliveryChannel
     path: str  # S3 path
 
 
 @dataclass(slots=True, frozen=True)
-class TaskResultKeyDTO:
-    task_id: types.TaskID
-    path: str  # S3 path
+class TaskResultDeliveryCreateDTO:
+    task_result_id: uuid.UUID
+    channel: enums.TaskResultDeliveryChannel
+    status: enums.TaskResultDeliveryStatus = enums.TaskResultDeliveryStatus.PENDING
 
 
 @dataclass(slots=True, frozen=True)
-class TaskResultUpdateStatusDTO:
-    items: list[TaskResultKeyDTO]
-    status: TaskResultStatus
+class TaskResultDeliveryUpdateStatusDTO:
+    ids: list[uuid.UUID]
+    status: enums.TaskResultDeliveryStatus
 
 
 @dataclass(slots=True, frozen=True)
 class TaskFileUploadTelegramItemDTO:
     file_id: str
-    typeof: enums.FileType
+    typeof: common_enums.FileType
 
 
 @dataclass(slots=True, frozen=True)

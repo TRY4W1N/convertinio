@@ -57,6 +57,41 @@ class TaskGetResponseSchema(BaseModel):
         )
 
 
+class TaskResultItemSchema(BaseModel):
+    id: uuid.UUID
+    filename: str
+    download_url: str
+
+    @classmethod
+    def from_model(
+        cls,
+        model: models.TaskResult,
+        api_prefix: str,
+    ) -> "TaskResultItemSchema":
+        return TaskResultItemSchema(
+            id=model.id,
+            filename=model.path.rsplit("/", 1)[-1] or "result",
+            download_url=f"{api_prefix}/task/{model.task_id}/results/{model.id}",
+        )
+
+
+class TaskResultListResponseSchema(BaseModel):
+    items: list[TaskResultItemSchema]
+
+    @classmethod
+    def from_models(
+        cls,
+        models_list: list[models.TaskResult],
+        api_prefix: str,
+    ) -> "TaskResultListResponseSchema":
+        return TaskResultListResponseSchema(
+            items=[
+                TaskResultItemSchema.from_model(item, api_prefix=api_prefix)
+                for item in models_list
+            ]
+        )
+
+
 class TaskFileUploadRequestSchema(BaseModel):
     typeof: enums.FileType
 

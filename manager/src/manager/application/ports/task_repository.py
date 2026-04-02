@@ -1,11 +1,12 @@
+import uuid
 from typing import Protocol
 
 from common.application import schemas
-from common.domain import enums
+from common.domain import enums as common_enums
 from pglib.txmanager.proto import TransactionProto
 
 from manager.application import dto
-from manager.domain import models, types
+from manager.domain import enums, models, types
 
 
 class TaskRepositoryProto(Protocol):
@@ -33,18 +34,36 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
     ) -> models.TaskResult: ...
 
-    async def list_task_ids_by_status(
-        self, tx: TransactionProto, status: enums.TaskStatus
-    ) -> list[types.TaskID]: ...
+    async def list_task_results_by_task(
+        self, tx: TransactionProto, task_id: types.TaskID
+    ) -> list[models.TaskResult]: ...
 
-    async def list_task_results(
-        self, tx: TransactionProto, task_ids: list[types.TaskID]
+    async def get_task_result_by_id(
+        self,
+        tx: TransactionProto,
+        task_id: types.TaskID,
+        result_id: uuid.UUID,
+    ) -> models.TaskResult: ...
+
+    async def create_task_result_delivery(
+        self, tx: TransactionProto, obj: dto.TaskResultDeliveryCreateDTO
+    ) -> models.TaskResultDelivery: ...
+
+    async def list_task_result_deliveries(
+        self,
+        tx: TransactionProto,
+        channel: enums.TaskResultDeliveryChannel,
+        status: enums.TaskResultDeliveryStatus,
     ) -> list[dto.TaskResultDeliveryDTO]: ...
 
-    async def set_task_results_status(
-        self, tx: TransactionProto, obj: dto.TaskResultUpdateStatusDTO
+    async def set_task_result_deliveries_status(
+        self, tx: TransactionProto, obj: dto.TaskResultDeliveryUpdateStatusDTO
     ) -> None: ...
 
+    async def list_task_ids_by_status(
+        self, tx: TransactionProto, status: common_enums.TaskStatus
+    ) -> list[types.TaskID]: ...
+
     async def list_tasks_for_processing(
-        self, tx: TransactionProto, status: enums.TaskStatus
+        self, tx: TransactionProto, status: common_enums.TaskStatus
     ) -> list[schemas.TaskProcessingSchema]: ...

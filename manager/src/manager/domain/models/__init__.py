@@ -1,4 +1,4 @@
-from manager.domain.models.task import Task, TaskFile, TaskResult
+from manager.domain.models.task import Task, TaskFile, TaskResult, TaskResultDelivery
 from manager.domain.models.telegram_identity import TelegramIdentity
 from manager.domain.models.user_identity import UserIdentity
 from manager.domain.models.user_session import UserSession
@@ -8,6 +8,7 @@ __all__ = [
     "Task",
     "TaskFile",
     "TaskResult",
+    "TaskResultDelivery",
     "UserIdentity",
     "TelegramIdentity",
     "UserSession",

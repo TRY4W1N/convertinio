@@ -31,3 +31,15 @@ async def test_file_storage_upload_passes_metadata() -> None:
         ttl_seconds=123,
         metadata={"file_type": enums.FileType.VIDEO.value},
     )
+
+
+async def test_file_storage_download_stream_passthrough() -> None:
+    s3_storage = Mock()
+    stream = Mock()
+    s3_storage.download_stream = AsyncMock(return_value=stream)
+    storage = FileStorage(s3_storage=s3_storage)
+
+    result = await storage.download_stream("result/path")
+
+    assert result is stream
+    s3_storage.download_stream.assert_awaited_once_with("result/path")
