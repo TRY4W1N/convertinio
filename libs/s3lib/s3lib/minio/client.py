@@ -11,8 +11,9 @@ from miniopy_async import Minio  # type: ignore[attr-defined]
 from miniopy_async.deleteobjects import DeleteObject
 
 from s3lib.config import S3Config
-from s3lib.const import DEFAULT_CONTENT_TYPE
+from s3lib.const import DEFAULT_CONTENT_TYPE, MB5
 from s3lib.exception import S3DeleteError, S3Error
+from s3lib.objects import FileDownloadStream
 from s3lib.proto.proto import FileStream
 
 logger = logging.getLogger(__name__)
@@ -151,18 +152,32 @@ class MinioClient:
 
     async def download(self, path: str) -> bytes:
         """Download file"""
+        stream = await self.download_stream(path=path)
+        try:
+            chunks: list[bytes] = []
+            async for chunk in stream:
+                chunks.append(chunk)
+            return b"".join(chunks)
+        except S3Error:
+            raise
+        except Exception as e:
+            raise S3Error(f"Error on download file, read content `{path}`: {e}") from e
+        finally:
+            await stream.close()
+
+    async def download_stream(
+        self,
+        path: str,
+        chunk_size: int = MB5,
+    ) -> FileDownloadStream:
+        """Download file as stream"""
         try:
             response: ClientResponse = await self._client.get_object(
                 bucket_name=self.config.bucket, object_name=path
             )
         except Exception as e:
-            raise S3Error(f"Error on download file `{path}`: {e}") from e
-
-        try:
-            content = await response.content.read()
-        except Exception as e:
-            raise S3Error(f"Error on download file, read content `{path}`: {e}") from e
-        return content
+            raise S3Error(f"Error on open download stream `{path}`: {e}") from e
+        return FileDownloadStream(response=response, chunk_size=chunk_size)
 
     async def get_metadata(self, path: str) -> dict[str, str]:
         """Get file metadata."""

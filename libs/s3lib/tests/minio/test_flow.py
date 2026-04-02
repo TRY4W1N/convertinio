@@ -30,6 +30,49 @@ async def test_upload_bytes_file(client_minio: MinioClient) -> None:
     await client_minio.delete(name)
 
 
+async def test_download_stream_returns_metadata_and_content(
+    client_minio: MinioClient,
+) -> None:
+    # Arrange
+    name = "streamed.txt"
+    content = b"stream me"
+
+    # Act
+    await client_minio.upload(path=name, content=content, content_type="text/plain")
+    stream = await client_minio.download_stream(path=name, chunk_size=2)
+
+    # Assert
+    try:
+        assert stream.content_type == "text/plain"
+        assert stream.content_length == len(content)
+        result = b"".join([chunk async for chunk in stream])
+        assert result == content
+    finally:
+        await stream.close()
+        await client_minio.delete(name)
+
+
+async def test_download_stream_close_is_idempotent(
+    client_minio: MinioClient,
+) -> None:
+    # Arrange
+    name = "streamed-close.txt"
+    content = b"close me please"
+
+    # Act
+    await client_minio.upload(path=name, content=content)
+    stream = await client_minio.download_stream(path=name, chunk_size=4)
+
+    # Assert
+    try:
+        first_chunk = await stream.__anext__()
+        assert first_chunk == content[:4]
+    finally:
+        await stream.close()
+        await stream.close()
+        await client_minio.delete(name)
+
+
 async def test_upload_file_async_iterable(client_minio: MinioClient) -> None:
     # Arrange
     name = "file_async.bin"
