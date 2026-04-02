@@ -196,7 +196,7 @@ class TaskRepositoryPostgres:
 
     async def list_task_results(
         self, tx: TransactionProto, task_ids: list[types.TaskID]
-    ) -> list[dto.TaskResultTelegramSendDTO]:
+    ) -> list[dto.TaskResultDeliveryDTO]:
         if len(task_ids) == 0:
             return []
 
@@ -223,7 +223,7 @@ class TaskRepositoryPostgres:
             ) from e
 
         return [
-            dto.TaskResultTelegramSendDTO(
+            dto.TaskResultDeliveryDTO(
                 task_id=types.TaskID(record.get("task_id")),
                 user_id=types.UserID(record.get("user_id")),
                 path=record.get("path"),

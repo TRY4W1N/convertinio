@@ -60,7 +60,7 @@ class TaskResultCreateDTO:
 
 
 @dataclass(slots=True, frozen=True)
-class TaskResultTelegramSendDTO:
+class TaskResultDeliveryDTO:
     task_id: types.TaskID
     user_id: types.UserID
     path: str  # S3 path

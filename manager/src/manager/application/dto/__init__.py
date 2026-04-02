@@ -6,8 +6,8 @@ from manager.application.dto.task import (
     TaskFileUploadTelegramDTO,
     TaskFileUploadTelegramItemDTO,
     TaskResultCreateDTO,
+    TaskResultDeliveryDTO,
     TaskResultKeyDTO,
-    TaskResultTelegramSendDTO,
     TaskResultUpdateStatusDTO,
     TaskStatusDTO,
     TaskUpdateStatusDTO,
@@ -28,6 +28,7 @@ __all__ = [
     "TaskFileCreateStorageDTO",
     "TaskFileUploadTelegramDTO",
     "TaskFileUploadTelegramItemDTO",
+    "TaskResultDeliveryDTO",
     "TaskResultCreateDTO",
     "TaskResultKeyDTO",
     "TaskResultUpdateStatusDTO",
@@ -39,5 +40,4 @@ __all__ = [
     "UserWebLoginDTO",
     "TelegramIdentityCreateDTO",
     "WebIdentityCreateDTO",
-    "TaskResultTelegramSendDTO",
 ]

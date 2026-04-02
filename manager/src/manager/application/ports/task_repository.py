@@ -39,7 +39,7 @@ class TaskRepositoryProto(Protocol):
 
     async def list_task_results(
         self, tx: TransactionProto, task_ids: list[types.TaskID]
-    ) -> list[dto.TaskResultTelegramSendDTO]: ...
+    ) -> list[dto.TaskResultDeliveryDTO]: ...
 
     async def set_task_results_status(
         self, tx: TransactionProto, obj: dto.TaskResultUpdateStatusDTO
