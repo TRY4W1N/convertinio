@@ -10,6 +10,26 @@ repos:
         pass_filenames: false
         fail_fast: true
 
+      - id: web-eslint
+        name: web eslint
+        entry: corepack
+        language: system
+        files: ^web/
+        types_or: [ts, tsx, javascript, jsx]
+        args: ["pnpm", "--dir", "web", "lint"]
+        require_serial: true
+        pass_filenames: false
+
+      - id: web-prettier
+        name: web prettier
+        entry: corepack
+        language: system
+        files: ^web/
+        types_or: [ts, tsx, javascript, jsx, css, html, json]
+        args: ["pnpm", "--dir", "web", "format"]
+        require_serial: true
+        pass_filenames: false
+
       - id: ruff
         name: ruff
         entry: ruff check --force-exclude --fix

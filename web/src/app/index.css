@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  --color-background: 247 247 244;
+  --color-surface: 255 255 255;
+  --color-border: 214 211 209;
+  --color-foreground: 24 24 27;
+  --color-muted: 87 83 78;
+  --color-accent: 14 116 144;
+  --color-accent-strong: 8 47 73;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: 15 23 42;
+  --color-surface: 30 41 59;
+  --color-border: 71 85 105;
+  --color-foreground: 241 245 249;
+  --color-muted: 203 213 225;
+  --color-accent: 34 211 238;
+  --color-accent-strong: 103 232 249;
+}
+
+html {
+  background: rgb(var(--color-background));
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, rgba(14, 116, 144, 0.18), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 18%),
+    rgb(var(--color-background));
+  color: rgb(var(--color-foreground));
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}

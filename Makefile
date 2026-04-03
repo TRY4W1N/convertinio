@@ -1,4 +1,4 @@
-.PHONY: build run sync-deps manager-migrate-up lint clean size docker-clean
+.PHONY: build run stop sync-deps manager-migrate-up lint clean size docker-clean
 
 build:
 	python ./config/generate.py
@@ -7,6 +7,9 @@ build:
 run:
 	docker compose -f docker-compose.yaml stop
 	docker compose -f docker-compose.yaml up
+
+stop:
+	docker compose -f docker-compose.yaml stop
 
 sync-deps:
 	./scripts/sync_deps.sh
