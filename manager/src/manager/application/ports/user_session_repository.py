@@ -11,6 +11,8 @@ class UserSessionRepositoryProto(Protocol):
         self, tx: TransactionProto, token: str
     ) -> types.UserID: ...
 
+    async def delete_by_token(self, tx: TransactionProto, token: str) -> None: ...
+
     async def create(
         self,
         tx: TransactionProto,

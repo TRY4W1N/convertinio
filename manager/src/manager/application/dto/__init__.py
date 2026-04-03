@@ -5,6 +5,7 @@ from manager.application.dto.task import (
     TaskFileCreateStorageDTO,
     TaskFileUploadTelegramDTO,
     TaskFileUploadTelegramItemDTO,
+    TaskListItemDTO,
     TaskResultCreateDTO,
     TaskResultDeliveryCreateDTO,
     TaskResultDeliveryDTO,
@@ -24,6 +25,7 @@ from manager.application.dto.user import (
 __all__ = [
     "TaskCreateDTO",
     "TaskStatusDTO",
+    "TaskListItemDTO",
     "TaskFileCreateDTO",
     "TaskFileCreateStorageDTO",
     "TaskFileUploadTelegramDTO",

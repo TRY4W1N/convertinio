@@ -1,6 +1,6 @@
 import uuid
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from common.application import schemas
 from common.application import types as common_types
@@ -8,13 +8,14 @@ from common.domain import enums as common_enums
 from pglib.txmanager.proto import TransactionManagerProto
 from uuid_extensions import uuid7
 
-from manager.application import dto, ports
+from manager.application import dto
+from manager.application.ports import TaskRepositoryProto
 from manager.domain import enums, types
 
 
 async def test_create_task(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_type = common_enums.TaskType.SUBTITLING
@@ -38,7 +39,7 @@ async def test_create_task(
 
 async def test_get_task(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_type = common_enums.TaskType.SUBTITLING
@@ -54,9 +55,65 @@ async def test_get_task(
     assert task_model == result
 
 
+async def test_list_tasks_by_user_orders_desc_and_applies_limit(
+    tm: TransactionManagerProto,
+    task_repository: TaskRepositoryProto,
+    user_id: types.UserID,
+) -> None:
+    other_user_id = types.UserID(uuid7())
+    async with tm.begin() as tx:
+        await tx.to_type().execute("INSERT INTO users(id) VALUES ($1)", other_user_id)
+        await tx.commit()
+
+    created_tasks: list[types.TaskID] = []
+    base_time = datetime.now(UTC)
+    for index in range(3):
+        async with tm.begin() as tx:
+            task = await task_repository.create_task(
+                tx=tx.to_type(),
+                obj=dto.TaskCreateDTO(
+                    user_id=user_id,
+                    type=common_enums.TaskType.SUBTITLING,
+                    params=common_types.ParamMap({"order": index}),
+                ),
+            )
+            await tx.to_type().execute(
+                """
+                UPDATE tasks
+                SET created_at = $2, updated_at = $2
+                WHERE id = $1
+                """,
+                task.id,
+                base_time + timedelta(minutes=index),
+            )
+            await tx.commit()
+            created_tasks.append(task.id)
+
+    async with tm.begin() as tx:
+        await task_repository.create_task(
+            tx=tx.to_type(),
+            obj=dto.TaskCreateDTO(
+                user_id=other_user_id,
+                type=common_enums.TaskType.COMPRESSION,
+                params=common_types.ParamMap({"foreign": True}),
+            ),
+        )
+        await tx.commit()
+
+    async with tm.begin() as tx:
+        result = await task_repository.list_tasks_by_user(
+            tx=tx.to_type(),
+            user_id=user_id,
+            limit=2,
+        )
+
+    assert [item.id for item in result] == [created_tasks[2], created_tasks[1]]
+    assert len(result) == 2
+
+
 async def test_create_file(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_type = common_enums.TaskType.SUBTITLING
@@ -93,7 +150,7 @@ async def test_create_file(
 
 async def test_create_result(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_type = common_enums.TaskType.SUBTITLING
@@ -123,7 +180,7 @@ async def test_create_result(
 
 async def test_list_task_results_by_task_and_get_result_by_id(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_obj = dto.TaskCreateDTO(
@@ -177,7 +234,7 @@ async def test_list_task_results_by_task_and_get_result_by_id(
 
 async def test_create_and_update_task_result_delivery(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_obj = dto.TaskCreateDTO(
@@ -253,7 +310,7 @@ async def test_create_and_update_task_result_delivery(
 
 async def test_update_status(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_obj = dto.TaskCreateDTO(
@@ -281,7 +338,7 @@ async def test_update_status(
 
 async def test_update_status_many(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     task_obj = dto.TaskCreateDTO(
@@ -329,7 +386,7 @@ async def test_update_status_many(
 
 async def test_select_transfer(
     tm: TransactionManagerProto,
-    task_repository: ports.TaskRepositoryProto,
+    task_repository: TaskRepositoryProto,
     user_id: types.UserID,
 ) -> None:
     transfer_status = common_enums.TaskStatus.READY_TO_QUEUE

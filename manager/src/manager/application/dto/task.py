@@ -1,5 +1,6 @@
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 from common.application import types as common_types
 from common.domain import enums as common_enums
@@ -19,6 +20,17 @@ class TaskStatusDTO:
     id: types.TaskID
     user_id: types.UserID
     status: common_enums.TaskStatus
+
+
+@dataclass(slots=True, frozen=True)
+class TaskListItemDTO:
+    id: types.TaskID
+    type: common_enums.TaskType
+    status: common_enums.TaskStatus
+    error: str | None
+    msg: str | None
+    created_at: datetime
+    updated_at: datetime
 
 
 @dataclass(slots=True, frozen=True)

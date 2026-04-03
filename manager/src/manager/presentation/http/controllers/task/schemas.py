@@ -57,6 +57,38 @@ class TaskGetResponseSchema(BaseModel):
         )
 
 
+class TaskListItemResponseSchema(BaseModel):
+    id: types.TaskID
+    type: enums.TaskType
+    status: enums.TaskStatus
+    error: str | None
+    msg: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def from_dto(cls, obj: dto.TaskListItemDTO) -> "TaskListItemResponseSchema":
+        return TaskListItemResponseSchema(
+            id=obj.id,
+            type=obj.type,
+            status=obj.status,
+            error=obj.error,
+            msg=obj.msg,
+            created_at=obj.created_at,
+            updated_at=obj.updated_at,
+        )
+
+
+class TaskListResponseSchema(BaseModel):
+    items: list[TaskListItemResponseSchema]
+
+    @classmethod
+    def from_dto_list(cls, items: list[dto.TaskListItemDTO]) -> "TaskListResponseSchema":
+        return TaskListResponseSchema(
+            items=[TaskListItemResponseSchema.from_dto(item) for item in items]
+        )
+
+
 class TaskResultItemSchema(BaseModel):
     id: uuid.UUID
     filename: str

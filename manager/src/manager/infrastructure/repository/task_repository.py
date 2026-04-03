@@ -73,6 +73,38 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
+    async def list_tasks_by_user(
+        self,
+        tx: TransactionProto,
+        user_id: types.UserID,
+        limit: int,
+    ) -> list[dto.TaskListItemDTO]:
+        query = """
+        SELECT
+            id, type, status, error, msg, created_at, updated_at
+        FROM tasks
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT $2
+        """
+        try:
+            records = await tx.fetch_rows(query, [user_id, limit])
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(f"Select tasks by user error: {e}") from e
+
+        return [
+            dto.TaskListItemDTO(
+                id=types.TaskID(record.get("id")),
+                type=common_enums.TaskType[record.get("type")],
+                status=common_enums.TaskStatus[record.get("status")],
+                error=record.get("error"),
+                msg=record.get("msg"),
+                created_at=record.get("created_at"),
+                updated_at=record.get("updated_at"),
+            )
+            for record in records
+        ]
+
     async def set_task_status(
         self, tx: TransactionProto, obj: dto.TaskUpdateStatusDTO
     ) -> dto.TaskStatusDTO:

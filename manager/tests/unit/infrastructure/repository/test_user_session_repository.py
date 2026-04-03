@@ -77,3 +77,24 @@ async def test_get_user_id_by_token_missing_raises_not_found() -> None:
     # Act / Assert
     with pytest.raises(errors.NotFoundError):
         await repo.get_user_id_by_token(tx=tx, token="token")
+
+
+async def test_delete_by_token_executes_delete_query() -> None:
+    # Arrange
+    token = "token"
+    expected_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    tx = Mock()
+    tx.execute = AsyncMock()
+    repo = UserSessionRepositoryPostgres()
+
+    # Act
+    await repo.delete_by_token(tx=tx, token=token)
+
+    # Assert
+    tx.execute.assert_awaited_once_with(
+        """
+        DELETE FROM user_sessions
+        WHERE token_hash = $1
+        """,
+        expected_hash,
+    )

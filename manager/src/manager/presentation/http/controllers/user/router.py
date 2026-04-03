@@ -1,10 +1,13 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Header, HTTPException, Response
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 
+from manager.application import errors
 from manager.application.usecases import (
+    UserGetWebIdentityBySessionUsecase,
     UserRegisterTelegramUsecase,
     UserRegisterWebUsecase,
     UserWebLoginUsecase,
+    UserWebLogoutUsecase,
 )
 from manager.application.usecases.config import UsecaseConfig
 from manager.config import ApplicationConfig
@@ -15,6 +18,7 @@ from manager.presentation.http.const import (
     ERROR_CODE_INVALID_BOT_TOKEN,
     ERROR_CODE_INVALID_CREDENTIALS,
     ERROR_CODE_MISSING_BOT_TOKEN,
+    ERROR_CODE_UNAUTHORIZED,
     ERROR_CODE_USER_ALREADY_EXISTS,
     ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL,
 )
@@ -101,3 +105,50 @@ async def user_web_login(
         max_age=usecase_config.WEB_SESSION_TTL_SECONDS,
     )
     return UserWebLoginResponseSchema.from_model(result.identity)
+
+
+@user_router.get(
+    "/web/me",
+    responses={
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+    },
+)
+async def user_web_me(
+    request: Request,
+    uc: FromDishka[UserGetWebIdentityBySessionUsecase],
+    config: FromDishka[ApplicationConfig],
+) -> UserWebLoginResponseSchema:
+    session_token = request.cookies.get(config.WEB_SESSION_COOKIE)
+    if not session_token:
+        raise HTTPException(status_code=401, detail=ERROR_CODE_UNAUTHORIZED)
+    try:
+        identity = await uc.execute(token=session_token)
+    except errors.NotFoundError as exc:
+        raise HTTPException(status_code=401, detail=ERROR_CODE_UNAUTHORIZED) from exc
+    return UserWebLoginResponseSchema.from_model(identity)
+
+
+@user_router.post(
+    "/web/logout",
+    status_code=204,
+    responses={
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+    },
+)
+async def user_web_logout(
+    request: Request,
+    uc: FromDishka[UserWebLogoutUsecase],
+    config: FromDishka[ApplicationConfig],
+) -> Response:
+    session_token = request.cookies.get(config.WEB_SESSION_COOKIE)
+    if session_token:
+        await uc.execute(token=session_token)
+
+    response = Response(status_code=204)
+    response.delete_cookie(
+        key=config.WEB_SESSION_COOKIE,
+        httponly=True,
+        samesite="lax",
+    )
+    return response

@@ -6,6 +6,7 @@ from manager.application.usecases.task_file_upload_telegram import (
     TaskFileUploadTelegramUsecase,
 )
 from manager.application.usecases.task_get import TaskGetUsecase
+from manager.application.usecases.task_list import TaskListUsecase
 from manager.application.usecases.task_list_results import TaskListResultsUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
@@ -26,6 +27,7 @@ from manager.application.usecases.user_register_telegram import (
 )
 from manager.application.usecases.user_register_web import UserRegisterWebUsecase
 from manager.application.usecases.user_web_login import UserWebLoginUsecase
+from manager.application.usecases.user_web_logout import UserWebLogoutUsecase
 
 __all__ = [
     "UsecaseProvider",
@@ -33,6 +35,7 @@ __all__ = [
     "TaskDownloadResultUsecase",
     "TaskNotifyHandleUsecase",
     "TaskGetUsecase",
+    "TaskListUsecase",
     "TaskListResultsUsecase",
     "TaskFileUploadUsecase",
     "TaskFileUploadTelegramUsecase",
@@ -46,4 +49,5 @@ __all__ = [
     "UserRegisterTelegramUsecase",
     "UserRegisterWebUsecase",
     "UserWebLoginUsecase",
+    "UserWebLogoutUsecase",
 ]

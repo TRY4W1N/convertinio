@@ -15,6 +15,7 @@ from manager.application.usecases import (
     TaskFileUploadUsecase,
     TaskGetUsecase,
     TaskListResultsUsecase,
+    TaskListUsecase,
     TaskMarkReadyUsecase,
     TaskMarkRejectUsecase,
 )
@@ -39,6 +40,7 @@ from manager.presentation.http.controllers.task.schemas import (
     TaskFileUploadTelegramRequestSchema,
     TaskFileUploadTelegramResponseSchema,
     TaskGetResponseSchema,
+    TaskListResponseSchema,
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
     TaskResultListResponseSchema,
@@ -74,6 +76,25 @@ async def task_create(
         task_type=result.type.name,
     )
     return TaskCreateResponseSchema.from_model(result)
+
+
+@task_router.get(
+    "/list",
+    responses={
+        400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
+async def task_list(
+    uc: FromDishka[TaskListUsecase],
+    user_identity: FromDishka[models.UserIdentity],
+    limit: Annotated[int, Query(ge=1, le=100)],
+) -> TaskListResponseSchema:
+    result = await uc.execute(user_identity=user_identity, limit=limit)
+    return TaskListResponseSchema.from_dto_list(result)
 
 
 @task_router.get(

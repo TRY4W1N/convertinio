@@ -10,6 +10,7 @@ from manager.application.usecases.task_file_upload_telegram import (
     TaskFileUploadTelegramUsecase,
 )
 from manager.application.usecases.task_get import TaskGetUsecase
+from manager.application.usecases.task_list import TaskListUsecase
 from manager.application.usecases.task_list_results import TaskListResultsUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
@@ -30,6 +31,7 @@ from manager.application.usecases.user_register_telegram import (
 )
 from manager.application.usecases.user_register_web import UserRegisterWebUsecase
 from manager.application.usecases.user_web_login import UserWebLoginUsecase
+from manager.application.usecases.user_web_logout import UserWebLogoutUsecase
 
 
 class UsecaseProvider(Provider):
@@ -58,6 +60,17 @@ class UsecaseProvider(Provider):
             tm=pg_transaction_manager,
             task_repository=task_repository,
             authorization_service=authorization_service,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_list(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+    ) -> TaskListUsecase:
+        return TaskListUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
         )
 
     @provide(scope=Scope.APP)
@@ -255,6 +268,17 @@ class UsecaseProvider(Provider):
         return UserGetWebIdentityBySessionUsecase(
             tm=pg_transaction_manager,
             web_identity_repository=web_identity_repository,
+            user_session_repository=user_session_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def user_web_logout(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        user_session_repository: ports.UserSessionRepositoryProto,
+    ) -> UserWebLogoutUsecase:
+        return UserWebLogoutUsecase(
+            tm=pg_transaction_manager,
             user_session_repository=user_session_repository,
         )
 

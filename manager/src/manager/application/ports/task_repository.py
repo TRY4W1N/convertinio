@@ -16,6 +16,13 @@ class TaskRepositoryProto(Protocol):
 
     async def get_task(self, tx: TransactionProto, id: types.TaskID) -> models.Task: ...
 
+    async def list_tasks_by_user(
+        self,
+        tx: TransactionProto,
+        user_id: types.UserID,
+        limit: int,
+    ) -> list[dto.TaskListItemDTO]: ...
+
     async def set_task_status(
         self,
         tx: TransactionProto,
