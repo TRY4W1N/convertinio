@@ -49,3 +49,48 @@ async def test_list_tasks_by_user_returns_list_items() -> None:
         """,
         [user_id, 10],
     )
+
+
+async def test_list_task_files_by_task_returns_files_in_created_order() -> None:
+    now = datetime.now(UTC)
+    task_id = types.TaskID(uuid.uuid4())
+    first_file_id = uuid.uuid4()
+    second_file_id = uuid.uuid4()
+    tx = Mock()
+    tx.fetch_rows = AsyncMock(
+        return_value=[
+            {
+                "id": first_file_id,
+                "task_id": task_id,
+                "typeof": enums.FileType.VIDEO.value,
+                "path": f"upload/{task_id}/first.mp4",
+                "created_at": now,
+                "updated_at": now,
+            },
+            {
+                "id": second_file_id,
+                "task_id": task_id,
+                "typeof": enums.FileType.SUBTITLE.value,
+                "path": f"upload/{task_id}/subtitle.srt",
+                "created_at": now,
+                "updated_at": now,
+            },
+        ]
+    )
+    repo = TaskRepositoryPostgres()
+
+    result = await repo.list_task_files_by_task(tx=tx, task_id=task_id)
+
+    assert [item.id for item in result] == [first_file_id, second_file_id]
+    assert result[0].typeof == enums.FileType.VIDEO
+    assert result[1].typeof == enums.FileType.SUBTITLE
+    tx.fetch_rows.assert_awaited_once_with(
+        """
+        SELECT
+            id, task_id, typeof, path, created_at, updated_at
+        FROM task_files
+        WHERE task_id = $1
+        ORDER BY created_at ASC
+        """,
+        [task_id],
+    )

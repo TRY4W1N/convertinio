@@ -13,6 +13,7 @@ export default tseslint.config(
       "node_modules",
       "eslint.config.js",
       "postcss.config.js",
+      "src/shared/api/generated/**",
     ],
   },
   js.configs.recommended,

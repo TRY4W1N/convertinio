@@ -37,6 +37,10 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile: ...
 
+    async def list_task_files_by_task(
+        self, tx: TransactionProto, task_id: types.TaskID
+    ) -> list[models.TaskFile]: ...
+
     async def create_task_result(
         self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
     ) -> models.TaskResult: ...

@@ -7,6 +7,7 @@ from manager.application.usecases.task_file_upload_telegram import (
 )
 from manager.application.usecases.task_get import TaskGetUsecase
 from manager.application.usecases.task_list import TaskListUsecase
+from manager.application.usecases.task_list_files import TaskListFilesUsecase
 from manager.application.usecases.task_list_results import TaskListResultsUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
@@ -35,6 +36,7 @@ __all__ = [
     "TaskDownloadResultUsecase",
     "TaskNotifyHandleUsecase",
     "TaskGetUsecase",
+    "TaskListFilesUsecase",
     "TaskListUsecase",
     "TaskListResultsUsecase",
     "TaskFileUploadUsecase",

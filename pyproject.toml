@@ -39,6 +39,7 @@ ffmpeg-python = "^0.2.0"
 numpy = "^2.2.0"
 python-magic = "^0.4.27"
 backoff = "^2.2.1"
+dishka-faststream = "^0.6.0"
 
 [build-system]
 requires = ["poetry-core"]
@@ -124,6 +125,20 @@ ignore_missing_imports = true
 module = ["aiogram.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["dishka_faststream"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["dishka_faststream.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+    "manager.presentation.subscribers.controllers.notify.router",
+    "worker.presentation.subscribers.controllers.processing.router",
+]
+disable_error_code = ["untyped-decorator"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

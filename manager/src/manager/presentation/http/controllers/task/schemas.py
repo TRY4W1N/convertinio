@@ -147,6 +147,38 @@ class TaskFileUploadResponseSchema(BaseModel):
         )
 
 
+class TaskFileItemSchema(BaseModel):
+    id: uuid.UUID
+    task_id: types.TaskID
+    typeof: enums.FileType
+    filename: str
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def from_model(cls, model: models.TaskFile) -> "TaskFileItemSchema":
+        return TaskFileItemSchema(
+            id=model.id,
+            task_id=model.task_id,
+            typeof=model.typeof,
+            filename=model.path.rsplit("/", 1)[-1] or "file",
+            created_at=model.created_at,
+            updated_at=model.updated_at,
+        )
+
+
+class TaskFileListResponseSchema(BaseModel):
+    items: list[TaskFileItemSchema]
+
+    @classmethod
+    def from_models(
+        cls, models_list: list[models.TaskFile]
+    ) -> "TaskFileListResponseSchema":
+        return TaskFileListResponseSchema(
+            items=[TaskFileItemSchema.from_model(item) for item in models_list]
+        )
+
+
 class TaskFileUploadTelegramItemSchema(BaseModel):
     file_type: enums.FileType
     file_id: str

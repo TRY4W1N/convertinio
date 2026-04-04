@@ -1,5 +1,6 @@
 import json
 import os
+import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from manager.application.usecases import (
 from manager.application.usecases.config import UsecaseConfig
 from manager.application.usecases.di_provider import UsecaseProvider
 from manager.config import ApplicationConfig
+from manager.domain import types
 from manager.infrastructure.di_provider import InfrastructureProvider
 from manager.infrastructure.security import PBKDF2PasswordHasher
 from manager.presentation.const import BOT_API_TOKEN_HEADER, BOT_TELEGRAM_ID_HEADER
@@ -184,6 +186,34 @@ async def create_web_session(
     return login_result.token
 
 
+async def create_web_session_with_user(
+    tm: TransactionManagerProto,
+    user_repository: ports.UserIdentityRepositoryProto,
+    web_identity_repository: ports.WebIdentityRepositoryProto,
+    user_session_repository: ports.UserSessionRepositoryProto,
+    *,
+    email: str,
+) -> tuple[types.UserID, str]:
+    password = "secret"
+    register_usecase = UserRegisterWebUsecase(
+        tm=tm,
+        user_repository=user_repository,
+        web_identity_repository=web_identity_repository,
+        password_hasher=PBKDF2PasswordHasher(),
+    )
+    login_usecase = UserWebLoginUsecase(
+        tm=tm,
+        web_identity_repository=web_identity_repository,
+        user_session_repository=user_session_repository,
+        config=UsecaseConfig(),
+    )
+    user = await register_usecase.execute(
+        obj=dto.UserRegisterWebDTO(email=email, password=password)
+    )
+    login_result = await login_usecase.execute(email=email, password=password)
+    return user.id, login_result.token
+
+
 async def test_user_web_me_returns_identity_for_cookie_session(
     http_app: FastAPI,
     tm: TransactionManagerProto,
@@ -315,3 +345,75 @@ async def test_task_list_rejects_out_of_range_limit(
     )
 
     assert response.status_code == 422
+
+
+async def test_task_files_list_returns_owner_scoped_files_for_web_session(
+    http_app: FastAPI,
+    tm: TransactionManagerProto,
+    task_repository: ports.TaskRepositoryProto,
+    user_repository: ports.UserIdentityRepositoryProto,
+    web_identity_repository: ports.WebIdentityRepositoryProto,
+    user_session_repository: ports.UserSessionRepositoryProto,
+) -> None:
+    user_id, token = await create_web_session_with_user(
+        tm=tm,
+        user_repository=user_repository,
+        web_identity_repository=web_identity_repository,
+        user_session_repository=user_session_repository,
+        email="files@example.com",
+    )
+
+    async with tm.begin() as tx:
+        task = await task_repository.create_task(
+            tx=tx.to_type(),
+            obj=dto.TaskCreateDTO(
+                user_id=user_id,
+                type=enums.TaskType.SUBTITLING,
+                params=common_types.ParamMap({"font_size": 20}),
+            ),
+        )
+        await task_repository.create_task_file(
+            tx=tx.to_type(),
+            obj=dto.TaskFileCreateStorageDTO(
+                id=uuid.uuid4(),
+                task_id=task.id,
+                typeof=enums.FileType.VIDEO,
+                path=f"upload/{task.id}/clip.mp4",
+            ),
+        )
+        await task_repository.create_task_file(
+            tx=tx.to_type(),
+            obj=dto.TaskFileCreateStorageDTO(
+                id=uuid.uuid4(),
+                task_id=task.id,
+                typeof=enums.FileType.SUBTITLE,
+                path=f"upload/{task.id}/captions.srt",
+            ),
+        )
+        await tx.commit()
+
+    response = await request_app(
+        http_app,
+        "GET",
+        f"/api/task/{task.id}/files",
+        cookies={ApplicationConfig().WEB_SESSION_COOKIE: token},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body["items"]] == ["clip.mp4", "captions.srt"]
+    assert [item["typeof"] for item in body["items"]] == ["VIDEO", "SUBTITLE"]
+    assert all(item["task_id"] == str(task.id) for item in body["items"])
+
+
+async def test_task_files_list_requires_web_session(
+    http_app: FastAPI,
+) -> None:
+    response = await request_app(
+        http_app,
+        "GET",
+        f"/api/task/{uuid.uuid4()}/files",
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"code": "unauthorized"}

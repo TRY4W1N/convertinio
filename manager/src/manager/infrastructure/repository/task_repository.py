@@ -178,6 +178,35 @@ class TaskRepositoryPostgres:
             updated_at=result.get("updated_at"),
         )
 
+    async def list_task_files_by_task(
+        self, tx: TransactionProto, task_id: types.TaskID
+    ) -> list[models.TaskFile]:
+        query = """
+        SELECT
+            id, task_id, typeof, path, created_at, updated_at
+        FROM task_files
+        WHERE task_id = $1
+        ORDER BY created_at ASC
+        """
+        try:
+            records = await tx.fetch_rows(query, [task_id])
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Select task files by task error: {e}"
+            ) from e
+
+        return [
+            models.TaskFile(
+                id=record.get("id"),
+                task_id=types.TaskID(record.get("task_id")),
+                typeof=common_enums.FileType(record.get("typeof")),
+                path=record.get("path"),
+                created_at=record.get("created_at"),
+                updated_at=record.get("updated_at"),
+            )
+            for record in records
+        ]
+
     async def create_task_result(
         self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
     ) -> models.TaskResult:

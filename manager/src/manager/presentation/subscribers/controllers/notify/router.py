@@ -2,7 +2,7 @@ from typing import Any
 
 from common.application import schemas
 from common.broker import QUEUE_TASK_NOTIFY, ROOT_EXCHANGE
-from dishka.integrations.faststream import FromDishka, inject
+from dishka_faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
 from logs import bind_context_value, clear_log_context, get_logger

@@ -11,7 +11,7 @@ from common.domain.dto import (
     TaskVideoJoiningParamsDTO,
 )
 from common.domain.enums import CompressLevel, TaskType, VideoFormat
-from dishka.integrations.faststream import FromDishka, inject
+from dishka_faststream import FromDishka, inject
 from faststream import AckPolicy
 from faststream.rabbit import RabbitRouter
 from logs import bind_context_value, clear_log_context, get_logger

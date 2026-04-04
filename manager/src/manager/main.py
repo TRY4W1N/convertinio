@@ -7,7 +7,7 @@ import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from dishka.integrations.fastapi import setup_dishka as fastapi_setup_dishka
-from dishka.integrations.faststream import setup_dishka as faststream_setup_dishka
+from dishka_faststream import setup_dishka as faststream_setup_dishka
 from fastapi import FastAPI
 from logs import configure_logging, configure_uvicorn, get_logger
 from rmqlib import RMQBroker

@@ -11,6 +11,7 @@ from manager.application.usecases.task_file_upload_telegram import (
 )
 from manager.application.usecases.task_get import TaskGetUsecase
 from manager.application.usecases.task_list import TaskListUsecase
+from manager.application.usecases.task_list_files import TaskListFilesUsecase
 from manager.application.usecases.task_list_results import TaskListResultsUsecase
 from manager.application.usecases.task_mark_ready import TaskMarkReadyUsecase
 from manager.application.usecases.task_mark_reject import TaskMarkRejectUsecase
@@ -57,6 +58,19 @@ class UsecaseProvider(Provider):
         authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskGetUsecase:
         return TaskGetUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_list_files(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
+    ) -> TaskListFilesUsecase:
+        return TaskListFilesUsecase(
             tm=pg_transaction_manager,
             task_repository=task_repository,
             authorization_service=authorization_service,

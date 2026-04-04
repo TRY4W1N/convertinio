@@ -14,6 +14,7 @@ from manager.application.usecases import (
     TaskFileUploadTelegramUsecase,
     TaskFileUploadUsecase,
     TaskGetUsecase,
+    TaskListFilesUsecase,
     TaskListResultsUsecase,
     TaskListUsecase,
     TaskMarkReadyUsecase,
@@ -35,6 +36,7 @@ from manager.presentation.http.const import (
 from manager.presentation.http.controllers.task.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
+    TaskFileListResponseSchema,
     TaskFileUploadRequestSchema,
     TaskFileUploadResponseSchema,
     TaskFileUploadTelegramRequestSchema,
@@ -115,6 +117,29 @@ async def task_get(
 ) -> TaskGetResponseSchema:
     result = await uc.execute(id=types.TaskID(task_id), user_identity=user_identity)
     return TaskGetResponseSchema.from_model(result)
+
+
+@task_router.get(
+    "/{task_id}/files",
+    responses={
+        404: error_response(ERROR_CODE_NOT_FOUND),
+        400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
+async def task_files_list(
+    task_id: uuid.UUID,
+    uc: FromDishka[TaskListFilesUsecase],
+    user_identity: FromDishka[models.UserIdentity],
+) -> TaskFileListResponseSchema:
+    files = await uc.execute(
+        task_id=types.TaskID(task_id),
+        user_identity=user_identity,
+    )
+    return TaskFileListResponseSchema.from_models(files)
 
 
 @task_router.get(

@@ -1,17 +1,47 @@
 import { createBrowserRouter } from "react-router-dom";
 
-import { HomePage } from "@/pages/HomePage";
-import { NotFoundPage } from "@/pages/NotFoundPage";
+import { AppShellLayout } from "@/app/layouts/AppShellLayout";
+import { AuthLayout } from "@/app/layouts/AuthLayout";
+import { NotFoundRoute } from "@/app/routes/NotFoundRoute";
+import { LoginPage } from "@/pages/LoginPage";
+import { NewTaskPage } from "@/pages/NewTaskPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+import { TaskDetailPage } from "@/pages/TaskDetailPage";
+import { TasksPage } from "@/pages/TasksPage";
 
-export const routes = [
+export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <HomePage />,
+    element: <AuthLayout />,
+    children: [
+      {
+        path: "/login",
+        element: <LoginPage />,
+      },
+      {
+        path: "/register",
+        element: <RegisterPage />,
+      },
+    ],
+  },
+  {
+    element: <AppShellLayout />,
+    children: [
+      {
+        path: "/",
+        element: <TasksPage />,
+      },
+      {
+        path: "/new",
+        element: <NewTaskPage />,
+      },
+      {
+        path: "/task/:taskId",
+        element: <TaskDetailPage />,
+      },
+    ],
   },
   {
     path: "*",
-    element: <NotFoundPage />,
+    element: <NotFoundRoute />,
   },
-];
-
-export const router = createBrowserRouter(routes);
+]);
