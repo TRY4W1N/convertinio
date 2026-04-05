@@ -22,6 +22,7 @@ def _make_delivery(
     task_id: types.TaskID,
     user_id: types.UserID,
     path: str,
+    filename: str | None = None,
     channel: enums.TaskResultDeliveryChannel = enums.TaskResultDeliveryChannel.TELEGRAM,
 ) -> dto.TaskResultDeliveryDTO:
     return dto.TaskResultDeliveryDTO(
@@ -31,6 +32,7 @@ def _make_delivery(
         user_id=user_id,
         channel=channel,
         path=path,
+        filename=filename or path.rsplit("/", 1)[-1],
     )
 
 
@@ -144,6 +146,12 @@ async def test_task_send_result_telegram_sends_and_updates_statuses() -> None:
     assert result.failure_cnt == 1
     assert file_storage.download.await_count == 2
     assert telegram_file_storage.upload.await_count == 2
+    telegram_file_storage.upload.assert_any_await(
+        chat_id=111,
+        filename=success_delivery.filename,
+        content=b"ok",
+        message="Задача была выполнена! 🚀",
+    )
     assert task_repository.set_task_result_deliveries_status.await_count == 2
     task_repository.set_task_result_deliveries_status.assert_any_await(
         tx=tx,
@@ -257,5 +265,51 @@ async def test_task_send_result_telegram_missing_identity_marks_failure() -> Non
             ids=[delivery.delivery_id],
             status=enums.TaskResultDeliveryStatus.FAILED,
         ),
+    )
+
+
+async def test_task_send_result_telegram_uses_saved_filename() -> None:
+    task_id = types.TaskID(uuid.uuid4())
+    delivery = _make_delivery(
+        task_id=task_id,
+        user_id=types.UserID(uuid.uuid4()),
+        path="result/internal-name.mp4",
+        filename="user-facing_result.mp4",
+    )
+    tx = _make_tx()
+
+    tm = Mock()
+    tm.begin = Mock(return_value=tx)
+
+    task_repository = Mock()
+    task_repository.list_task_result_deliveries = AsyncMock(return_value=[delivery])
+    task_repository.set_task_result_deliveries_status = AsyncMock()
+
+    file_storage = Mock()
+    file_storage.download = AsyncMock(return_value=b"ok")
+
+    telegram_file_storage = Mock()
+    telegram_file_storage.upload = AsyncMock(return_value=None)
+
+    telegram_identity_repository = Mock()
+    telegram_identity_repository.get_by_user_id = AsyncMock(
+        return_value=_make_telegram_identity(delivery.user_id, telegram_user_id=444)
+    )
+
+    usecase = TaskSendResultTelegramUsecase(
+        tm=tm,
+        task_repository=task_repository,
+        file_storage=file_storage,
+        telegram_file_storage=telegram_file_storage,
+        telegram_identity_repository=telegram_identity_repository,
+    )
+
+    await usecase.execute()
+
+    telegram_file_storage.upload.assert_awaited_once_with(
+        chat_id=444,
+        filename="user-facing_result.mp4",
+        content=b"ok",
+        message="Задача была выполнена! 🚀",
     )
     tx.commit.assert_awaited_once()

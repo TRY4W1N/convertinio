@@ -379,6 +379,7 @@ async def test_task_files_list_returns_owner_scoped_files_for_web_session(
                 task_id=task.id,
                 typeof=enums.FileType.VIDEO,
                 path=f"upload/{task.id}/clip.mp4",
+                filename="clip.mp4",
             ),
         )
         await task_repository.create_task_file(
@@ -388,6 +389,7 @@ async def test_task_files_list_returns_owner_scoped_files_for_web_session(
                 task_id=task.id,
                 typeof=enums.FileType.SUBTITLE,
                 path=f"upload/{task.id}/captions.srt",
+                filename="captions.srt",
             ),
         )
         await tx.commit()

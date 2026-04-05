@@ -64,10 +64,9 @@ class TaskSendResultTelegramUsecase:
                     continue
                 try:
                     content = await self.file_storage.download(result.path)
-                    filename = self._extract_filename(result.path)
                     await self.telegram_file_storage.upload(
                         chat_id=telegram_identity.telegram_user_id,
-                        filename=filename,
+                        filename=result.filename,
                         content=content,
                         message="Задача была выполнена! 🚀",
                     )
@@ -115,8 +114,3 @@ class TaskSendResultTelegramUsecase:
         return TaskSendResultTelegramResult(
             success_cnt=len(result_success), failure_cnt=len(result_failure)
         )
-
-    @staticmethod
-    def _extract_filename(path: str) -> str:
-        name = path.rsplit("/", 1)[-1]
-        return name or "result"

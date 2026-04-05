@@ -131,6 +131,7 @@ async def convertation_confirm_send_handler(
         await message.answer(messages.GREETING_TEXT, reply_markup=task_type_keyboard())
         return
     video_file_id = data.get("video_file_id")
+    video_file_name = data.get("video_file_name")
     if not isinstance(video_file_id, str):
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         user_id_value = user_id(message)
@@ -147,6 +148,7 @@ async def convertation_confirm_send_handler(
             task_id,
             user_id_value,
             video_file_id,
+            video_filename=video_file_name if isinstance(video_file_name, str) else None,
         )
     except ManagerClientUnauthorizedError:
         raise

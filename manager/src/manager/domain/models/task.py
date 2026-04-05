@@ -27,6 +27,7 @@ class TaskFile:
     task_id: types.TaskID
     typeof: common_enums.FileType
     path: str
+    filename: str
     created_at: datetime
     updated_at: datetime
 
@@ -36,6 +37,7 @@ class TaskResult:
     id: uuid.UUID
     task_id: types.TaskID
     path: str
+    filename: str
     created_at: datetime
     updated_at: datetime
 

@@ -14,6 +14,7 @@ from manager.domain import models, types
 class TaskDownloadResultData:
     result: models.TaskResult
     stream: FileDownloadStreamProto
+    filename: str
 
 
 class TaskDownloadResultUsecase(BaseTaskResultAccessUsecase):
@@ -53,4 +54,8 @@ class TaskDownloadResultUsecase(BaseTaskResultAccessUsecase):
             stream = await self.file_storage.download_stream(result.path)
         except S3Error as exc:
             raise errors.ResultUnavailableError(str(exc)) from exc
-        return TaskDownloadResultData(result=result, stream=stream)
+        return TaskDownloadResultData(
+            result=result,
+            stream=stream,
+            filename=result.filename,
+        )

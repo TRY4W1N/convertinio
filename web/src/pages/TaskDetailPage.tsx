@@ -268,12 +268,12 @@ export function TaskDetailPage() {
               </p>
             ) : resultsQuery.isError ? (
               isAPIError(resultsQuery.error) &&
-              resultsQuery.error.detail === "result_not_ready" ? (
+              resultsQuery.error.code === "result_not_ready" ? (
                 <p className="text-sm leading-6 text-warning">
                   Результат ещё не готов, хотя задача уже в статусе SUCCESS.
                 </p>
               ) : isAPIError(resultsQuery.error) &&
-                resultsQuery.error.detail === "result_unavailable" ? (
+                resultsQuery.error.code === "result_unavailable" ? (
                 <p className="text-sm leading-6 text-error">
                   Результат больше недоступен для скачивания.
                 </p>

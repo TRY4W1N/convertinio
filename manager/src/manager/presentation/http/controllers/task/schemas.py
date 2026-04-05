@@ -102,7 +102,7 @@ class TaskResultItemSchema(BaseModel):
     ) -> "TaskResultItemSchema":
         return TaskResultItemSchema(
             id=model.id,
-            filename=model.path.rsplit("/", 1)[-1] or "result",
+            filename=model.filename,
             download_url=f"{api_prefix}/task/{model.task_id}/results/{model.id}",
         )
 
@@ -127,8 +127,16 @@ class TaskResultListResponseSchema(BaseModel):
 class TaskFileUploadRequestSchema(BaseModel):
     typeof: enums.FileType
 
-    def to_dto(self, task_id: types.TaskID) -> dto.TaskFileCreateDTO:
-        return dto.TaskFileCreateDTO(task_id=task_id, typeof=self.typeof)
+    def to_dto(
+        self,
+        task_id: types.TaskID,
+        filename: str | None,
+    ) -> dto.TaskFileCreateDTO:
+        return dto.TaskFileCreateDTO(
+            task_id=task_id,
+            typeof=self.typeof,
+            filename=filename,
+        )
 
 
 class TaskFileUploadResponseSchema(BaseModel):
@@ -161,7 +169,7 @@ class TaskFileItemSchema(BaseModel):
             id=model.id,
             task_id=model.task_id,
             typeof=model.typeof,
-            filename=model.path.rsplit("/", 1)[-1] or "file",
+            filename=model.filename,
             created_at=model.created_at,
             updated_at=model.updated_at,
         )
@@ -182,10 +190,13 @@ class TaskFileListResponseSchema(BaseModel):
 class TaskFileUploadTelegramItemSchema(BaseModel):
     file_type: enums.FileType
     file_id: str
+    filename: str | None = None
 
     def to_dto(self) -> dto.TaskFileUploadTelegramItemDTO:
         return dto.TaskFileUploadTelegramItemDTO(
-            file_id=self.file_id, typeof=self.file_type
+            file_id=self.file_id,
+            typeof=self.file_type,
+            filename=self.filename,
         )
 
 

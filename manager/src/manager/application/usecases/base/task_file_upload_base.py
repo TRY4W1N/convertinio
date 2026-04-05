@@ -49,9 +49,11 @@ class BaseTaskFileUploadUsecase:
         task_id: types.TaskID,
         typeof: enums.FileType,
         content: bytes | FileStream,
+        filename: str | None,
     ) -> models.TaskFile:
         file_id = uuid7()
         file_path = f"{self.upload_dir_name}/{task_id}/{file_id}"
+        stored_filename = self._normalize_filename(filename, fallback=str(file_id))
         try:
             await self.file_storage.upload(
                 path=file_path,
@@ -71,7 +73,11 @@ class BaseTaskFileUploadUsecase:
             raise
 
         task_file_obj = dto.TaskFileCreateStorageDTO(
-            id=file_id, task_id=task_id, typeof=typeof, path=file_path
+            id=file_id,
+            task_id=task_id,
+            typeof=typeof,
+            path=file_path,
+            filename=stored_filename,
         )
         try:
             task_file_model = await self.task_repository.create_task_file(
@@ -96,3 +102,11 @@ class BaseTaskFileUploadUsecase:
                 )
             raise repository_err
         return task_file_model
+
+    @staticmethod
+    def _normalize_filename(filename: str | None, fallback: str) -> str:
+        if filename is None:
+            return fallback
+
+        normalized = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()
+        return normalized or fallback

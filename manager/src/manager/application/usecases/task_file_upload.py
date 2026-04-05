@@ -45,6 +45,7 @@ class TaskFileUploadUsecase(BaseTaskFileUploadUsecase):
                 task_id=obj.task_id,
                 typeof=obj.typeof,
                 content=file,
+                filename=obj.filename,
             )
             logger.info(
                 "Task file uploaded",

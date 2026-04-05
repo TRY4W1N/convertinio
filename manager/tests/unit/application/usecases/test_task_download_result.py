@@ -50,6 +50,7 @@ def _make_result(task_id: types.TaskID, path: str) -> models.TaskResult:
         id=uuid.uuid4(),
         task_id=task_id,
         path=path,
+        filename="video_result.mp4",
         created_at=now,
         updated_at=now,
     )
@@ -92,6 +93,7 @@ async def test_task_download_result_returns_stream_for_owner() -> None:
 
     assert result.result == result_model
     assert result.stream is stream
+    assert result.filename == "video_result.mp4"
     task_repository.get_task_result_by_id.assert_awaited_once_with(
         tx=tx,
         task_id=task_id,

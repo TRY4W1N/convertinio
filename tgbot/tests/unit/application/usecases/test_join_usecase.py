@@ -68,7 +68,10 @@ async def test_upload_telegram_files_calls_manager_client(
 
     # Act
     await join_usecase.upload_telegram_files(
-        task_id, user_id, video_files_id=video_files_id
+        task_id,
+        user_id,
+        video_files_id=video_files_id,
+        video_filenames=["first.mp4", "second.mp4"],
     )
 
     # Assert
@@ -80,3 +83,4 @@ async def test_upload_telegram_files_calls_manager_client(
     for i, file_item in enumerate(payload.files):
         assert file_item.file_type == FileType.VIDEO
         assert file_item.file_id == video_files_id[i]
+        assert file_item.filename == ["first.mp4", "second.mp4"][i]

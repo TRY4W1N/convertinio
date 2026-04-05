@@ -64,6 +64,7 @@ async def test_list_task_files_by_task_returns_files_in_created_order() -> None:
                 "task_id": task_id,
                 "typeof": enums.FileType.VIDEO.value,
                 "path": f"upload/{task_id}/first.mp4",
+                "filename": "first.mp4",
                 "created_at": now,
                 "updated_at": now,
             },
@@ -72,6 +73,7 @@ async def test_list_task_files_by_task_returns_files_in_created_order() -> None:
                 "task_id": task_id,
                 "typeof": enums.FileType.SUBTITLE.value,
                 "path": f"upload/{task_id}/subtitle.srt",
+                "filename": "subtitle.srt",
                 "created_at": now,
                 "updated_at": now,
             },
@@ -83,11 +85,13 @@ async def test_list_task_files_by_task_returns_files_in_created_order() -> None:
 
     assert [item.id for item in result] == [first_file_id, second_file_id]
     assert result[0].typeof == enums.FileType.VIDEO
+    assert result[0].filename == "first.mp4"
     assert result[1].typeof == enums.FileType.SUBTITLE
+    assert result[1].filename == "subtitle.srt"
     tx.fetch_rows.assert_awaited_once_with(
         """
         SELECT
-            id, task_id, typeof, path, created_at, updated_at
+            id, task_id, typeof, path, filename, created_at, updated_at
         FROM task_files
         WHERE task_id = $1
         ORDER BY created_at ASC

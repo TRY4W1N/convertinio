@@ -50,9 +50,14 @@ async def join_main_videos_handler(
 
     data = await state.get_data()
     video_id_list: list[str] = data.get("video_id_list", [])
+    video_name_list: list[str | None] = data.get("video_name_list", [])
     video_id_list.append(file_id)
+    video_name_list.append(file_name)
     await state.update_data(
-        main_video_id=file_id, main_file_name=file_name, video_id_list=video_id_list
+        main_video_id=file_id,
+        main_file_name=file_name,
+        video_id_list=video_id_list,
+        video_name_list=video_name_list,
     )
 
     await state.set_state(JoinStates.waiting_join_video)
@@ -107,14 +112,18 @@ async def join_video_handler(
             await message.answer(messages.VIDEO_REQUIRED_TEXT)
             return
         file_id = document.file_id
+        file_name = document.file_name or "video"
     else:
         file_id = video.file_id
+        file_name = video.file_name or "video"
 
     data = await state.get_data()
     video_id_list: list[str] = data.get("video_id_list", [])
+    video_name_list: list[str | None] = data.get("video_name_list", [])
     video_id_list.append(file_id)
+    video_name_list.append(file_name)
 
-    await state.update_data(video_id_list=video_id_list)
+    await state.update_data(video_id_list=video_id_list, video_name_list=video_name_list)
 
     await state.set_state(JoinStates.waiting_join_video_operator)
     await message.answer(
@@ -133,6 +142,7 @@ async def join_confirm_handler(
     data = await state.get_data()
     main_video_id = data.get("main_video_id")
     video_id_list = data.get("video_id_list", [])
+    video_name_list = data.get("video_name_list", [])
     if (
         not isinstance(main_video_id, str)
         or not isinstance(video_id_list, list)
@@ -160,7 +170,12 @@ async def join_confirm_handler(
     usecase = await container.get(JoinVideoUsecase)
     try:
         await usecase.upload_telegram_files(
-            task_id=task_id, user_id=user_id_value, video_files_id=video_id_list
+            task_id=task_id,
+            user_id=user_id_value,
+            video_files_id=video_id_list,
+            video_filenames=video_name_list
+            if isinstance(video_name_list, list)
+            else None,
         )
     except ManagerClientUnauthorizedError:
         raise

@@ -152,12 +152,12 @@ class TaskRepositoryPostgres:
     ) -> models.TaskFile:
         query = """
         INSERT INTO task_files (
-            id, task_id, typeof, path
+            id, task_id, typeof, path, filename
         )
         VALUES (
-            $1, $2, $3, $4
+            $1, $2, $3, $4, $5
         )
-        RETURNING id, task_id, typeof, path, created_at, updated_at
+        RETURNING id, task_id, typeof, path, filename, created_at, updated_at
         """
         try:
             result = await tx.fetch_row_one(
@@ -166,6 +166,7 @@ class TaskRepositoryPostgres:
                 obj.task_id,
                 obj.typeof.value,
                 obj.path,
+                obj.filename,
             )
         except TransactionError as e:
             raise errors.TaskRepositoryError(f"Task file create error: {e}") from e
@@ -174,6 +175,7 @@ class TaskRepositoryPostgres:
             task_id=types.TaskID(result.get("task_id")),
             typeof=common_enums.FileType(result.get("typeof")),
             path=result.get("path"),
+            filename=result.get("filename"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )
@@ -183,7 +185,7 @@ class TaskRepositoryPostgres:
     ) -> list[models.TaskFile]:
         query = """
         SELECT
-            id, task_id, typeof, path, created_at, updated_at
+            id, task_id, typeof, path, filename, created_at, updated_at
         FROM task_files
         WHERE task_id = $1
         ORDER BY created_at ASC
@@ -201,6 +203,7 @@ class TaskRepositoryPostgres:
                 task_id=types.TaskID(record.get("task_id")),
                 typeof=common_enums.FileType(record.get("typeof")),
                 path=record.get("path"),
+                filename=record.get("filename"),
                 created_at=record.get("created_at"),
                 updated_at=record.get("updated_at"),
             )
@@ -212,12 +215,12 @@ class TaskRepositoryPostgres:
     ) -> models.TaskResult:
         query = """
         INSERT INTO task_results (
-            id, task_id, path
+            id, task_id, path, filename
         )
         VALUES (
-            $1, $2, $3
+            $1, $2, $3, $4
         )
-        RETURNING id, task_id, path, created_at, updated_at
+        RETURNING id, task_id, path, filename, created_at, updated_at
         """
         result_id = uuid7()
         try:
@@ -226,6 +229,7 @@ class TaskRepositoryPostgres:
                 result_id,
                 obj.task_id,
                 obj.path,
+                obj.filename,
             )
         except TransactionError as e:
             raise errors.TaskRepositoryError(f"Task result create error: {e}") from e
@@ -234,6 +238,7 @@ class TaskRepositoryPostgres:
             id=result.get("id"),
             task_id=types.TaskID(result.get("task_id")),
             path=result.get("path"),
+            filename=result.get("filename"),
             created_at=result.get("created_at"),
             updated_at=result.get("updated_at"),
         )
@@ -243,7 +248,7 @@ class TaskRepositoryPostgres:
     ) -> list[models.TaskResult]:
         query = """
         SELECT
-            id, task_id, path, created_at, updated_at
+            id, task_id, path, filename, created_at, updated_at
         FROM task_results
         WHERE task_id = $1
         ORDER BY created_at ASC
@@ -260,6 +265,7 @@ class TaskRepositoryPostgres:
                 id=record.get("id"),
                 task_id=types.TaskID(record.get("task_id")),
                 path=record.get("path"),
+                filename=record.get("filename"),
                 created_at=record.get("created_at"),
                 updated_at=record.get("updated_at"),
             )
@@ -274,7 +280,7 @@ class TaskRepositoryPostgres:
     ) -> models.TaskResult:
         query = """
         SELECT
-            id, task_id, path, created_at, updated_at
+            id, task_id, path, filename, created_at, updated_at
         FROM task_results
         WHERE task_id = $1 AND id = $2
         """
@@ -287,6 +293,7 @@ class TaskRepositoryPostgres:
             id=record.get("id"),
             task_id=types.TaskID(record.get("task_id")),
             path=record.get("path"),
+            filename=record.get("filename"),
             created_at=record.get("created_at"),
             updated_at=record.get("updated_at"),
         )
@@ -339,6 +346,7 @@ class TaskRepositoryPostgres:
             task_result_deliveries.channel,
             task_results.task_id,
             task_results.path,
+            task_results.filename,
             tasks.user_id
         FROM task_result_deliveries
         JOIN task_results ON task_results.id = task_result_deliveries.task_result_id
@@ -362,6 +370,7 @@ class TaskRepositoryPostgres:
                 user_id=types.UserID(record.get("user_id")),
                 channel=enums.TaskResultDeliveryChannel(record.get("channel")),
                 path=record.get("path"),
+                filename=record.get("filename"),
             )
             for record in records
         ]

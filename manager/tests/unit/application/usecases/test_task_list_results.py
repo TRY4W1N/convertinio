@@ -57,6 +57,7 @@ def _make_result(task_id: types.TaskID, path: str) -> models.TaskResult:
         id=uuid.uuid4(),
         task_id=task_id,
         path=path,
+        filename=path.rsplit("/", 1)[-1],
         created_at=now,
         updated_at=now,
     )

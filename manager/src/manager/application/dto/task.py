@@ -53,6 +53,7 @@ class TaskUpdateStatusManyDTO:
 class TaskFileCreateDTO:
     task_id: types.TaskID
     typeof: common_enums.FileType
+    filename: str | None = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -61,12 +62,14 @@ class TaskFileCreateStorageDTO:
     task_id: types.TaskID
     typeof: common_enums.FileType
     path: str  # S3 path
+    filename: str
 
 
 @dataclass(slots=True, frozen=True)
 class TaskResultCreateDTO:
     task_id: types.TaskID
     path: str  # S3 path
+    filename: str
 
 
 @dataclass(slots=True, frozen=True)
@@ -77,6 +80,7 @@ class TaskResultDeliveryDTO:
     user_id: types.UserID
     channel: enums.TaskResultDeliveryChannel
     path: str  # S3 path
+    filename: str
 
 
 @dataclass(slots=True, frozen=True)
@@ -96,6 +100,7 @@ class TaskResultDeliveryUpdateStatusDTO:
 class TaskFileUploadTelegramItemDTO:
     file_id: str
     typeof: common_enums.FileType
+    filename: str | None = None
 
 
 @dataclass(slots=True, frozen=True)

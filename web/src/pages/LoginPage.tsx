@@ -41,7 +41,7 @@ export function LoginPage() {
   const isInvalidCredentials =
     mutation.isError &&
     isAPIError(mutation.error) &&
-    mutation.error.detail === "invalid_credentials";
+    mutation.error.code === "invalid_credentials";
 
   return (
     <Card className="p-6 md:p-8">

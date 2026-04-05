@@ -48,6 +48,7 @@ class ConvertationUsecase:
         task_id: UUID,
         user_id: int,
         video_file_id: str,
+        video_filename: str | None = None,
     ) -> None:
         logger.debug(
             "Convertation upload_telegram_files",
@@ -60,6 +61,7 @@ class ConvertationUsecase:
                 TaskFileUploadTelegramItemSchema(
                     file_type=FileType.VIDEO,
                     file_id=video_file_id,
+                    filename=video_filename,
                 )
             ]
         )

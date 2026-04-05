@@ -131,6 +131,7 @@ async def test_create_file(
         task_id=task_model.id,
         typeof=task_file_typeof,
         path=task_file_path,
+        filename="source.mp4",
     )
 
     async with tm.begin() as tx:
@@ -143,9 +144,10 @@ async def test_create_file(
     assert file_model.task_id == task_model.id
     assert file_model.typeof == task_file_typeof
     assert file_model.path == task_file_path
+    assert file_model.filename == "source.mp4"
     assert isinstance(file_model.created_at, datetime)
     assert isinstance(file_model.updated_at, datetime)
-    assert len(asdict(file_model)) == 6
+    assert len(asdict(file_model)) == 7
 
 
 async def test_create_result(
@@ -166,6 +168,7 @@ async def test_create_result(
             obj=dto.TaskResultCreateDTO(
                 task_id=task_model.id,
                 path="result_path",
+                filename="video_result.mp4",
             ),
         )
         await tx.commit()
@@ -173,9 +176,10 @@ async def test_create_result(
     assert result_model.id is not None
     assert result_model.task_id == task_model.id
     assert result_model.path == "result_path"
+    assert result_model.filename == "video_result.mp4"
     assert isinstance(result_model.created_at, datetime)
     assert isinstance(result_model.updated_at, datetime)
-    assert len(asdict(result_model)) == 5
+    assert len(asdict(result_model)) == 6
 
 
 async def test_list_task_results_by_task_and_get_result_by_id(
@@ -205,6 +209,7 @@ async def test_list_task_results_by_task_and_get_result_by_id(
             obj=dto.TaskResultCreateDTO(
                 task_id=task_model.id,
                 path="result_path_1",
+                filename="result_1.mp4",
             ),
         )
         result_2 = await task_repository.create_task_result(
@@ -212,6 +217,7 @@ async def test_list_task_results_by_task_and_get_result_by_id(
             obj=dto.TaskResultCreateDTO(
                 task_id=task_model.id,
                 path="result_path_2",
+                filename="result_2.mp4",
             ),
         )
         await tx.commit()
@@ -228,6 +234,7 @@ async def test_list_task_results_by_task_and_get_result_by_id(
         )
 
     assert [item.path for item in result_list] == ["result_path_1", "result_path_2"]
+    assert [item.filename for item in result_list] == ["result_1.mp4", "result_2.mp4"]
     assert {item.id for item in result_list} == {result_1.id, result_2.id}
     assert result_item == result_2
 
@@ -256,6 +263,7 @@ async def test_create_and_update_task_result_delivery(
             obj=dto.TaskResultCreateDTO(
                 task_id=task_model.id,
                 path="result_path",
+                filename="video_result.mp4",
             ),
         )
         delivery = await task_repository.create_task_result_delivery(
@@ -287,6 +295,7 @@ async def test_create_and_update_task_result_delivery(
     assert transfer_item.user_id == user_id
     assert transfer_item.channel == enums.TaskResultDeliveryChannel.TELEGRAM
     assert transfer_item.path == "result_path"
+    assert transfer_item.filename == "video_result.mp4"
 
     async with tm.begin() as tx:
         await task_repository.set_task_result_deliveries_status(
@@ -421,6 +430,7 @@ async def test_select_transfer(
                 task_id=task_model.id,
                 typeof=common_enums.FileType.VIDEO,
                 path="path_3",
+                filename="video_1.mp4",
             ),
         )
         file_model_2 = await task_repository.create_task_file(
@@ -430,6 +440,7 @@ async def test_select_transfer(
                 task_id=task_model.id,
                 typeof=common_enums.FileType.SUBTITLE,
                 path="path_3",
+                filename="subtitle_1.srt",
             ),
         )
         file_model_3 = await task_repository.create_task_file(
@@ -439,6 +450,7 @@ async def test_select_transfer(
                 task_id=task_model_2.id,
                 typeof=common_enums.FileType.VIDEO,
                 path="path_3",
+                filename="video_2.mp4",
             ),
         )
         await tx.commit()

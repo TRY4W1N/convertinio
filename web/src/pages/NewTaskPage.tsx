@@ -114,7 +114,7 @@ export function NewTaskPage() {
     },
     onError: (error, variables) => {
       const message =
-        isAPIError(error) && error.detail === "invalid_operation"
+        isAPIError(error) && error.code === "invalid_operation"
           ? "Текущая задача не принимает этот файл на данном шаге."
           : "Не удалось загрузить файл.";
 

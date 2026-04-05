@@ -49,6 +49,8 @@ class SubtitlingUsecase:
         user_id: int,
         video_file_id: str,
         subtitle_file_id: str,
+        video_filename: str | None = None,
+        subtitle_filename: str | None = None,
     ) -> None:
         logger.debug(
             "Subtitling upload_telegram_files",
@@ -62,10 +64,12 @@ class SubtitlingUsecase:
                 TaskFileUploadTelegramItemSchema(
                     file_type=FileType.VIDEO,
                     file_id=video_file_id,
+                    filename=video_filename,
                 ),
                 TaskFileUploadTelegramItemSchema(
                     file_type=FileType.SUBTITLE,
                     file_id=subtitle_file_id,
+                    filename=subtitle_filename,
                 ),
             ]
         )

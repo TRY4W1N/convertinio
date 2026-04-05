@@ -32,7 +32,7 @@ export function RegisterPage() {
   const isUserExists =
     mutation.isError &&
     isAPIError(mutation.error) &&
-    mutation.error.detail === "user_already_exists";
+    mutation.error.code === "user_already_exists";
 
   return (
     <Card className="p-6 md:p-8">

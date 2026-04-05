@@ -49,6 +49,7 @@ class TaskFileUploadTelegramUsecase(BaseTaskFileUploadUsecase):
                     task_id=obj.task_id,
                     typeof=item.typeof,
                     content=content,
+                    filename=item.filename,
                 )
             results.append(task_file)
         logger.info(

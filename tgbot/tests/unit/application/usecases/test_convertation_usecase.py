@@ -75,6 +75,7 @@ async def test_upload_telegram_files_sends_payload(
         task_id,
         user_id,
         video_file_id,
+        video_filename="video.mov",
     )
 
     # Assert
@@ -85,3 +86,4 @@ async def test_upload_telegram_files_sends_payload(
     assert isinstance(payload, TaskFileUploadTelegramRequestSchema)
     assert [item.file_type for item in payload.files] == [FileType.VIDEO]
     assert [item.file_id for item in payload.files] == [video_file_id]
+    assert [item.filename for item in payload.files] == ["video.mov"]

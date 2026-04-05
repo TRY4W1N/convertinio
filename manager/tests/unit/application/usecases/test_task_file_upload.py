@@ -21,7 +21,11 @@ async def test_task_file_upload_not_owner_raises_not_found() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
+    obj = dto.TaskFileCreateDTO(
+        task_id=task_id,
+        typeof=enums.FileType.VIDEO,
+        filename="clip.mp4",
+    )
     tx = Mock()
     tx.__aenter__ = AsyncMock(return_value=tx)
     tx.__aexit__ = AsyncMock(return_value=None)
@@ -66,7 +70,11 @@ async def test_task_file_upload_success() -> None:
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
+    obj = dto.TaskFileCreateDTO(
+        task_id=task_id,
+        typeof=enums.FileType.VIDEO,
+        filename="clip.mp4",
+    )
     task = models.Task(
         id=task_id,
         user_id=user_id,
@@ -83,6 +91,7 @@ async def test_task_file_upload_success() -> None:
         task_id=task_id,
         typeof=enums.FileType.VIDEO,
         path="work",
+        filename="clip.mp4",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
@@ -115,7 +124,11 @@ async def test_task_file_upload_success() -> None:
     )
 
     # Act
-    result = await usecase.execute(obj=obj, file=Mock(), user_identity=user_identity)
+    result = await usecase.execute(
+        obj=obj,
+        file=Mock(filename="ignored-by-usecase.mp4"),
+        user_identity=user_identity,
+    )
 
     # Assert
     assert result == task_file
@@ -128,7 +141,66 @@ async def test_task_file_upload_success() -> None:
     assert metadata.file_type == obj.typeof
     assert metadata.ttl_seconds == 10
     task_repository.create_task_file.assert_awaited_once()
+    create_obj = task_repository.create_task_file.await_args.kwargs["obj"]
+    assert create_obj.filename == "clip.mp4"
     tx.commit.assert_awaited_once()
+
+
+async def test_task_file_upload_uses_file_id_when_filename_missing() -> None:
+    # Arrange
+    task_id = types.TaskID(uuid.uuid4())
+    user_id = types.UserID(uuid.uuid4())
+    user_identity = models.UserIdentity(
+        id=user_id,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    obj = dto.TaskFileCreateDTO(task_id=task_id, typeof=enums.FileType.VIDEO)
+    task = models.Task(
+        id=task_id,
+        user_id=user_id,
+        type=enums.TaskType.SUBTITLING,
+        params=common_types.ParamMap({"k": "v"}),
+        status=enums.TaskStatus.CREATED,
+        error=None,
+        msg=None,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    tx = Mock()
+    tx.__aenter__ = AsyncMock(return_value=tx)
+    tx.__aexit__ = AsyncMock(return_value=None)
+    tx.to_type = Mock(return_value=tx)
+    tx.commit = AsyncMock()
+
+    tm = Mock()
+    tm.begin = Mock(return_value=tx)
+
+    task_repository = Mock()
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.create_task_file = AsyncMock()
+
+    authorization_service = Mock()
+    authorization_service.is_owner_task = AsyncMock(return_value=True)
+
+    file_storage = Mock()
+    file_storage.upload = AsyncMock()
+
+    usecase = TaskFileUploadUsecase(
+        tm=tm,
+        file_storage=file_storage,
+        task_repository=task_repository,
+        authorization_service=authorization_service,
+        upload_dir_name="work",
+        upload_file_ttl=10,
+    )
+
+    # Act
+    await usecase.execute(obj=obj, file=Mock(filename=None), user_identity=user_identity)
+
+    # Assert
+    create_obj = task_repository.create_task_file.await_args.kwargs["obj"]
+    assert create_obj.filename == str(create_obj.id)
 
 
 async def test_task_file_upload_invalid_status_raises() -> None:

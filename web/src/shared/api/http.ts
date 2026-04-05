@@ -1,11 +1,11 @@
 export class APIError extends Error {
   status: number;
-  detail: string;
+  code: string;
 
-  constructor(status: number, detail: string) {
-    super(detail);
+  constructor(status: number, code: string) {
+    super(code);
     this.status = status;
-    this.detail = detail;
+    this.code = code;
   }
 }
 
@@ -17,8 +17,11 @@ function isJsonResponse(response: Response) {
 
 async function parseError(response: Response) {
   if (isJsonResponse(response)) {
-    const body = (await response.json()) as { detail?: string };
-    return new APIError(response.status, body.detail ?? "request_failed");
+    const body = (await response.json()) as { code?: string; detail?: string };
+    return new APIError(
+      response.status,
+      body.code ?? body.detail ?? "request_failed",
+    );
   }
 
   return new APIError(response.status, response.statusText || "request_failed");

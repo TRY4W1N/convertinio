@@ -37,7 +37,11 @@ class JoinVideoUsecase:
         )
 
     async def upload_telegram_files(
-        self, task_id: UUID, user_id: int, video_files_id: list[str]
+        self,
+        task_id: UUID,
+        user_id: int,
+        video_files_id: list[str],
+        video_filenames: list[str | None] | None = None,
     ) -> None:
         logger.debug(
             "Join video upload_telegram_files",
@@ -49,9 +53,13 @@ class JoinVideoUsecase:
         payload = TaskFileUploadTelegramRequestSchema(
             files=[
                 TaskFileUploadTelegramItemSchema(
-                    file_type=FileType.VIDEO, file_id=file_id
+                    file_type=FileType.VIDEO,
+                    file_id=file_id,
+                    filename=video_filenames[index]
+                    if video_filenames is not None and index < len(video_filenames)
+                    else None,
                 )
-                for file_id in video_files_id
+                for index, file_id in enumerate(video_files_id)
             ]
         )
 

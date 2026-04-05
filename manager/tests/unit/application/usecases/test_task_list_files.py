@@ -30,6 +30,7 @@ def _make_file(task_id: types.TaskID, name: str) -> models.TaskFile:
         task_id=task_id,
         typeof=enums.FileType.VIDEO,
         path=f"upload/{task_id}/{name}",
+        filename=name,
         created_at=now,
         updated_at=now,
     )
