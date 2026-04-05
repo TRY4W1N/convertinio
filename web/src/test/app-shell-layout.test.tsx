@@ -74,4 +74,20 @@ describe("app shell layout", () => {
       expect(client.getQueryData(["sample"])).toBeUndefined();
     });
   });
+
+  it("shows email without the session label", () => {
+    vi.mocked(useCurrentUser).mockReturnValue({
+      data: {
+        email: "user@example.com",
+        user_id: "user-id",
+      },
+      isError: false,
+      isPending: false,
+    } as never);
+
+    renderShell();
+
+    expect(screen.getByText("user@example.com")).toBeInTheDocument();
+    expect(screen.queryByText("Сессия")).not.toBeInTheDocument();
+  });
 });

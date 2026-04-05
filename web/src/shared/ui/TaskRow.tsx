@@ -18,12 +18,9 @@ export function TaskRow({ task }: TaskRowProps) {
             <p className="text-xs uppercase tracking-[0.28em] text-text-muted">
               Задача
             </p>
-            <div className="space-y-1">
-              <h3 className="text-lg font-semibold text-text-primary">
-                {formatTaskTypeLabel(task.type)}
-              </h3>
-              <p className="break-all text-sm text-text-secondary">{task.id}</p>
-            </div>
+            <h3 className="text-lg font-semibold text-text-primary">
+              {formatTaskTypeLabel(task.type)}
+            </h3>
           </div>
           <StatusBadge status={task.status} />
         </div>

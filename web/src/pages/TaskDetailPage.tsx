@@ -3,7 +3,11 @@ import { useLocation, useParams, Navigate } from "react-router-dom";
 import { useTaskFiles } from "@/features/tasks/hooks/useTaskFiles";
 import { useTask } from "@/features/tasks/hooks/useTask";
 import { useTaskResults } from "@/features/tasks/hooks/useTaskResults";
-import type { TaskFileItem, UploadedTaskFile } from "@/shared/api/contracts";
+import type {
+  TaskFileItem,
+  TaskStatus,
+  UploadedTaskFile,
+} from "@/shared/api/contracts";
 import { isAPIError } from "@/shared/lib/errors";
 import { formatDateTime, formatTaskTypeLabel } from "@/shared/lib/format";
 import { ErrorState } from "@/shared/ui/ErrorState";
@@ -40,6 +44,19 @@ function toTaskFileItem(file: UploadedTaskFile): TaskFileItem {
   };
 }
 
+function getTaskStatusDescription(status: TaskStatus) {
+  switch (status) {
+    case "SUCCESS":
+      return "Результаты готовы для скачивания.";
+    case "ERROR":
+      return "Во время обработки возникла ошибка.";
+    case "REJECT":
+      return "Задача была отклонена.";
+    default:
+      return "Статус обновляется автоматически до завершения обработки.";
+  }
+}
+
 export function TaskDetailPage() {
   const { taskId } = useParams();
   const location = useLocation();
@@ -59,9 +76,7 @@ export function TaskDetailPage() {
   }
 
   if (taskQuery.isPending) {
-    return (
-      <LoadingState description="Получаем состояние задачи и решаем, нужен ли polling." />
-    );
+    return <LoadingState description="Загружаем данные задачи." />;
   }
 
   if (taskQuery.isError) {
@@ -103,42 +118,52 @@ export function TaskDetailPage() {
 
   const task = taskQuery.data;
   const visibleFiles = filesQuery.data?.items ?? optimisticFiles;
+  const technicalItems = [
+    {
+      label: "ID задачи",
+      value: task.id,
+    },
+    {
+      label: "ID файлов",
+      value:
+        visibleFiles.length > 0
+          ? visibleFiles.map((file) => file.id).join(", ")
+          : "Файлы ещё не загружены",
+    },
+    {
+      label: "ID результатов",
+      value: resultsQuery.data?.items.length
+        ? resultsQuery.data.items.map((item) => item.id).join(", ")
+        : "Результаты ещё не готовы",
+    },
+  ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Карточка собирает текущее состояние обработки, параметры и доступные результаты."
-        eyebrow="Task detail"
+        description="Здесь собраны статус задачи, загруженные файлы и готовые результаты."
+        eyebrow="Карточка задачи"
         title={formatTaskTypeLabel(task.type)}
       />
 
-      <Card className="p-6 md:p-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-2">
-            <p className="text-sm uppercase tracking-[0.28em] text-text-muted">
-              Task ID
-            </p>
-            <h2 className="break-all text-2xl font-semibold text-text-primary">
-              {task.id}
-            </h2>
-            <p className="text-sm leading-6 text-text-secondary">
-              {task.status === "SUCCESS"
-                ? "Результаты готовы для скачивания."
-                : "Статус обновляется автоматически, пока задача не перейдёт в terminal state."}
-            </p>
-          </div>
-          <StatusBadge status={task.status} />
-        </div>
-      </Card>
-
-      <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
         <div className="space-y-6">
-          <SectionPanel title="Сводка">
+          <SectionPanel
+            action={<StatusBadge status={task.status} />}
+            title="О задаче"
+          >
+            <p className="mb-5 text-sm leading-6 text-text-secondary">
+              {getTaskStatusDescription(task.status)}
+            </p>
             <SummaryList
               items={[
                 {
                   label: "Тип",
                   value: formatTaskTypeLabel(task.type),
+                },
+                {
+                  label: "Параметры",
+                  value: renderParams(task.params),
                 },
                 {
                   label: "Создана",
@@ -148,16 +173,54 @@ export function TaskDetailPage() {
                   label: "Обновлена",
                   value: formatDateTime(task.updated_at),
                 },
-                {
-                  label: "Параметры",
-                  value: renderParams(task.params),
-                },
               ]}
             />
           </SectionPanel>
+          {task.error || task.msg ? (
+            <SectionPanel title="Сообщения и ошибки">
+              <div className="space-y-3 text-sm leading-6 text-text-secondary">
+                {task.error ? <p>Ошибка: {task.error}</p> : null}
+                {task.msg ? <p>Сообщение: {task.msg}</p> : null}
+              </div>
+            </SectionPanel>
+          ) : null}
 
+          <Card className="p-6 md:p-7">
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-lg font-semibold text-text-primary">
+                <span>Техническая информация</span>
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-elevated text-text-secondary transition group-open:rotate-180"
+                  title="Показать или скрыть техническую информацию"
+                >
+                  <svg
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </span>
+              </summary>
+              <p className="mt-2 text-sm leading-6 text-text-secondary">
+                Здесь собраны служебные идентификаторы задачи, файлов и
+                результатов.
+              </p>
+              <div className="mt-5">
+                <SummaryList items={technicalItems} />
+              </div>
+            </details>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
           <SectionPanel
-            description="Секция синхронизируется с backend и остаётся корректной после refresh или прямого открытия карточки."
+            description="Файлы, загруженные для этой задачи."
             title="Файлы"
           >
             {filesQuery.isPending && optimisticFiles.length === 0 ? (
@@ -193,17 +256,6 @@ export function TaskDetailPage() {
               </div>
             )}
           </SectionPanel>
-        </div>
-
-        <div className="space-y-6">
-          {task.error || task.msg ? (
-            <SectionPanel title="Сообщения и ошибки">
-              <div className="space-y-3 text-sm leading-6 text-text-secondary">
-                {task.error ? <p>Ошибка: {task.error}</p> : null}
-                {task.msg ? <p>Сообщение: {task.msg}</p> : null}
-              </div>
-            </SectionPanel>
-          ) : null}
 
           <SectionPanel title="Результаты">
             {task.status !== "SUCCESS" ? (
@@ -242,9 +294,6 @@ export function TaskDetailPage() {
                       <div>
                         <div className="text-sm font-medium text-text-primary">
                           {item.filename}
-                        </div>
-                        <div className="break-all text-sm text-text-secondary">
-                          {item.id}
                         </div>
                       </div>
                       <a href={item.download_url}>

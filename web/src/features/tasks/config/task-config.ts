@@ -66,8 +66,7 @@ export const taskConfigs: Record<TaskType, TaskConfig> = {
     defaults: {
       to_format: "mp4",
     },
-    description:
-      "Сконвертировать видео в другой формат без ручной настройки ffmpeg.",
+    description: "Сконвертировать видео в другой формат.",
     fileRules: [
       {
         label: "1 видеофайл",
@@ -101,8 +100,7 @@ export const taskConfigs: Record<TaskType, TaskConfig> = {
   },
   VIDEO_CUTTING: {
     defaults: {},
-    description:
-      "Будет доступно позже, когда backend processing появится в продукте.",
+    description: "Функция появится позже.",
     disabled: true,
     fileRules: [],
     title: "Нарезка видео",

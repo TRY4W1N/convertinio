@@ -3,13 +3,6 @@ repos:
   - repo: local
     hooks:
 
-      - id: docker-build-images
-        name: docker build images
-        entry: make build
-        language: system
-        pass_filenames: false
-        fail_fast: true
-
       - id: web-eslint
         name: web eslint
         entry: corepack

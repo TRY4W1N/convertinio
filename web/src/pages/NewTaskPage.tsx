@@ -165,7 +165,7 @@ export function NewTaskPage() {
 
     if (currentStep === 0) {
       if (currentConfig.disabled) {
-        setStepError("Этот тип задачи пока недоступен в web-клиенте.");
+        setStepError("Этот тип задачи пока недоступен.");
         return;
       }
       setCurrentStep(1);
@@ -194,7 +194,7 @@ export function NewTaskPage() {
               setCurrentStep(2);
             },
             onError: () => {
-              setStepError("Не удалось создать черновик задачи.");
+              setStepError("Не удалось создать задачу.");
             },
           },
         );
@@ -262,17 +262,13 @@ export function NewTaskPage() {
               .join(", ")
           : "Файлы ещё не загружены",
     },
-    {
-      label: "Черновик",
-      value: draftTaskId ?? "ещё не создан",
-    },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Пошаговый flow ведёт от выбора типа до отправки задачи в обработку."
-        eyebrow="Guided flow"
+        description="Выберите тип задачи, настройте параметры и отправьте её в обработку."
+        eyebrow="Пошаговое создание"
         title="Новая задача"
       />
       <Stepper currentStep={currentStep} steps={steps} />
@@ -285,7 +281,7 @@ export function NewTaskPage() {
         <div className="space-y-6">
           {currentStep === 0 ? (
             <SectionPanel
-              description="Выберите режим обработки. Недоступные сценарии сразу помечены как Soon."
+              description="Выберите режим обработки. Недоступные сценарии помечены как «Скоро»."
               title="Шаг 1. Тип задачи"
             >
               <div className="grid gap-4 md:grid-cols-2">
@@ -314,7 +310,7 @@ export function NewTaskPage() {
                           </h2>
                           {config.disabled ? (
                             <span className="rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">
-                              Soon
+                              Скоро
                             </span>
                           ) : null}
                         </div>
@@ -336,7 +332,7 @@ export function NewTaskPage() {
 
           {currentStep === 1 ? (
             <SectionPanel
-              description="Параметры валидируются до создания черновика на backend."
+              description="Заполните параметры перед переходом к загрузке файлов."
               title="Шаг 2. Параметры"
             >
               <div className="space-y-5">
@@ -346,7 +342,7 @@ export function NewTaskPage() {
                     {formatTaskTypeLabel(selectedTaskType)}
                   </span>
                   {isLocked
-                    ? " · черновик уже создан, параметры заблокированы"
+                    ? " · задача уже создана, параметры заблокированы"
                     : ""}
                 </div>
 
@@ -423,7 +419,7 @@ export function NewTaskPage() {
 
           {currentStep === 2 ? (
             <SectionPanel
-              description="Файлы загружаются по одному. Сначала создаётся серверный черновик задачи, затем к нему прикрепляются файлы."
+              description="Загрузить по одному файлу к задаче."
               title="Шаг 3. Файлы"
             >
               <div className="space-y-4">
@@ -528,7 +524,7 @@ export function NewTaskPage() {
                 </Button>
                 {readyMutation.isError ? (
                   <div className="rounded-2xl bg-error/10 px-4 py-3 text-sm text-error">
-                    Не удалось перевести задачу в состояние ready.
+                    Не удалось отправить задачу в обработку.
                   </div>
                 ) : null}
               </div>
@@ -538,7 +534,7 @@ export function NewTaskPage() {
 
         <div className="space-y-6">
           <SectionPanel
-            description="Сводка обновляется по мере прохождения wizard."
+            description="Сводка обновляется по мере заполнения шагов."
             title="Текущее состояние"
           >
             <SummaryList
@@ -557,10 +553,6 @@ export function NewTaskPage() {
                     uploadedFiles.filter((file) => file.status === "uploaded")
                       .length,
                   ),
-                },
-                {
-                  label: "Черновик backend",
-                  value: draftTaskId ?? "ещё не создан",
                 },
               ]}
             />
@@ -586,7 +578,7 @@ export function NewTaskPage() {
                 {currentStep === 1 &&
                 !draftTaskId &&
                 createTaskMutation.isPending
-                  ? "Создаём черновик..."
+                  ? "Создаём задачу..."
                   : "Далее"}
               </Button>
             ) : null}

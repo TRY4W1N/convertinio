@@ -17,15 +17,17 @@ describe("theme provider", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Тёмная тема" }),
+      screen.getByRole("button", { name: "Включить тёмную тему" }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Тёмная тема" }));
+    await user.click(
+      screen.getByRole("button", { name: "Включить тёмную тему" }),
+    );
 
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(
-      screen.getByRole("button", { name: "Светлая тема" }),
+      screen.getByRole("button", { name: "Включить светлую тему" }),
     ).toBeInTheDocument();
   });
 
@@ -40,7 +42,7 @@ describe("theme provider", () => {
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(
-      screen.getByRole("button", { name: "Светлая тема" }),
+      screen.getByRole("button", { name: "Включить светлую тему" }),
     ).toBeInTheDocument();
   });
 });

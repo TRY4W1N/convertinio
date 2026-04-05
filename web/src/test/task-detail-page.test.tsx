@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
 
@@ -80,6 +81,63 @@ describe("task detail page", () => {
 
     expect(await screen.findByText("clip.mp4")).toBeInTheDocument();
     expect(screen.getByText("VIDEO")).toBeInTheDocument();
+  });
+
+  it("renders russian copy and moves ids to the technical section", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(useTask).mockReturnValue({
+      data: baseTask,
+      isError: false,
+      isPending: false,
+    } as never);
+    vi.mocked(useTaskFiles).mockReturnValue({
+      data: {
+        items: [
+          {
+            created_at: "2026-04-04T10:00:00Z",
+            filename: "clip.mp4",
+            id: "file-1",
+            task_id: "task-1",
+            typeof: "VIDEO",
+            updated_at: "2026-04-04T10:00:00Z",
+          },
+        ],
+      },
+      isError: false,
+      isPending: false,
+    } as never);
+    vi.mocked(useTaskResults).mockReturnValue({
+      data: {
+        items: [
+          {
+            download_url: "/download/result-1",
+            filename: "result.mp4",
+            id: "result-1",
+          },
+        ],
+      },
+      isError: false,
+      isPending: false,
+    } as never);
+
+    renderTaskDetail();
+
+    expect(await screen.findByText("Карточка задачи")).toBeInTheDocument();
+    expect(
+      screen.getByText("Результаты готовы для скачивания."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Файлы, загруженные для этой задачи."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Task detail")).not.toBeInTheDocument();
+    expect(screen.queryByText("Task ID")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("Техническая информация"));
+
+    expect(screen.getByText("ID задачи")).toBeInTheDocument();
+    expect(screen.getByText("ID файлов")).toBeInTheDocument();
+    expect(screen.getByText("ID результатов")).toBeInTheDocument();
   });
 
   it("redirects to login when files endpoint returns 401", async () => {
