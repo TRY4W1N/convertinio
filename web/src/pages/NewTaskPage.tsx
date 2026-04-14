@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +8,8 @@ import { useNavigate } from "react-router-dom";
 import {
   createTask,
   markTaskReady,
+  startTaskFileAnalysis,
+  updateTaskParams,
   uploadTaskFile,
 } from "@/features/tasks/api/tasks";
 import {
@@ -16,6 +18,7 @@ import {
   taskConfigs,
   videoFormatOptions,
 } from "@/features/tasks/config/task-config";
+import { useTaskFileAnalysis } from "@/features/tasks/hooks/useTaskFileAnalysis";
 import {
   buildTaskCreatePayload,
   buildTaskSummary,
@@ -28,6 +31,7 @@ import {
 } from "@/features/tasks/schemas/task-form";
 import type {
   FileType,
+  TaskParams,
   TaskType,
   UploadedTaskFile,
 } from "@/shared/api/contracts";
@@ -44,7 +48,40 @@ import { SectionPanel } from "@/shared/ui/SectionPanel";
 import { Stepper } from "@/shared/ui/Stepper";
 import { SummaryList } from "@/shared/ui/SummaryList";
 
-const steps = ["Тип задачи", "Параметры", "Файлы", "Проверка"];
+const defaultSteps = ["Тип задачи", "Параметры", "Файлы", "Проверка"];
+const cuttingSteps = ["Тип задачи", "Файлы", "Диапазон", "Проверка"];
+
+type CuttingRange = {
+  end: number;
+  start: number;
+};
+
+function roundToTenth(value: number) {
+  return Math.round(value * 10) / 10;
+}
+
+function formatSecondsLabel(value: number) {
+  return `${roundToTenth(value).toFixed(1)} c`;
+}
+
+function validateCuttingRange(
+  range: CuttingRange | null,
+  durationSeconds: number | null,
+) {
+  if (range === null || durationSeconds === null) {
+    return "Диапазон пока недоступен.";
+  }
+  if (range.start < 0) {
+    return "Начало диапазона не может быть отрицательным.";
+  }
+  if (range.end <= range.start) {
+    return "Конец диапазона должен быть больше начала.";
+  }
+  if (range.end > durationSeconds) {
+    return "Диапазон выходит за пределы длительности видео.";
+  }
+  return null;
+}
 
 export function NewTaskPage() {
   const navigate = useNavigate();
@@ -52,6 +89,10 @@ export function NewTaskPage() {
   const [draftTaskId, setDraftTaskId] = useState<string | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedTaskFile[]>([]);
   const [stepError, setStepError] = useState<string | null>(null);
+  const [cuttingAnalysisFileId, setCuttingAnalysisFileId] = useState<
+    string | null
+  >(null);
+  const [cuttingRange, setCuttingRange] = useState<CuttingRange | null>(null);
 
   const form = useForm<TaskWizardFormValues>({
     defaultValues: {
@@ -64,9 +105,11 @@ export function NewTaskPage() {
   });
 
   const selectedTaskType = form.watch("taskType");
+  const isCuttingTask = selectedTaskType === "VIDEO_CUTTING";
   const currentConfig = taskConfigs[selectedTaskType];
   const isLocked = draftTaskId !== null;
-  const currentParams = useMemo(
+  const steps = isCuttingTask ? cuttingSteps : defaultSteps;
+  const createPayload = useMemo(
     () =>
       buildTaskCreatePayload(selectedTaskType, {
         font_size: form.getValues("font_size"),
@@ -75,11 +118,63 @@ export function NewTaskPage() {
       }),
     [form, selectedTaskType],
   );
+  const reviewParams = useMemo<TaskParams>(() => {
+    if (isCuttingTask && cuttingRange !== null) {
+      return {
+        end_seconds: cuttingRange.end,
+        start_seconds: cuttingRange.start,
+      };
+    }
+    return createPayload;
+  }, [createPayload, cuttingRange, isCuttingTask]);
+
+  const analysisQuery = useTaskFileAnalysis(
+    draftTaskId ?? "",
+    isCuttingTask ? cuttingAnalysisFileId : null,
+  );
+  const analysisDurationSeconds =
+    analysisQuery.data?.result?.duration_seconds ?? null;
+  const cuttingFileLocked =
+    isCuttingTask &&
+    uploadedFiles.some(
+      (file) => file.typeof === "VIDEO" && file.status !== "failed",
+    );
+
+  useEffect(() => {
+    if (
+      !isCuttingTask ||
+      analysisQuery.data?.status !== "SUCCESS" ||
+      analysisDurationSeconds === null ||
+      cuttingRange !== null
+    ) {
+      return;
+    }
+    setCuttingRange({
+      end: roundToTenth(analysisDurationSeconds),
+      start: 0,
+    });
+  }, [
+    analysisDurationSeconds,
+    analysisQuery.data?.status,
+    cuttingRange,
+    isCuttingTask,
+  ]);
 
   const createTaskMutation = useMutation({
     mutationFn: createTask,
     onSuccess: (response) => {
       setDraftTaskId(response.id);
+    },
+  });
+
+  const startAnalysisMutation = useMutation({
+    mutationFn: async (payload: { fileId: string; taskId: string }) =>
+      startTaskFileAnalysis(payload.taskId, payload.fileId),
+    onSuccess: (response) => {
+      setCuttingAnalysisFileId(response.file_id);
+    },
+    onError: () => {
+      setStepError("Не удалось запустить анализ загруженного видео.");
     },
   });
 
@@ -111,6 +206,13 @@ export function NewTaskPage() {
             : file,
         ),
       );
+      if (isCuttingTask) {
+        setCuttingRange(null);
+        startAnalysisMutation.mutate({
+          fileId: response.id,
+          taskId: response.task_id,
+        });
+      }
     },
     onError: (error, variables) => {
       const message =
@@ -130,6 +232,11 @@ export function NewTaskPage() {
         ),
       );
     },
+  });
+
+  const updateParamsMutation = useMutation({
+    mutationFn: async (payload: { params: TaskParams; taskId: string }) =>
+      updateTaskParams(payload.taskId, payload.params),
   });
 
   const readyMutation = useMutation({
@@ -163,6 +270,106 @@ export function NewTaskPage() {
   async function handleNext() {
     setStepError(null);
 
+    if (isCuttingTask) {
+      if (currentStep === 0) {
+        if (currentConfig.disabled) {
+          setStepError("Этот тип задачи пока недоступен.");
+          return;
+        }
+        if (!draftTaskId) {
+          createTaskMutation.mutate(
+            {
+              params: {},
+              type: selectedTaskType,
+            },
+            {
+              onSuccess: () => {
+                setCurrentStep(1);
+              },
+              onError: () => {
+                setStepError("Не удалось создать задачу.");
+              },
+            },
+          );
+          return;
+        }
+        setCurrentStep(1);
+        return;
+      }
+
+      if (currentStep === 1) {
+        if (!requiredFilesSatisfied) {
+          setStepError(
+            `Не хватает обязательных файлов: ${describeFileRules(selectedTaskType)}`,
+          );
+          return;
+        }
+        if (startAnalysisMutation.isPending) {
+          setStepError("Запускаем анализ загруженного видео.");
+          return;
+        }
+        if (!analysisQuery.data) {
+          setStepError("Анализ файла ещё не запущен.");
+          return;
+        }
+        if (analysisQuery.data.status === "ERROR") {
+          setStepError(
+            analysisQuery.data.msg ?? "Анализ видео завершился с ошибкой.",
+          );
+          return;
+        }
+        if (analysisQuery.data.status !== "SUCCESS") {
+          setStepError("Дождитесь завершения анализа видео.");
+          return;
+        }
+        setCurrentStep(2);
+        return;
+      }
+
+      if (currentStep === 2) {
+        const validationError = validateCuttingRange(
+          cuttingRange,
+          analysisDurationSeconds,
+        );
+        if (validationError) {
+          setStepError(validationError);
+          return;
+        }
+        if (!draftTaskId || cuttingRange === null) {
+          setStepError("Не удалось определить диапазон обрезки.");
+          return;
+        }
+        updateParamsMutation.mutate(
+          {
+            params: {
+              end_seconds: cuttingRange.end,
+              start_seconds: cuttingRange.start,
+            },
+            taskId: draftTaskId,
+          },
+          {
+            onSuccess: () => {
+              setCurrentStep(3);
+            },
+            onError: (error) => {
+              if (isAPIError(error) && error.code === "invalid_task_params") {
+                setStepError("Диапазон обрезки не прошёл серверную валидацию.");
+                return;
+              }
+              if (isAPIError(error) && error.code === "invalid_operation") {
+                setStepError(
+                  "Не удалось сохранить диапазон: задача или файл уже недоступны для изменения.",
+                );
+                return;
+              }
+              setStepError("Не удалось сохранить диапазон обрезки.");
+            },
+          },
+        );
+      }
+      return;
+    }
+
     if (currentStep === 0) {
       if (currentConfig.disabled) {
         setStepError("Этот тип задачи пока недоступен.");
@@ -179,18 +386,13 @@ export function NewTaskPage() {
       }
 
       if (!draftTaskId) {
-        const payload = buildTaskCreatePayload(
-          selectedTaskType,
-          form.getValues(),
-        );
         createTaskMutation.mutate(
           {
-            params: payload,
+            params: createPayload,
             type: selectedTaskType,
           },
           {
-            onSuccess: (response) => {
-              setDraftTaskId(response.id);
+            onSuccess: () => {
               setCurrentStep(2);
             },
             onError: () => {
@@ -251,7 +453,7 @@ export function NewTaskPage() {
   }
 
   const reviewItems = [
-    ...buildTaskSummary(currentParams, selectedTaskType),
+    ...buildTaskSummary(reviewParams, selectedTaskType),
     {
       label: "Файлы",
       value:
@@ -330,7 +532,7 @@ export function NewTaskPage() {
             </SectionPanel>
           ) : null}
 
-          {currentStep === 1 ? (
+          {!isCuttingTask && currentStep === 1 ? (
             <SectionPanel
               description="Заполните параметры перед переходом к загрузке файлов."
               title="Шаг 2. Параметры"
@@ -417,10 +619,15 @@ export function NewTaskPage() {
             </SectionPanel>
           ) : null}
 
-          {currentStep === 2 ? (
+          {(!isCuttingTask && currentStep === 2) ||
+          (isCuttingTask && currentStep === 1) ? (
             <SectionPanel
-              description="Загрузить по одному файлу к задаче."
-              title="Шаг 3. Файлы"
+              description={
+                isCuttingTask
+                  ? "Загрузите одно видео и дождитесь завершения анализа файла."
+                  : "Загрузить по одному файлу к задаче."
+              }
+              title={isCuttingTask ? "Шаг 2. Файл и анализ" : "Шаг 3. Файлы"}
             >
               <div className="space-y-4">
                 {selectedTaskType === "SUBTITLING" ? (
@@ -464,6 +671,60 @@ export function NewTaskPage() {
                   />
                 ) : null}
 
+                {selectedTaskType === "VIDEO_CUTTING" ? (
+                  <div className="space-y-4">
+                    <FileDropzone
+                      description="Ровно один входной видеофайл. После загрузки анализ запускается автоматически."
+                      disabled={cuttingFileLocked}
+                      label="Видео"
+                      onChange={(event) =>
+                        queueFiles("VIDEO", event.target.files)
+                      }
+                    />
+                    {uploadedFiles.some(
+                      (file) => file.status === "uploaded",
+                    ) ? (
+                      <Card className="p-4">
+                        <div className="space-y-2 text-sm">
+                          <div className="font-medium text-text-primary">
+                            Анализ файла
+                          </div>
+                          {startAnalysisMutation.isPending ? (
+                            <div className="text-warning">
+                              Запускаем анализ видео...
+                            </div>
+                          ) : null}
+                          {analysisQuery.isPending ? (
+                            <div className="text-warning">
+                              Ожидаем результаты анализа...
+                            </div>
+                          ) : null}
+                          {analysisQuery.data?.status === "READY_TO_QUEUE" ||
+                          analysisQuery.data?.status === "IN_QUEUE" ||
+                          analysisQuery.data?.status === "PROCESSING" ? (
+                            <div className="text-warning">
+                              Видео анализируется, это может занять несколько
+                              секунд.
+                            </div>
+                          ) : null}
+                          {analysisQuery.data?.status === "SUCCESS" ? (
+                            <div className="text-success">
+                              Анализ завершён. Длительность видео:{" "}
+                              {formatSecondsLabel(analysisDurationSeconds ?? 0)}
+                            </div>
+                          ) : null}
+                          {analysisQuery.data?.status === "ERROR" ? (
+                            <div className="text-error">
+                              {analysisQuery.data.msg ??
+                                "Анализ видео завершился с ошибкой."}
+                            </div>
+                          ) : null}
+                        </div>
+                      </Card>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 <div className="space-y-3">
                   {uploadedFiles.length === 0 ? (
                     <Card className="p-4 text-sm text-text-secondary">
@@ -499,6 +760,161 @@ export function NewTaskPage() {
                     ))
                   )}
                 </div>
+              </div>
+            </SectionPanel>
+          ) : null}
+
+          {isCuttingTask && currentStep === 2 ? (
+            <SectionPanel
+              description="Выберите диапазон обрезки. При переходе на проверку диапазон будет сохранён автоматически."
+              title="Шаг 3. Диапазон"
+            >
+              <div className="space-y-6">
+                <Card className="space-y-4 p-5">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
+                      <div className="text-text-secondary">
+                        Длительность видео
+                      </div>
+                      <div className="mt-2 font-medium text-text-primary">
+                        {analysisDurationSeconds === null
+                          ? "Недоступно"
+                          : formatSecondsLabel(analysisDurationSeconds)}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
+                      <div className="text-text-secondary">Начало</div>
+                      <div className="mt-2 font-medium text-text-primary">
+                        {cuttingRange === null
+                          ? "Недоступно"
+                          : formatSecondsLabel(cuttingRange.start)}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
+                      <div className="text-text-secondary">
+                        Длительность фрагмента
+                      </div>
+                      <div className="mt-2 font-medium text-text-primary">
+                        {cuttingRange === null
+                          ? "Недоступно"
+                          : formatSecondsLabel(
+                              cuttingRange.end - cuttingRange.start,
+                            )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-text-primary">
+                        Начало диапазона
+                      </span>
+                      <input
+                        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-elevated"
+                        max={analysisDurationSeconds ?? 0}
+                        min={0}
+                        onChange={(event) => {
+                          const nextStart = roundToTenth(
+                            Number(event.target.value),
+                          );
+                          setCuttingRange((current) => {
+                            if (current === null) {
+                              return current;
+                            }
+                            return {
+                              ...current,
+                              start: Math.min(nextStart, current.end - 0.1),
+                            };
+                          });
+                        }}
+                        step={0.1}
+                        type="range"
+                        value={cuttingRange?.start ?? 0}
+                      />
+                    </label>
+
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-text-primary">
+                        Конец диапазона
+                      </span>
+                      <input
+                        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-elevated"
+                        max={analysisDurationSeconds ?? 0}
+                        min={0}
+                        onChange={(event) => {
+                          const nextEnd = roundToTenth(
+                            Number(event.target.value),
+                          );
+                          setCuttingRange((current) => {
+                            if (current === null) {
+                              return current;
+                            }
+                            return {
+                              ...current,
+                              end: Math.max(nextEnd, current.start + 0.1),
+                            };
+                          });
+                        }}
+                        step={0.1}
+                        type="range"
+                        value={cuttingRange?.end ?? 0}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-text-primary">
+                        Start
+                      </span>
+                      <Input
+                        min={0}
+                        onChange={(event) => {
+                          const value = roundToTenth(
+                            Number(event.target.value),
+                          );
+                          setCuttingRange((current) => {
+                            if (current === null) {
+                              return current;
+                            }
+                            return {
+                              ...current,
+                              start: Math.min(value, current.end - 0.1),
+                            };
+                          });
+                        }}
+                        step={0.1}
+                        type="number"
+                        value={cuttingRange?.start ?? 0}
+                      />
+                    </label>
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-text-primary">
+                        End
+                      </span>
+                      <Input
+                        min={0}
+                        onChange={(event) => {
+                          const value = roundToTenth(
+                            Number(event.target.value),
+                          );
+                          setCuttingRange((current) => {
+                            if (current === null) {
+                              return current;
+                            }
+                            return {
+                              ...current,
+                              end: Math.max(value, current.start + 0.1),
+                            };
+                          });
+                        }}
+                        step={0.1}
+                        type="number"
+                        value={cuttingRange?.end ?? 0}
+                      />
+                    </label>
+                  </div>
+                </Card>
               </div>
             </SectionPanel>
           ) : null}
@@ -566,20 +982,22 @@ export function NewTaskPage() {
             >
               Назад
             </Button>
-            {currentStep < 3 ? (
+            {currentStep < steps.length - 1 ? (
               <Button
                 disabled={
-                  createTaskMutation.isPending || uploadMutation.isPending
+                  createTaskMutation.isPending ||
+                  uploadMutation.isPending ||
+                  updateParamsMutation.isPending
                 }
                 onClick={() => {
                   void handleNext();
                 }}
               >
-                {currentStep === 1 &&
-                !draftTaskId &&
-                createTaskMutation.isPending
+                {createTaskMutation.isPending
                   ? "Создаём задачу..."
-                  : "Далее"}
+                  : updateParamsMutation.isPending
+                    ? "Сохраняем диапазон..."
+                    : "Далее"}
               </Button>
             ) : null}
           </div>

@@ -100,9 +100,15 @@ export const taskConfigs: Record<TaskType, TaskConfig> = {
   },
   VIDEO_CUTTING: {
     defaults: {},
-    description: "Функция появится позже.",
-    disabled: true,
-    fileRules: [],
+    description: "Вырезать нужный фрагмент видео после анализа длительности.",
+    fileRules: [
+      {
+        label: "1 видеофайл",
+        max: 1,
+        min: 1,
+        type: "VIDEO",
+      },
+    ],
     title: "Нарезка видео",
   },
   VIDEO_JOINING: {

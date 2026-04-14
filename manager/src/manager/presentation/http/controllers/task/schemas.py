@@ -58,6 +58,13 @@ class TaskGetResponseSchema(BaseModel):
         )
 
 
+class TaskUpdateParamsRequestSchema(BaseModel):
+    params: common_types.ParamMap
+
+    def to_dto(self, task_id: types.TaskID) -> dto.TaskUpdateParamsDTO:
+        return dto.TaskUpdateParamsDTO(id=task_id, params=self.params)
+
+
 class TaskListItemResponseSchema(BaseModel):
     id: types.TaskID
     type: enums.TaskType

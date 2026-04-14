@@ -147,6 +147,36 @@ class TaskRepositoryPostgres:
                 f"Task update status many error: {e}"
             ) from e
 
+    async def update_task_params(
+        self, tx: TransactionProto, obj: dto.TaskUpdateParamsDTO
+    ) -> models.Task:
+        query = """
+        UPDATE tasks
+        SET
+            params = $2,
+            updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, user_id, type, params, status, error, msg, created_at, updated_at
+        """
+        try:
+            result = await tx.fetch_row_one(query, obj.id, obj.params)
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(obj.id) from e
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(f"Task update params error: {e}") from e
+
+        return models.Task(
+            id=types.TaskID(result.get("id")),
+            user_id=types.UserID(result.get("user_id")),
+            type=common_enums.TaskType[result.get("type")],
+            params=result.get("params"),
+            status=common_enums.TaskStatus[result.get("status")],
+            error=result.get("error"),
+            msg=result.get("msg"),
+            created_at=result.get("created_at"),
+            updated_at=result.get("updated_at"),
+        )
+
     async def create_task_file(
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile:

@@ -5,6 +5,13 @@ export type Theme = "light" | "dark";
 export type TaskType = components["schemas"]["TaskType"];
 export type TaskStatus = components["schemas"]["TaskStatus"];
 export type FileType = components["schemas"]["FileType"];
+export type FileAnalysisType = "MEDIA_INFO";
+export type FileAnalysisStatus =
+  | "READY_TO_QUEUE"
+  | "IN_QUEUE"
+  | "PROCESSING"
+  | "SUCCESS"
+  | "ERROR";
 export type CompressLevel =
   | "LIGHT"
   | "MODERATE"
@@ -50,6 +57,45 @@ export type TaskResultsResponse =
   components["schemas"]["TaskResultListResponseSchema"];
 export type TaskReadyResponse =
   components["schemas"]["TaskMarkReadyResponseSchema"];
+
+export type TaskFileAnalysisVideoStream = {
+  codec: string | null;
+  width: number | null;
+  height: number | null;
+  fps: number | null;
+  pix_fmt: string | null;
+  sample_aspect_ratio: string | null;
+  display_aspect_ratio: string | null;
+};
+
+export type TaskFileAnalysisAudioStream = {
+  codec: string | null;
+  sample_rate: number | null;
+  channels: number | null;
+  channel_layout: string | null;
+  bit_rate: number | null;
+  sample_fmt: string | null;
+};
+
+export type TaskFileAnalysisResult = {
+  kind: FileType;
+  duration_seconds: number | null;
+  format_name: string | null;
+  format_long_name: string | null;
+  video_stream: TaskFileAnalysisVideoStream | null;
+  audio_stream: TaskFileAnalysisAudioStream | null;
+};
+
+export type TaskFileAnalysisResponse = {
+  task_id: string;
+  file_id: string;
+  file_type: FileType;
+  analysis_type: FileAnalysisType;
+  status: FileAnalysisStatus;
+  error: string | null;
+  msg: string | null;
+  result: TaskFileAnalysisResult | null;
+};
 
 export type UploadedTaskFile = TaskFileItem & {
   error?: string;

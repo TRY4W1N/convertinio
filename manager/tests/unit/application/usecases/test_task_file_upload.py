@@ -312,6 +312,76 @@ async def test_task_file_upload_storage_error_raises() -> None:
     with pytest.raises(S3Error):
         await usecase.execute(obj=obj, file=Mock(), user_identity=user_identity)
     task_repository.create_task_file.assert_not_called()
+
+
+async def test_task_file_upload_rejects_second_cutting_file() -> None:
+    # Arrange
+    task_id = types.TaskID(uuid.uuid4())
+    user_id = types.UserID(uuid.uuid4())
+    user_identity = models.UserIdentity(
+        id=user_id,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    obj = dto.TaskFileCreateDTO(
+        task_id=task_id,
+        typeof=enums.FileType.VIDEO,
+        filename="clip.mp4",
+    )
+    task = models.Task(
+        id=task_id,
+        user_id=user_id,
+        type=enums.TaskType.VIDEO_CUTTING,
+        params=common_types.ParamMap({}),
+        status=enums.TaskStatus.CREATED,
+        error=None,
+        msg=None,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    existing_file = models.TaskFile(
+        id=uuid.uuid4(),
+        task_id=task_id,
+        typeof=enums.FileType.VIDEO,
+        path="work/existing",
+        filename="existing.mp4",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    tx = Mock()
+    tx.__aenter__ = AsyncMock(return_value=tx)
+    tx.__aexit__ = AsyncMock(return_value=None)
+    tx.to_type = Mock(return_value=tx)
+    tx.commit = AsyncMock()
+
+    tm = Mock()
+    tm.begin = Mock(return_value=tx)
+
+    task_repository = Mock()
+    task_repository.get_task = AsyncMock(return_value=task)
+    task_repository.list_task_files_by_task = AsyncMock(return_value=[existing_file])
+    task_repository.create_task_file = AsyncMock()
+
+    authorization_service = Mock()
+    authorization_service.is_owner_task = AsyncMock(return_value=True)
+
+    file_storage = Mock()
+    file_storage.upload = AsyncMock()
+
+    usecase = TaskFileUploadUsecase(
+        tm=tm,
+        file_storage=file_storage,
+        task_repository=task_repository,
+        authorization_service=authorization_service,
+        upload_dir_name="work",
+        upload_file_ttl=10,
+    )
+
+    # Act / Assert
+    with pytest.raises(errors.InvalidOperationError):
+        await usecase.execute(obj=obj, file=Mock(), user_identity=user_identity)
+    file_storage.upload.assert_not_called()
+    task_repository.create_task_file.assert_not_called()
     tx.commit.assert_not_called()
 
 

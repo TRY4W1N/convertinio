@@ -8,6 +8,7 @@ from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
 )
 from common.domain.enums import CompressLevel
 from logs import get_logger
@@ -288,3 +289,74 @@ class VideoProcessorFFmpegV2:
 
         res = VideoProcessingResultDTO(content=data, fmt=output_format)
         return res
+
+    def process_cutting(
+        self,
+        task_id: uuid.UUID,
+        video: bytes,
+        params: TaskVideoCuttingParamsDTO,
+    ) -> VideoProcessingResultDTO:
+        logger.debug(
+            "Starting video cutting",
+            task_id=str(task_id),
+            start_seconds=params.start_seconds,
+            end_seconds=params.end_seconds,
+        )
+        tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
+        logger.debug("Temporary directory created", tmpdir=tmpdir)
+
+        input_path = os.path.join(tmpdir, "input")
+        processing_error: Exception | None = None
+
+        try:
+            with open(input_path, "wb") as video_file:
+                video_file.write(video)
+
+            input_info = get_video_info(input_path=input_path)
+            output_format = get_video_type(input_path=input_path)
+            output_path = os.path.join(tmpdir, f"output.{output_format.value}")
+            duration = round(params.end_seconds - params.start_seconds, 1)
+            video_codec = (
+                input_info.video_stream.codec
+                if input_info.video_stream is not None
+                and input_info.video_stream.codec is not None
+                else "libx264"
+            )
+            stream = ffmpeg.input(input_path, ss=params.start_seconds)
+            if input_info.audio_stream is None:
+                stmt = ffmpeg.output(
+                    stream.video,
+                    output_path,
+                    t=duration,
+                    vcodec=video_codec,
+                ).overwrite_output()
+            else:
+                audio_codec = input_info.audio_stream.codec or "aac"
+                stmt = ffmpeg.output(
+                    stream.video,
+                    stream.audio,
+                    output_path,
+                    t=duration,
+                    vcodec=video_codec,
+                    acodec=audio_codec,
+                ).overwrite_output()
+            run_ffmpeg(stmt)
+
+            with open(output_path, "rb") as out_file:
+                content = out_file.read()
+        except Exception as err:
+            processing_error = err
+            raise
+        finally:
+            logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+            try:
+                shutil.rmtree(tmpdir)
+            except OSError as e:
+                logger.exception(
+                    "Failed to cleanup temporary directory after cutting",
+                    tmpdir=tmpdir,
+                )
+                if processing_error is None:
+                    raise OSError("Deleting directory error") from e
+
+        return VideoProcessingResultDTO(content=content, fmt=output_format)

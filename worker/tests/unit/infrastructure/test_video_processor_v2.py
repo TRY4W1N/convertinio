@@ -1,6 +1,7 @@
 from unittest.mock import MagicMock, mock_open
 
 import pytest
+from common.domain.dto import TaskVideoCuttingParamsDTO
 from common.domain.enums import VideoFormat
 
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
@@ -152,3 +153,58 @@ def test_process_join_preserves_processing_error_when_cleanup_fails(
         )
 
     rmtree_mock.assert_called_once_with("/tmp/worker-join")
+
+
+def test_process_cutting_cleans_tmpdir_on_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    join_processor = MagicMock()
+    processor = VideoProcessorFFmpegV2(join_processor=join_processor)
+    input_info = MagicMock()
+    input_info.video_stream = MagicMock(codec="h264")
+    input_info.audio_stream = MagicMock(codec="aac")
+
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.tempfile.mkdtemp",
+        MagicMock(return_value="/tmp/worker-cut"),
+    )
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.get_video_info",
+        MagicMock(return_value=input_info),
+    )
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.get_video_type",
+        MagicMock(return_value=VideoFormat.MP4),
+    )
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.run_ffmpeg",
+        MagicMock(),
+    )
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.ffmpeg.input",
+        MagicMock(return_value=MagicMock(video=MagicMock(), audio=MagicMock())),
+    )
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.ffmpeg.output",
+        MagicMock(
+            return_value=MagicMock(overwrite_output=MagicMock(return_value=MagicMock()))
+        ),
+    )
+    monkeypatch.setattr("builtins.open", mock_open(read_data=b"cut"))
+    rmtree_mock = MagicMock()
+    monkeypatch.setattr(
+        "worker.infrastructure.video_processor_v2.processor.shutil.rmtree",
+        rmtree_mock,
+    )
+
+    # Act
+    result = processor.process_cutting(
+        task_id=MagicMock(),
+        video=b"video",
+        params=TaskVideoCuttingParamsDTO(start_seconds=1.0, end_seconds=3.0),
+    )
+
+    # Assert
+    assert result == VideoProcessingResultDTO(content=b"cut", fmt=VideoFormat.MP4)
+    rmtree_mock.assert_called_once_with("/tmp/worker-cut")

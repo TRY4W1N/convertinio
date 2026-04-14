@@ -18,3 +18,7 @@ def test_task_router_contains_file_analysis_endpoints() -> None:
         "/task/{task_id}/files/{file_id}/analysis",
         ("GET",),
     ) in routes
+    assert (
+        "/task/{task_id}/params",
+        ("PATCH",),
+    ) in routes

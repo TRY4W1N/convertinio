@@ -17,8 +17,8 @@ describe("task logic", () => {
     ).toEqual({ font_size: 24 });
   });
 
-  it("marks video cutting as disabled", () => {
-    expect(taskConfigs.VIDEO_CUTTING.disabled).toBe(true);
+  it("marks video cutting as available", () => {
+    expect(taskConfigs.VIDEO_CUTTING.disabled).toBeUndefined();
   });
 
   it("checks joining file rules", () => {

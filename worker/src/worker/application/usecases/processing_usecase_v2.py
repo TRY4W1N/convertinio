@@ -349,36 +349,74 @@ class ProcessingUsecaseV2:
     async def process_video_cutting(
         self,
         task_id: uuid.UUID,
+        files: list[schemas.FileProcessingSchema],
         params: TaskVideoCuttingParamsDTO,
     ) -> None:
         try:
-            _ = params
-            await self._notify_not_implemented(task_id, enums.TaskType.VIDEO_CUTTING)
+            logger.info(
+                "Start processing cutting task",
+                task_id=str(task_id),
+                start_seconds=params.start_seconds,
+                end_seconds=params.end_seconds,
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.VIDEO_CUTTING,
+                    status=enums.TaskStatus.PROCESSING,
+                )
+            )
+            if len(files) != 1:
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.VIDEO_CUTTING,
+                        status=enums.TaskStatus.ERROR,
+                        msg="VIDEO_CUTTING task requires exactly one video file",
+                    )
+                )
+                return
+            video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
+            if video_file is None:
+                await self.task_notifier.notify(
+                    message=schemas.TaskNotifyResult(
+                        id=task_id,
+                        type=enums.TaskType.VIDEO_CUTTING,
+                        status=enums.TaskStatus.ERROR,
+                        msg="VIDEO_CUTTING task requires exactly one video file",
+                    )
+                )
+                return
+
+            video_bytes = await self.file_storage.download(video_file.path)
+            result = self.video_processor.process_cutting(
+                task_id=task_id,
+                video=video_bytes,
+                params=params,
+            )
+            result_path = (
+                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            )
+            await self.file_storage.upload(
+                path=result_path,
+                content=result.content,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+            await self.task_notifier.notify(
+                message=schemas.TaskNotifyResult(
+                    id=task_id,
+                    type=enums.TaskType.VIDEO_CUTTING,
+                    status=enums.TaskStatus.SUCCESS,
+                    result=schemas.TaskVideoCuttingResultSchema(video_path=result_path),
+                )
+            )
         except Exception:
             logger.exception(
                 "Video cutting processing failed",
                 task_id=str(task_id),
             )
             await self._notify_processing_error(task_id, enums.TaskType.VIDEO_CUTTING)
-
-    async def _notify_not_implemented(
-        self,
-        task_id: uuid.UUID,
-        task_type: enums.TaskType,
-    ) -> None:
-        logger.error(
-            "Task processing is not implemented",
-            task_id=str(task_id),
-            task_type=task_type.name,
-        )
-        await self.task_notifier.notify(
-            message=schemas.TaskNotifyResult(
-                id=task_id,
-                type=task_type,
-                status=enums.TaskStatus.ERROR,
-                msg="Task processing is not implemented",
-            )
-        )
 
     async def _notify_processing_error(
         self, task_id: uuid.UUID, task_type: enums.TaskType

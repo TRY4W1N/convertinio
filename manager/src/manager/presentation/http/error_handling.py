@@ -14,6 +14,7 @@ from manager.presentation.http.const import (
     ERROR_CODE_INTERNAL_ERROR,
     ERROR_CODE_INVALID_CREDENTIALS,
     ERROR_CODE_INVALID_OPERATION,
+    ERROR_CODE_INVALID_TASK_PARAMS,
     ERROR_CODE_NOT_FOUND,
     ERROR_CODE_RESULT_NOT_READY,
     ERROR_CODE_RESULT_UNAVAILABLE,
@@ -42,6 +43,7 @@ def setup_error_handling(app: FastAPI) -> None:
             errors.InvalidCredentialsError,
             errors.InvalidOperationError,
             errors.AnalysisUnsupportedFileTypeError,
+            errors.InvalidTaskParamsError,
             errors.TaskRepositoryError,
             errors.UserRepositoryError,
             errors.TaskPublisherError,
@@ -96,6 +98,13 @@ def setup_error_handling(app: FastAPI) -> None:
             status_code=409,
             code=ERROR_CODE_ANALYSIS_UNSUPPORTED_FILE_TYPE,
         )
+
+    @app.exception_handler(errors.InvalidTaskParamsError)
+    async def invalid_task_params_error_handler(  # noqa: ANN202
+        _request: Request,
+        _exc: errors.InvalidTaskParamsError,
+    ) -> JSONResponse:
+        return _code_response(status_code=422, code=ERROR_CODE_INVALID_TASK_PARAMS)
 
     @app.exception_handler(errors.ResultNotReadyError)
     async def result_not_ready_error_handler(  # noqa: ANN202

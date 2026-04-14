@@ -5,6 +5,7 @@ from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
 )
 
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
@@ -38,4 +39,11 @@ class VideoProcessorProtoV2(Protocol):
         task_id: uuid.UUID,
         main_video_bytes: bytes,
         join_video_bytes: bytes,
+    ) -> VideoProcessingResultDTO: ...
+
+    def process_cutting(
+        self,
+        task_id: uuid.UUID,
+        video: bytes,
+        params: TaskVideoCuttingParamsDTO,
     ) -> VideoProcessingResultDTO: ...

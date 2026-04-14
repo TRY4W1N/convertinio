@@ -32,6 +32,7 @@ from manager.application.usecases.task_send_processing import TaskSendProcessing
 from manager.application.usecases.task_send_result_telegram import (
     TaskSendResultTelegramUsecase,
 )
+from manager.application.usecases.task_update_params import TaskUpdateParamsUsecase
 from manager.application.usecases.user_get_telegram_identity import (
     UserGetTelegramIdentityUsecase,
 )
@@ -70,6 +71,19 @@ class UsecaseProvider(Provider):
         authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskGetUsecase:
         return TaskGetUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_update_params(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
+    ) -> TaskUpdateParamsUsecase:
+        return TaskUpdateParamsUsecase(
             tm=pg_transaction_manager,
             task_repository=task_repository,
             authorization_service=authorization_service,

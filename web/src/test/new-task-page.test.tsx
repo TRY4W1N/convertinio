@@ -7,18 +7,24 @@ import { AppProviders } from "@/app/providers/AppProviders";
 import { createQueryClient } from "@/app/providers/query-client";
 import {
   createTask,
+  getTaskFileAnalysis,
   markTaskReady,
+  startTaskFileAnalysis,
+  updateTaskParams,
   uploadTaskFile,
 } from "@/features/tasks/api/tasks";
 import { NewTaskPage } from "@/pages/NewTaskPage";
 
 vi.mock("@/features/tasks/api/tasks", () => ({
   createTask: vi.fn(),
+  getTaskFileAnalysis: vi.fn(),
   getTask: vi.fn(),
   getTaskFiles: vi.fn(),
   getTaskList: vi.fn(),
   getTaskResults: vi.fn(),
   markTaskReady: vi.fn(),
+  startTaskFileAnalysis: vi.fn(),
+  updateTaskParams: vi.fn(),
   uploadTaskFile: vi.fn(),
 }));
 
@@ -45,8 +51,11 @@ describe("new task page", () => {
         "Выберите режим обработки. Недоступные сценарии помечены как «Скоро».",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Скоро")).toBeInTheDocument();
-    expect(screen.getByText("Функция появится позже.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Вырезать нужный фрагмент видео после анализа длительности.",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Сконвертировать видео в другой формат."),
     ).toBeInTheDocument();
@@ -69,6 +78,9 @@ describe("new task page", () => {
       updated_at: "2026-04-04T10:00:00Z",
     } as never);
     vi.mocked(markTaskReady).mockResolvedValue({} as never);
+    vi.mocked(startTaskFileAnalysis).mockResolvedValue({} as never);
+    vi.mocked(getTaskFileAnalysis).mockResolvedValue({} as never);
+    vi.mocked(updateTaskParams).mockResolvedValue({} as never);
 
     renderNewTaskPage();
 

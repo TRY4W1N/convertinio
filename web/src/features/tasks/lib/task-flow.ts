@@ -99,5 +99,16 @@ export function buildTaskSummary(params: TaskParams, taskType: TaskType) {
     });
   }
 
+  if (
+    taskType === "VIDEO_CUTTING" &&
+    typeof params.start_seconds === "number" &&
+    typeof params.end_seconds === "number"
+  ) {
+    items.push({
+      label: "Диапазон",
+      value: `${params.start_seconds.toFixed(1)} c - ${params.end_seconds.toFixed(1)} c`,
+    });
+  }
+
   return items;
 }

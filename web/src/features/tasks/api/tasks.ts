@@ -1,8 +1,9 @@
 import type {
   FileType,
+  TaskDetail,
+  TaskFileAnalysisResponse,
   TaskCreateRequest,
   TaskCreateResponse,
-  TaskDetail,
   TaskFileListResponse,
   TaskFileUploadResponse,
   TaskListResponse,
@@ -21,6 +22,25 @@ export function getTask(taskId: string) {
 
 export function getTaskFiles(taskId: string) {
   return request<TaskFileListResponse>(`/api/task/${taskId}/files`);
+}
+
+export function startTaskFileAnalysis(taskId: string, fileId: string) {
+  return request<TaskFileAnalysisResponse>(
+    `/api/task/${taskId}/files/${fileId}/analysis`,
+    {
+      body: JSON.stringify({ analysis_type: "MEDIA_INFO" }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+    },
+  );
+}
+
+export function getTaskFileAnalysis(taskId: string, fileId: string) {
+  return request<TaskFileAnalysisResponse>(
+    `/api/task/${taskId}/files/${fileId}/analysis`,
+  );
 }
 
 export function createTask(payload: TaskCreateRequest) {
@@ -60,6 +80,16 @@ export async function uploadTaskFile(
 export function markTaskReady(taskId: string) {
   return request<TaskReadyResponse>(`/api/task/${taskId}/ready`, {
     method: "POST",
+  });
+}
+
+export function updateTaskParams(taskId: string, params: TaskDetail["params"]) {
+  return request<TaskDetail>(`/api/task/${taskId}/params`, {
+    body: JSON.stringify({ params }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+    method: "PATCH",
   });
 }
 

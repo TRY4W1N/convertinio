@@ -111,6 +111,12 @@ class TaskFileUploadTelegramDTO:
 
 
 @dataclass(slots=True, frozen=True)
+class TaskUpdateParamsDTO:
+    id: types.TaskID
+    params: common_types.ParamMap
+
+
+@dataclass(slots=True, frozen=True)
 class TaskFileAnalysisCreateDTO:
     task_file_id: uuid.UUID
     analysis_type: common_enums.FileAnalysisType

@@ -33,6 +33,10 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, obj: dto.TaskUpdateStatusManyDTO
     ) -> None: ...
 
+    async def update_task_params(
+        self, tx: TransactionProto, obj: dto.TaskUpdateParamsDTO
+    ) -> models.Task: ...
+
     async def create_task_file(
         self, tx: TransactionProto, obj: dto.TaskFileCreateStorageDTO
     ) -> models.TaskFile: ...

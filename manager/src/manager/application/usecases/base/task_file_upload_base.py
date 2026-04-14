@@ -33,7 +33,7 @@ class BaseTaskFileUploadUsecase:
         tx: _Transaction,
         task_id: types.TaskID,
         user_identity: models.UserIdentity,
-    ) -> None:
+    ) -> models.Task:
         is_owner = await self.authorization_service.is_owner_task(
             tx=tx.to_type(), user_identity=user_identity, task_id=task_id
         )
@@ -42,6 +42,28 @@ class BaseTaskFileUploadUsecase:
         task_model = await self.task_repository.get_task(tx=tx.to_type(), id=task_id)
         if task_model.status != enums.TaskStatus.CREATED:
             raise errors.InvalidOperationError("task status must be `CREATED`")
+        return task_model
+
+    async def _ensure_file_can_be_uploaded(
+        self,
+        tx: _Transaction,
+        task: models.Task,
+        typeof: enums.FileType,
+    ) -> None:
+        if task.type != enums.TaskType.VIDEO_CUTTING:
+            return
+        if typeof != enums.FileType.VIDEO:
+            raise errors.InvalidOperationError(
+                "VIDEO_CUTTING task accepts only one video file"
+            )
+        existing_files = await self.task_repository.list_task_files_by_task(
+            tx=tx.to_type(),
+            task_id=task.id,
+        )
+        if existing_files:
+            raise errors.InvalidOperationError(
+                "VIDEO_CUTTING task accepts only one video file"
+            )
 
     async def _upload_and_store_file(
         self,

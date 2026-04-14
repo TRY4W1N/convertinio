@@ -22,6 +22,7 @@ from manager.application.usecases import (
     TaskListUsecase,
     TaskMarkReadyUsecase,
     TaskMarkRejectUsecase,
+    TaskUpdateParamsUsecase,
 )
 from manager.config import ApplicationConfig
 from manager.domain import models, types
@@ -52,6 +53,7 @@ from manager.presentation.http.controllers.task.schemas import (
     TaskMarkReadyResponseSchema,
     TaskMarkRejectResponseSchema,
     TaskResultListResponseSchema,
+    TaskUpdateParamsRequestSchema,
 )
 from manager.presentation.http.error_responses import (
     error_response,
@@ -122,6 +124,32 @@ async def task_get(
     user_identity: FromDishka[models.UserIdentity],
 ) -> TaskGetResponseSchema:
     result = await uc.execute(id=types.TaskID(task_id), user_identity=user_identity)
+    return TaskGetResponseSchema.from_model(result)
+
+
+@task_router.patch(
+    "/{task_id}/params",
+    responses={
+        404: error_response(ERROR_CODE_NOT_FOUND),
+        409: error_response(ERROR_CODE_INVALID_OPERATION),
+        400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
+async def task_update_params(
+    task_id: uuid.UUID,
+    obj: TaskUpdateParamsRequestSchema,
+    uc: FromDishka[TaskUpdateParamsUsecase],
+    user_identity: FromDishka[models.UserIdentity],
+) -> TaskGetResponseSchema:
+    result = await uc.execute(
+        task_id=types.TaskID(task_id),
+        params=obj.params,
+        user_identity=user_identity,
+    )
     return TaskGetResponseSchema.from_model(result)
 
 

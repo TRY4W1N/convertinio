@@ -13,6 +13,7 @@ from manager.application.dto.task import (
     TaskResultDeliveryDTO,
     TaskResultDeliveryUpdateStatusDTO,
     TaskStatusDTO,
+    TaskUpdateParamsDTO,
     TaskUpdateStatusDTO,
     TaskUpdateStatusManyDTO,
 )
@@ -27,6 +28,7 @@ from manager.application.dto.user import (
 __all__ = [
     "TaskCreateDTO",
     "TaskStatusDTO",
+    "TaskUpdateParamsDTO",
     "TaskListItemDTO",
     "TaskFileCreateDTO",
     "TaskFileCreateStorageDTO",

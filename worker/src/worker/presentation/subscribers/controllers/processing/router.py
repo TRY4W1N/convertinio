@@ -99,15 +99,14 @@ def _handler_for_task(
                 params=TaskVideoJoiningParamsDTO(),
             )
         case TaskType.VIDEO_CUTTING:
-            if obj.params:
-                return _invalid_params_handler(
-                    uc,
-                    obj,
-                    "VIDEO_CUTTING task does not accept params",
-                )
+            try:
+                cutting_params = _build_cutting_params(obj.params)
+            except (TypeError, ValueError) as exc:
+                return _invalid_params_handler(uc, obj, str(exc))
             return lambda: uc.process_video_cutting(
                 task_id=obj.id,
-                params=TaskVideoCuttingParamsDTO(),
+                files=obj.files,
+                params=cutting_params,
             )
         case _:
             logger.warning(
@@ -150,6 +149,19 @@ def _build_convertation_params(params: dict[str, Any]) -> TaskConvertationParams
         except ValueError:
             pass
     raise ValueError("Invalid `to_format` param for convertation task")
+
+
+def _build_cutting_params(params: dict[str, Any]) -> TaskVideoCuttingParamsDTO:
+    start_seconds = params.get("start_seconds")
+    end_seconds = params.get("end_seconds")
+    if start_seconds is None:
+        raise ValueError("Missing `start_seconds` param for cutting task")
+    if end_seconds is None:
+        raise ValueError("Missing `end_seconds` param for cutting task")
+    return TaskVideoCuttingParamsDTO(
+        start_seconds=start_seconds,
+        end_seconds=end_seconds,
+    )
 
 
 def _invalid_params_handler(
