@@ -210,6 +210,233 @@ class TaskRepositoryPostgres:
             for record in records
         ]
 
+    async def get_task_file_by_task_and_file(
+        self,
+        tx: TransactionProto,
+        task_id: types.TaskID,
+        file_id: uuid.UUID,
+    ) -> models.TaskFile:
+        query = """
+        SELECT
+            id, task_id, typeof, path, filename, created_at, updated_at
+        FROM task_files
+        WHERE task_id = $1 AND id = $2
+        """
+        try:
+            record = await tx.fetch_row_one(query, task_id, file_id)
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(file_id) from e
+
+        return models.TaskFile(
+            id=record.get("id"),
+            task_id=types.TaskID(record.get("task_id")),
+            typeof=common_enums.FileType(record.get("typeof")),
+            path=record.get("path"),
+            filename=record.get("filename"),
+            created_at=record.get("created_at"),
+            updated_at=record.get("updated_at"),
+        )
+
+    async def get_task_file_analysis(
+        self,
+        tx: TransactionProto,
+        task_file_id: uuid.UUID,
+        analysis_type: common_enums.FileAnalysisType,
+    ) -> models.TaskFileAnalysis:
+        query = """
+        SELECT
+            analyses.id,
+            analyses.task_file_id,
+            task_files.task_id,
+            task_files.typeof AS file_type,
+            analyses.analysis_type,
+            analyses.status,
+            analyses.payload,
+            analyses.error,
+            analyses.msg,
+            analyses.created_at,
+            analyses.updated_at
+        FROM task_file_analyses AS analyses
+        JOIN task_files ON task_files.id = analyses.task_file_id
+        WHERE analyses.task_file_id = $1 AND analyses.analysis_type = $2
+        """
+        try:
+            record = await tx.fetch_row_one(query, task_file_id, analysis_type.value)
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(task_file_id) from e
+
+        return _map_task_file_analysis(record)
+
+    async def create_task_file_analysis(
+        self,
+        tx: TransactionProto,
+        obj: dto.TaskFileAnalysisCreateDTO,
+    ) -> tuple[models.TaskFileAnalysis, bool]:
+        query = """
+        WITH inserted AS (
+            INSERT INTO task_file_analyses (
+                id, task_file_id, analysis_type, status
+            )
+            VALUES (
+                $1, $2, $3, $4
+            )
+            ON CONFLICT (task_file_id, analysis_type) DO NOTHING
+            RETURNING
+                id,
+                task_file_id,
+                analysis_type,
+                status,
+                payload,
+                error,
+                msg,
+                created_at,
+                updated_at
+        )
+        SELECT
+            inserted.id,
+            inserted.task_file_id,
+            task_files.task_id,
+            task_files.typeof AS file_type,
+            inserted.analysis_type,
+            inserted.status,
+            inserted.payload,
+            inserted.error,
+            inserted.msg,
+            inserted.created_at,
+            inserted.updated_at,
+            TRUE AS created
+        FROM inserted
+        JOIN task_files ON task_files.id = inserted.task_file_id
+        UNION ALL
+        SELECT
+            analyses.id,
+            analyses.task_file_id,
+            task_files.task_id,
+            task_files.typeof AS file_type,
+            analyses.analysis_type,
+            analyses.status,
+            analyses.payload,
+            analyses.error,
+            analyses.msg,
+            analyses.created_at,
+            analyses.updated_at,
+            FALSE AS created
+        FROM task_file_analyses AS analyses
+        JOIN task_files ON task_files.id = analyses.task_file_id
+        WHERE analyses.task_file_id = $2
+          AND analyses.analysis_type = $3
+          AND NOT EXISTS (SELECT 1 FROM inserted)
+        """
+        analysis_id = uuid7()
+        try:
+            record = await tx.fetch_row_one(
+                query,
+                analysis_id,
+                obj.task_file_id,
+                obj.analysis_type.value,
+                obj.status.value,
+            )
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Task file analysis create error: {e}"
+            ) from e
+
+        return _map_task_file_analysis(record), bool(record.get("created"))
+
+    async def update_task_file_analysis(
+        self,
+        tx: TransactionProto,
+        obj: dto.TaskFileAnalysisUpdateDTO,
+    ) -> models.TaskFileAnalysis:
+        query = """
+        UPDATE task_file_analyses
+        SET
+            status = $3,
+            payload = $4,
+            error = $5,
+            msg = $6,
+            updated_at = NOW()
+        WHERE task_file_id = $1 AND analysis_type = $2
+        RETURNING
+            id,
+            task_file_id,
+            analysis_type,
+            status,
+            payload,
+            error,
+            msg,
+            created_at,
+            updated_at
+        """
+        try:
+            record = await tx.fetch_row_one(
+                query,
+                obj.task_file_id,
+                obj.analysis_type.value,
+                obj.status.value,
+                (None if obj.payload is None else obj.payload.model_dump(mode="json")),
+                obj.error,
+                obj.msg,
+            )
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(obj.task_file_id) from e
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Task file analysis update error: {e}"
+            ) from e
+
+        record = dict(record)
+        record["task_id"] = None
+        record["file_type"] = None
+        query_task_file = """
+        SELECT task_id, typeof
+        FROM task_files
+        WHERE id = $1
+        """
+        try:
+            file_record = await tx.fetch_row_one(query_task_file, obj.task_file_id)
+        except TransactionNoReturnError as e:
+            raise errors.NotFoundError.from_id(obj.task_file_id) from e
+        record["task_id"] = file_record.get("task_id")
+        record["file_type"] = file_record.get("typeof")
+
+        return _map_task_file_analysis(record)
+
+    async def list_task_file_analyses_for_processing(
+        self,
+        tx: TransactionProto,
+        status: common_enums.FileAnalysisStatus,
+    ) -> list[schemas.FileAnalysisProcessingSchema]:
+        query = """
+        SELECT
+            task_files.task_id,
+            task_files.id AS file_id,
+            task_files.typeof AS file_type,
+            task_files.path AS file_path,
+            analyses.analysis_type
+        FROM task_file_analyses AS analyses
+        JOIN task_files ON task_files.id = analyses.task_file_id
+        WHERE analyses.status = $1
+        FOR UPDATE OF analyses SKIP LOCKED
+        """
+        try:
+            records = await tx.fetch_rows(query, [status.value])
+        except TransactionError as e:
+            raise errors.TaskRepositoryError(
+                f"Select task file analyses for transfer error: {e}"
+            ) from e
+
+        return [
+            schemas.FileAnalysisProcessingSchema(
+                task_id=record.get("task_id"),
+                file_id=record.get("file_id"),
+                file_type=common_enums.FileType(record.get("file_type")),
+                file_path=record.get("file_path"),
+                analysis_type=common_enums.FileAnalysisType(record.get("analysis_type")),
+            )
+            for record in records
+        ]
+
     async def create_task_result(
         self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
     ) -> models.TaskResult:
@@ -531,3 +758,24 @@ def update_status_many_to_stmt(
     set_clauses.append("updated_at = NOW()")
 
     return ", ".join(set_clauses), " AND ".join(where_clauses), arguments
+
+
+def _map_task_file_analysis(record: dict[str, Any]) -> models.TaskFileAnalysis:
+    payload = record.get("payload")
+    parsed_payload = None
+    if payload is not None:
+        parsed_payload = schemas.VideoFileAnalysisResultSchema.model_validate(payload)
+
+    return models.TaskFileAnalysis(
+        id=record["id"],
+        task_id=types.TaskID(record["task_id"]),
+        file_id=record["task_file_id"],
+        file_type=common_enums.FileType(record["file_type"]),
+        analysis_type=common_enums.FileAnalysisType(record["analysis_type"]),
+        status=common_enums.FileAnalysisStatus(record["status"]),
+        payload=parsed_payload,
+        error=record.get("error"),
+        msg=record.get("msg"),
+        created_at=record["created_at"],
+        updated_at=record["updated_at"],
+    )

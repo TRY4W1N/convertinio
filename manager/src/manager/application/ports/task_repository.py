@@ -41,6 +41,38 @@ class TaskRepositoryProto(Protocol):
         self, tx: TransactionProto, task_id: types.TaskID
     ) -> list[models.TaskFile]: ...
 
+    async def get_task_file_by_task_and_file(
+        self,
+        tx: TransactionProto,
+        task_id: types.TaskID,
+        file_id: uuid.UUID,
+    ) -> models.TaskFile: ...
+
+    async def get_task_file_analysis(
+        self,
+        tx: TransactionProto,
+        task_file_id: uuid.UUID,
+        analysis_type: common_enums.FileAnalysisType,
+    ) -> models.TaskFileAnalysis: ...
+
+    async def create_task_file_analysis(
+        self,
+        tx: TransactionProto,
+        obj: dto.TaskFileAnalysisCreateDTO,
+    ) -> tuple[models.TaskFileAnalysis, bool]: ...
+
+    async def update_task_file_analysis(
+        self,
+        tx: TransactionProto,
+        obj: dto.TaskFileAnalysisUpdateDTO,
+    ) -> models.TaskFileAnalysis: ...
+
+    async def list_task_file_analyses_for_processing(
+        self,
+        tx: TransactionProto,
+        status: common_enums.FileAnalysisStatus,
+    ) -> list[schemas.FileAnalysisProcessingSchema]: ...
+
     async def create_task_result(
         self, tx: TransactionProto, obj: dto.TaskResultCreateDTO
     ) -> models.TaskResult: ...

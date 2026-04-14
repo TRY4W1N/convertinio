@@ -1,6 +1,7 @@
 ERROR_CODE_HTTP_ERROR = "http_error"
 ERROR_CODE_INFRASTRUCTURE_ERROR = "infrastructure_error"
 ERROR_CODE_INTERNAL_ERROR = "internal_error"
+ERROR_CODE_ANALYSIS_UNSUPPORTED_FILE_TYPE = "analysis_unsupported_file_type"
 ERROR_CODE_INVALID_CREDENTIALS = "invalid_credentials"
 ERROR_CODE_INVALID_OPERATION = "invalid_operation"
 ERROR_CODE_INVALID_BOT_TOKEN = "invalid_bot_token"

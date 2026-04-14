@@ -36,6 +36,9 @@ class NotFoundError(Exception):
 class InvalidOperationError(Exception): ...
 
 
+class AnalysisUnsupportedFileTypeError(Exception): ...
+
+
 class InvalidCredentialsError(Exception): ...
 
 

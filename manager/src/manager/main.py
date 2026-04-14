@@ -14,6 +14,7 @@ from rmqlib import RMQBroker
 from s3lib.proto import S3StorageProto
 
 from manager.application.usecases import (
+    FileAnalysisSendProcessingUsecase,
     TaskSendProcessingUsecase,
     TaskSendResultTelegramUsecase,
 )
@@ -50,11 +51,22 @@ def create_app() -> FastAPI:
 
         # Scheduler setup
         send_processing_usecase = await container.get(TaskSendProcessingUsecase)
+        send_file_analysis_usecase = await container.get(
+            FileAnalysisSendProcessingUsecase
+        )
         send_result_usecase = await container.get(TaskSendResultTelegramUsecase)
         scheduler.add_job(
             send_processing_usecase.execute,
             trigger=IntervalTrigger(
                 seconds=application_config.TASK_SEND_PROCESSING_INTERVAL_SECONDS
+            ),
+            max_instances=1,
+            next_run_time=datetime.now(),
+        )
+        scheduler.add_job(
+            send_file_analysis_usecase.execute,
+            trigger=IntervalTrigger(
+                seconds=application_config.FILE_ANALYSIS_SEND_PROCESSING_INTERVAL_SECONDS
             ),
             max_instances=1,
             next_run_time=datetime.now(),

@@ -4,7 +4,7 @@ from typing import Annotated
 from urllib.parse import quote
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, File, Query, UploadFile
+from fastapi import APIRouter, File, Query, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from logs import get_logger
 from s3lib import FileAsyncIterable
@@ -12,6 +12,8 @@ from s3lib import FileAsyncIterable
 from manager.application.usecases import (
     TaskCreateUsecase,
     TaskDownloadResultUsecase,
+    TaskFileAnalysisGetUsecase,
+    TaskFileAnalysisStartUsecase,
     TaskFileUploadTelegramUsecase,
     TaskFileUploadUsecase,
     TaskGetUsecase,
@@ -24,6 +26,7 @@ from manager.application.usecases import (
 from manager.config import ApplicationConfig
 from manager.domain import models, types
 from manager.presentation.http.const import (
+    ERROR_CODE_ANALYSIS_UNSUPPORTED_FILE_TYPE,
     ERROR_CODE_INVALID_BOT_TOKEN,
     ERROR_CODE_INVALID_OPERATION,
     ERROR_CODE_NOT_FOUND,
@@ -37,6 +40,8 @@ from manager.presentation.http.const import (
 from manager.presentation.http.controllers.task.schemas import (
     TaskCreateRequestSchema,
     TaskCreateResponseSchema,
+    TaskFileAnalysisRequestSchema,
+    TaskFileAnalysisResponseSchema,
     TaskFileListResponseSchema,
     TaskFileUploadRequestSchema,
     TaskFileUploadResponseSchema,
@@ -141,6 +146,61 @@ async def task_files_list(
         user_identity=user_identity,
     )
     return TaskFileListResponseSchema.from_models(files)
+
+
+@task_router.post(
+    "/{task_id}/files/{file_id}/analysis",
+    responses={
+        404: error_response(ERROR_CODE_NOT_FOUND),
+        409: error_response(ERROR_CODE_ANALYSIS_UNSUPPORTED_FILE_TYPE),
+        400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
+async def task_file_analysis_start(
+    task_id: uuid.UUID,
+    file_id: uuid.UUID,
+    obj: TaskFileAnalysisRequestSchema,
+    response: Response,
+    uc: FromDishka[TaskFileAnalysisStartUsecase],
+    user_identity: FromDishka[models.UserIdentity],
+) -> TaskFileAnalysisResponseSchema:
+    result = await uc.execute(
+        task_id=types.TaskID(task_id),
+        file_id=file_id,
+        analysis_type=obj.analysis_type,
+        user_identity=user_identity,
+    )
+    response.status_code = 202 if result.created else 200
+    return TaskFileAnalysisResponseSchema.from_model(result.analysis)
+
+
+@task_router.get(
+    "/{task_id}/files/{file_id}/analysis",
+    responses={
+        404: error_response(ERROR_CODE_NOT_FOUND),
+        400: error_response(ERROR_CODES_MISSING_HEADERS_OR_INVALID_TELEGRAM_ID),
+        401: error_response(ERROR_CODE_UNAUTHORIZED),
+        403: error_response(ERROR_CODE_INVALID_BOT_TOKEN),
+        500: error_response(ERROR_CODES_INFRASTRUCTURE_OR_INTERNAL),
+        422: validation_error_response(),
+    },
+)
+async def task_file_analysis_get(
+    task_id: uuid.UUID,
+    file_id: uuid.UUID,
+    uc: FromDishka[TaskFileAnalysisGetUsecase],
+    user_identity: FromDishka[models.UserIdentity],
+) -> TaskFileAnalysisResponseSchema:
+    result = await uc.execute(
+        task_id=types.TaskID(task_id),
+        file_id=file_id,
+        user_identity=user_identity,
+    )
+    return TaskFileAnalysisResponseSchema.from_model(result)
 
 
 @task_router.get(

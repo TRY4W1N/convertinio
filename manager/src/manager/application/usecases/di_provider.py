@@ -3,8 +3,20 @@ from pglib.txmanager.proto import TransactionManagerProto
 
 from manager.application import ports
 from manager.application.usecases.config import UsecaseConfig
+from manager.application.usecases.file_analysis_notify_handler import (
+    FileAnalysisNotifyHandleUsecase,
+)
+from manager.application.usecases.file_analysis_send_processing import (
+    FileAnalysisSendProcessingUsecase,
+)
 from manager.application.usecases.task_create import TaskCreateUsecase
 from manager.application.usecases.task_download_result import TaskDownloadResultUsecase
+from manager.application.usecases.task_file_analysis_get import (
+    TaskFileAnalysisGetUsecase,
+)
+from manager.application.usecases.task_file_analysis_start import (
+    TaskFileAnalysisStartUsecase,
+)
 from manager.application.usecases.task_file_upload import TaskFileUploadUsecase
 from manager.application.usecases.task_file_upload_telegram import (
     TaskFileUploadTelegramUsecase,
@@ -71,6 +83,32 @@ class UsecaseProvider(Provider):
         authorization_service: ports.AuthorizationServiceProto,
     ) -> TaskListFilesUsecase:
         return TaskListFilesUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_file_analysis_start(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
+    ) -> TaskFileAnalysisStartUsecase:
+        return TaskFileAnalysisStartUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            authorization_service=authorization_service,
+        )
+
+    @provide(scope=Scope.APP)
+    def task_file_analysis_get(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+        authorization_service: ports.AuthorizationServiceProto,
+    ) -> TaskFileAnalysisGetUsecase:
+        return TaskFileAnalysisGetUsecase(
             tm=pg_transaction_manager,
             task_repository=task_repository,
             authorization_service=authorization_service,
@@ -193,6 +231,19 @@ class UsecaseProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
+    def file_analysis_send_processing(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        file_analysis_publisher: ports.FileAnalysisPublisherProto,
+        task_repository: ports.TaskRepositoryProto,
+    ) -> FileAnalysisSendProcessingUsecase:
+        return FileAnalysisSendProcessingUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
+            file_analysis_publisher=file_analysis_publisher,
+        )
+
+    @provide(scope=Scope.APP)
     def task_send_result_telegram(
         self,
         pg_transaction_manager: TransactionManagerProto,
@@ -220,6 +271,17 @@ class UsecaseProvider(Provider):
             tm=pg_transaction_manager,
             task_repository=task_repository,
             telegram_identity_repository=telegram_identity_repository,
+        )
+
+    @provide(scope=Scope.APP)
+    def file_analysis_notify_handle(
+        self,
+        pg_transaction_manager: TransactionManagerProto,
+        task_repository: ports.TaskRepositoryProto,
+    ) -> FileAnalysisNotifyHandleUsecase:
+        return FileAnalysisNotifyHandleUsecase(
+            tm=pg_transaction_manager,
+            task_repository=task_repository,
         )
 
     @provide(scope=Scope.APP)

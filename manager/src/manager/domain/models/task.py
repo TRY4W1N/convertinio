@@ -2,6 +2,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from common.application import schemas as common_schemas
 from common.application import types as common_types
 from common.domain import enums as common_enums
 
@@ -28,6 +29,21 @@ class TaskFile:
     typeof: common_enums.FileType
     path: str
     filename: str
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(slots=True, frozen=True)
+class TaskFileAnalysis:
+    id: uuid.UUID
+    task_id: types.TaskID
+    file_id: uuid.UUID
+    file_type: common_enums.FileType
+    analysis_type: common_enums.FileAnalysisType
+    status: common_enums.FileAnalysisStatus
+    payload: common_schemas.FileAnalysisResultUnion | None
+    error: str | None
+    msg: str | None
     created_at: datetime
     updated_at: datetime
 

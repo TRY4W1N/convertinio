@@ -1,7 +1,7 @@
 import os
 import re
 import uuid
-from collections.abc import AsyncGenerator, Iterable
+from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
 
@@ -20,14 +20,14 @@ from manager.domain import types
 from manager.infrastructure.di_provider import InfrastructureProvider
 
 
-def parse_migration(path: Path) -> tuple[Iterable[str], Iterable[str]]:
+def parse_migration(path: Path) -> tuple[list[str], list[str]]:
     with open(path) as f:  # noqa: ASYNC230
         content = f.read()
     parts = content.split("-- migrate:down\n")
-    part = parts[1].replace("\n", "")
-    down_migrations = [item for item in part.split(";") if item != ""]
-    part = parts[0].replace("-- migrate:up\n", "").replace("\n", "")
-    up_migrations = [item for item in part.split(";") if item != ""]
+    part = parts[1].replace("\n", " ")
+    down_migrations = [item.strip() for item in part.split(";") if item.strip() != ""]
+    part = parts[0].replace("-- migrate:up\n", "").replace("\n", " ")
+    up_migrations = [item.strip() for item in part.split(";") if item.strip() != ""]
     return up_migrations, down_migrations
 
 
@@ -36,17 +36,19 @@ def migration_sort_key(filename: str) -> int:
     return int(match.group(1)) if match else 0
 
 
-def parse_migrations(path: str | Path) -> tuple[Iterable[str], Iterable[str]]:
+def parse_migrations(
+    path: str | Path,
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     migration_dir = Path(f"{path}/data/postgres")
     if not os.path.isdir(migration_dir):
         raise RuntimeError("Not found migrations!")
-    ups: list[str] = []
-    downs: list[str] = []
+    ups: list[tuple[str, str]] = []
+    downs: list[tuple[str, str]] = []
     for filename in sorted(os.listdir(migration_dir), key=migration_sort_key):
         filepath = migration_dir / Path(filename)
         up, down = parse_migration(filepath)
-        ups.extend(up)
-        downs.extend(down)
+        ups.extend((filename, stmt) for stmt in up)
+        downs.extend((filename, stmt) for stmt in down)
     downs.reverse()
     return ups, downs
 
@@ -69,13 +71,15 @@ async def init_migration() -> AsyncGenerator[None]:
     up_list, down_list = parse_migrations(path=os.getcwd())
     try:
         pool = await make_pool(config)
-        for migration in up_list:
+        for _, migration in up_list:
+            # print(f"[migration up] {migration_name}")
             await pool.execute(migration)
         await pool.close()
         yield
     finally:
         pool = await make_pool(config)
-        for migration in down_list:
+        for _, migration in down_list:
+            # print(f"[migration down] {migration_name}")
             await pool.execute(migration)
         await pool.close()
         config.database = "postgres"

@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 
+from common.application import schemas as common_schemas
 from common.application import types as common_types
 from common.domain import enums
 from pydantic import BaseModel, Field
@@ -242,4 +243,35 @@ class TaskMarkRejectResponseSchema(BaseModel):
     def from_dto(cls, obj: dto.TaskStatusDTO) -> "TaskMarkRejectResponseSchema":
         return TaskMarkRejectResponseSchema(
             id=obj.id, user_id=obj.user_id, status=obj.status
+        )
+
+
+class TaskFileAnalysisRequestSchema(BaseModel):
+    analysis_type: enums.FileAnalysisType
+
+
+class TaskFileAnalysisResponseSchema(BaseModel):
+    task_id: types.TaskID
+    file_id: uuid.UUID
+    file_type: enums.FileType
+    analysis_type: enums.FileAnalysisType
+    status: enums.FileAnalysisStatus
+    error: str | None
+    msg: str | None
+    result: common_schemas.VideoFileAnalysisResultSchema | None = None
+
+    @classmethod
+    def from_model(
+        cls,
+        model: models.TaskFileAnalysis,
+    ) -> "TaskFileAnalysisResponseSchema":
+        return TaskFileAnalysisResponseSchema(
+            task_id=model.task_id,
+            file_id=model.file_id,
+            file_type=model.file_type,
+            analysis_type=model.analysis_type,
+            status=model.status,
+            error=model.error,
+            msg=model.msg,
+            result=model.payload,
         )

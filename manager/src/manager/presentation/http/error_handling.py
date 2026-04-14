@@ -8,6 +8,7 @@ from starlette.responses import Response
 
 from manager.application import errors
 from manager.presentation.http.const import (
+    ERROR_CODE_ANALYSIS_UNSUPPORTED_FILE_TYPE,
     ERROR_CODE_HTTP_ERROR,
     ERROR_CODE_INFRASTRUCTURE_ERROR,
     ERROR_CODE_INTERNAL_ERROR,
@@ -40,6 +41,7 @@ def setup_error_handling(app: FastAPI) -> None:
             errors.UserAlreadyExistsError,
             errors.InvalidCredentialsError,
             errors.InvalidOperationError,
+            errors.AnalysisUnsupportedFileTypeError,
             errors.TaskRepositoryError,
             errors.UserRepositoryError,
             errors.TaskPublisherError,
@@ -84,6 +86,16 @@ def setup_error_handling(app: FastAPI) -> None:
         _exc: errors.InvalidOperationError,
     ) -> JSONResponse:
         return _code_response(status_code=409, code=ERROR_CODE_INVALID_OPERATION)
+
+    @app.exception_handler(errors.AnalysisUnsupportedFileTypeError)
+    async def analysis_unsupported_file_type_error_handler(  # noqa: ANN202
+        _request: Request,
+        _exc: errors.AnalysisUnsupportedFileTypeError,
+    ) -> JSONResponse:
+        return _code_response(
+            status_code=409,
+            code=ERROR_CODE_ANALYSIS_UNSUPPORTED_FILE_TYPE,
+        )
 
     @app.exception_handler(errors.ResultNotReadyError)
     async def result_not_ready_error_handler(  # noqa: ANN202

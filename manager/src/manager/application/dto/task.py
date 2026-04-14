@@ -2,6 +2,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from common.application import schemas as common_schemas
 from common.application import types as common_types
 from common.domain import enums as common_enums
 
@@ -107,3 +108,22 @@ class TaskFileUploadTelegramItemDTO:
 class TaskFileUploadTelegramDTO:
     task_id: types.TaskID
     files: list[TaskFileUploadTelegramItemDTO]
+
+
+@dataclass(slots=True, frozen=True)
+class TaskFileAnalysisCreateDTO:
+    task_file_id: uuid.UUID
+    analysis_type: common_enums.FileAnalysisType
+    status: common_enums.FileAnalysisStatus = (
+        common_enums.FileAnalysisStatus.READY_TO_QUEUE
+    )
+
+
+@dataclass(slots=True, frozen=True)
+class TaskFileAnalysisUpdateDTO:
+    task_file_id: uuid.UUID
+    analysis_type: common_enums.FileAnalysisType
+    status: common_enums.FileAnalysisStatus
+    payload: common_schemas.FileAnalysisResultUnion | None = None
+    error: str | None = None
+    msg: str | None = None

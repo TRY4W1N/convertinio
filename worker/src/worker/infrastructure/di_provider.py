@@ -1,6 +1,12 @@
 from collections.abc import AsyncIterable
 
-from common.broker import QUEUE_TASK_NOTIFY, QUEUE_TASK_PROCESSING, ROOT_EXCHANGE
+from common.broker import (
+    QUEUE_FILE_ANALYSIS_NOTIFY,
+    QUEUE_FILE_ANALYSIS_PROCESSING,
+    QUEUE_TASK_NOTIFY,
+    QUEUE_TASK_PROCESSING,
+    ROOT_EXCHANGE,
+)
 from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 from dishka import Provider, Scope, provide
 from logs import get_logger
@@ -9,7 +15,9 @@ from s3lib import MinioClient, S3Config
 from s3lib.proto import S3StorageProto
 
 from worker.application import ports
+from worker.infrastructure.broker.file_analysis_notifier import FileAnalysisNotifierRMQ
 from worker.infrastructure.broker.task_notifier import TaskNotifierRMQ
+from worker.infrastructure.file_analyzer import FileAnalyzerFFprobe
 from worker.infrastructure.video_processor_v1.processor import VideoProcessorFFmpegV1
 from worker.infrastructure.video_processor_v2.join_video_processor import (
     JoinOperationProcessor,
@@ -37,6 +45,8 @@ class InfrastructureProvider(Provider):
             queues=[
                 QUEUE_TASK_NOTIFY,
                 QUEUE_TASK_PROCESSING,
+                QUEUE_FILE_ANALYSIS_PROCESSING,
+                QUEUE_FILE_ANALYSIS_NOTIFY,
             ],
         )
 
@@ -52,6 +62,17 @@ class InfrastructureProvider(Provider):
     def task_notifier(self, broker: RMQBroker) -> ports.TaskNotifierProto:
         publisher = broker.get_publisher(queue=QUEUE_TASK_NOTIFY)
         return TaskNotifierRMQ(publisher=publisher)
+
+    @provide(scope=Scope.APP)
+    def file_analysis_notifier(
+        self, broker: RMQBroker
+    ) -> ports.FileAnalysisNotifierProto:
+        publisher = broker.get_publisher(queue=QUEUE_FILE_ANALYSIS_NOTIFY)
+        return FileAnalysisNotifierRMQ(publisher=publisher)
+
+    @provide(scope=Scope.APP)
+    def file_analyzer(self) -> ports.FileAnalyzerProto:
+        return FileAnalyzerFFprobe()
 
     @provide(scope=Scope.APP)
     def video_processor_v1(self) -> ports.VideoProcessorProtoV1:

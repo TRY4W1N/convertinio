@@ -189,6 +189,15 @@ def safe_float_ratio(x: str | None = None) -> float | None:
     return parse_ratio_string_or_none(x)
 
 
+def safe_float(x: str | int | float | None = None) -> float | None:
+    try:
+        if x is None:
+            return None
+        return float(x)
+    except Exception:
+        return None
+
+
 def get_video_info(input_path: str) -> VideoInfo:
     try:
         info = ffmpeg.probe(input_path)
@@ -200,7 +209,7 @@ def get_video_info(input_path: str) -> VideoInfo:
     video_info = VideoInfo()
 
     fmt = info.get("format", {}) or {}
-    video_info.duration = fmt.get("duration")
+    video_info.duration = safe_float(fmt.get("duration"))
     video_info.video_format = get_video_type(input_path=input_path)
     video_info.format_name = fmt.get("format_name")
     video_info.format_long_name = fmt.get("format_long_name")
@@ -215,8 +224,9 @@ def get_video_info(input_path: str) -> VideoInfo:
         codec_type = s.get("codec_type")
         if codec_type == "video" and video_stream is None:
             if not video_info.duration:
-                video_info.duration = s.get("duration")
+                video_info.duration = safe_float(s.get("duration"))
             video_stream = VideoStreamInfo()
+            video_stream.codec = s.get("codec_name")
             video_stream.width = safe_int(s.get("width"))
             video_stream.height = safe_int(s.get("height"))
             video_stream.pix_fmt = s.get("pix_fmt")
@@ -230,6 +240,7 @@ def get_video_info(input_path: str) -> VideoInfo:
 
         elif codec_type == "audio" and audio_stream is None:
             audio_stream = AudioStreamInfo()
+            audio_stream.codec = s.get("codec_name")
             audio_stream.sample_rate = safe_int(s.get("sample_rate"))
             audio_stream.channels = safe_int(s.get("channels"))
             audio_stream.channel_layout = s.get("channel_layout")

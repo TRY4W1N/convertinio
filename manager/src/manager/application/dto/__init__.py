@@ -1,6 +1,8 @@
 from manager.application.dto.file_storage import FileUploadMetadataDTO
 from manager.application.dto.task import (
     TaskCreateDTO,
+    TaskFileAnalysisCreateDTO,
+    TaskFileAnalysisUpdateDTO,
     TaskFileCreateDTO,
     TaskFileCreateStorageDTO,
     TaskFileUploadTelegramDTO,
@@ -28,6 +30,8 @@ __all__ = [
     "TaskListItemDTO",
     "TaskFileCreateDTO",
     "TaskFileCreateStorageDTO",
+    "TaskFileAnalysisCreateDTO",
+    "TaskFileAnalysisUpdateDTO",
     "TaskFileUploadTelegramDTO",
     "TaskFileUploadTelegramItemDTO",
     "TaskResultCreateDTO",
