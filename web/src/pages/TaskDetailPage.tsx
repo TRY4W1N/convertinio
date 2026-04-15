@@ -176,15 +176,6 @@ export function TaskDetailPage() {
               ]}
             />
           </SectionPanel>
-          {task.error || task.msg ? (
-            <SectionPanel title="Сообщения и ошибки">
-              <div className="space-y-3 text-sm leading-6 text-text-secondary">
-                {task.error ? <p>Ошибка: {task.error}</p> : null}
-                {task.msg ? <p>Сообщение: {task.msg}</p> : null}
-              </div>
-            </SectionPanel>
-          ) : null}
-
           <Card className="p-6 md:p-7">
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-lg font-semibold text-text-primary">

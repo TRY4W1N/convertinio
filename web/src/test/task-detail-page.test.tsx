@@ -140,6 +140,38 @@ describe("task detail page", () => {
     expect(screen.getByText("ID результатов")).toBeInTheDocument();
   });
 
+  it("does not render raw backend error and message block", async () => {
+    vi.mocked(useTask).mockReturnValue({
+      data: {
+        ...baseTask,
+        error: "worker_exception",
+        msg: "ffmpeg failed with code 1",
+        status: "ERROR",
+      },
+      isError: false,
+      isPending: false,
+    } as never);
+    vi.mocked(useTaskFiles).mockReturnValue({
+      data: { items: [] },
+      isError: false,
+      isPending: false,
+    } as never);
+    vi.mocked(useTaskResults).mockReturnValue({
+      data: { items: [] },
+      isError: false,
+      isPending: false,
+    } as never);
+
+    renderTaskDetail();
+
+    expect(
+      await screen.findByText("Во время обработки возникла ошибка."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Сообщения и ошибки")).not.toBeInTheDocument();
+    expect(screen.queryByText(/worker_exception/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ffmpeg failed/i)).not.toBeInTheDocument();
+  });
+
   it("redirects to login when files endpoint returns 401", async () => {
     vi.mocked(useTask).mockReturnValue({
       data: baseTask,

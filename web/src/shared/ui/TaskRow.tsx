@@ -28,11 +28,6 @@ export function TaskRow({ task }: TaskRowProps) {
           <p>Создана: {formatDateTime(task.created_at)}</p>
           <p>Обновлена: {formatDateTime(task.updated_at)}</p>
         </div>
-        {task.error || task.msg ? (
-          <div className="rounded-2xl bg-surface-elevated p-4 text-sm text-text-secondary">
-            {task.error ? `Ошибка: ${task.error}` : `Сообщение: ${task.msg}`}
-          </div>
-        ) : null}
       </Link>
     </Card>
   );

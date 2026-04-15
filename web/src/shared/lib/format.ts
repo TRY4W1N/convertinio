@@ -37,7 +37,7 @@ export function formatTaskStatusLabel(value: string) {
     case "ERROR":
       return "Ошибка";
     case "REJECT":
-      return "Отклонена";
+      return "Отменена";
     default:
       return value;
   }

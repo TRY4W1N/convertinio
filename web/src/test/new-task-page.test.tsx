@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
@@ -41,7 +41,33 @@ function renderNewTaskPage() {
   );
 }
 
+function mockSuccessfulDraftUpload() {
+  vi.mocked(createTask).mockResolvedValue({
+    id: "task-1",
+  } as never);
+  vi.mocked(uploadTaskFile).mockImplementation(
+    async (taskId, fileType, file) =>
+      ({
+        created_at: "2026-04-04T10:00:00Z",
+        filename: file.name,
+        id: `${fileType.toLowerCase()}-file-1`,
+        status: "uploaded",
+        task_id: taskId,
+        typeof: fileType,
+        updated_at: "2026-04-04T10:00:00Z",
+      }) as never,
+  );
+  vi.mocked(markTaskReady).mockResolvedValue({} as never);
+  vi.mocked(startTaskFileAnalysis).mockResolvedValue({} as never);
+  vi.mocked(getTaskFileAnalysis).mockResolvedValue({} as never);
+  vi.mocked(updateTaskParams).mockResolvedValue({} as never);
+}
+
 describe("new task page", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("shows updated russian copy for task type selection", () => {
     renderNewTaskPage();
 
@@ -60,27 +86,13 @@ describe("new task page", () => {
       screen.getByText("Сконвертировать видео в другой формат."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Черновик backend")).not.toBeInTheDocument();
+    expect(screen.queryByText("Текущее состояние")).not.toBeInTheDocument();
   });
 
   it("does not show draft fields in the review step", async () => {
     const user = userEvent.setup();
 
-    vi.mocked(createTask).mockResolvedValue({
-      id: "task-1",
-    } as never);
-    vi.mocked(uploadTaskFile).mockResolvedValue({
-      created_at: "2026-04-04T10:00:00Z",
-      filename: "clip.mp4",
-      id: "file-1",
-      status: "uploaded",
-      task_id: "task-1",
-      typeof: "VIDEO",
-      updated_at: "2026-04-04T10:00:00Z",
-    } as never);
-    vi.mocked(markTaskReady).mockResolvedValue({} as never);
-    vi.mocked(startTaskFileAnalysis).mockResolvedValue({} as never);
-    vi.mocked(getTaskFileAnalysis).mockResolvedValue({} as never);
-    vi.mocked(updateTaskParams).mockResolvedValue({} as never);
+    mockSuccessfulDraftUpload();
 
     renderNewTaskPage();
 
@@ -102,6 +114,8 @@ describe("new task page", () => {
     );
 
     await screen.findByText("Загружен");
+    expect(screen.getByText("✓ Готово")).toBeInTheDocument();
+    expect(fileInput).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Далее" }));
 
@@ -109,5 +123,260 @@ describe("new task page", () => {
       await screen.findByText("Шаг 4. Проверка и отправка"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Черновик")).not.toBeInTheDocument();
+  });
+
+  it("creates conversion tasks with the selected target format", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Конвертация/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.selectOptions(
+      screen.getByLabelText("Формат результата"),
+      "webm",
+    );
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    await waitFor(() => {
+      expect(vi.mocked(createTask).mock.calls[0]?.[0]).toEqual({
+        params: {
+          to_format: "webm",
+        },
+        type: "CONVERTATION",
+      });
+    });
+
+    const fileInput = await screen.findByLabelText(/Видео/i);
+    await user.upload(
+      fileInput,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+
+    await screen.findByText("Загружен");
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    expect(
+      await screen.findByText("Шаг 4. Проверка и отправка"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("WEBM")).toBeInTheDocument();
+  });
+
+  it("uploads files dropped onto an upload block", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Конвертация/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const dropzone = screen.getByText("Видео").closest("label");
+    expect(dropzone).not.toBeNull();
+    fireEvent.drop(dropzone as HTMLLabelElement, {
+      dataTransfer: {
+        files: [new File(["video"], "clip.mp4", { type: "video/mp4" })],
+      },
+    });
+
+    await screen.findByText("Загружен");
+
+    expect(uploadTaskFile).toHaveBeenCalledWith(
+      "task-1",
+      "VIDEO",
+      expect.objectContaining({
+        name: "clip.mp4",
+      }),
+    );
+  });
+
+  it("allows changing task type after returning to the first step", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    await waitFor(() => {
+      expect(vi.mocked(createTask).mock.calls[0]?.[0]).toEqual({
+        params: {
+          font_size: 20,
+        },
+        type: "SUBTITLING",
+      });
+    });
+
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    await user.click(screen.getByRole("button", { name: /Сжатие/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.selectOptions(screen.getByLabelText("Профиль сжатия"), "STRONG");
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    await waitFor(() => {
+      expect(vi.mocked(createTask).mock.calls[1]?.[0]).toEqual({
+        params: {
+          level: "STRONG",
+        },
+        type: "COMPRESSION",
+      });
+    });
+  });
+
+  it("creates compression tasks with the selected compression level", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Сжатие/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.selectOptions(screen.getByLabelText("Профиль сжатия"), "STRONG");
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    await waitFor(() => {
+      expect(vi.mocked(createTask).mock.calls[0]?.[0]).toEqual({
+        params: {
+          level: "STRONG",
+        },
+        type: "COMPRESSION",
+      });
+    });
+
+    const fileInput = await screen.findByLabelText(/Видео/i);
+    await user.upload(
+      fileInput,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+
+    await screen.findByText("Загружен");
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    expect(
+      await screen.findByText("Шаг 4. Проверка и отправка"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("STRONG")).toBeInTheDocument();
+  });
+
+  it("creates subtitling tasks with the selected font size", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.clear(screen.getByLabelText("Размер шрифта"));
+    await user.type(screen.getByLabelText("Размер шрифта"), "32");
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    await waitFor(() => {
+      expect(vi.mocked(createTask).mock.calls[0]?.[0]).toEqual({
+        params: {
+          font_size: 32,
+        },
+        type: "SUBTITLING",
+      });
+    });
+
+    const videoInput = screen
+      .getByText("Видео")
+      .closest("label")
+      ?.querySelector("input");
+    expect(videoInput).not.toBeNull();
+    await user.upload(
+      videoInput as HTMLInputElement,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+
+    const subtitleInput = screen
+      .getAllByText("Субтитры")
+      .find((element) => element.closest("label"))
+      ?.closest("label")
+      ?.querySelector("input");
+    expect(subtitleInput).not.toBeNull();
+    expect(subtitleInput).toHaveAttribute("accept", ".srt");
+    await user.upload(
+      subtitleInput as HTMLInputElement,
+      new File(["subs"], "captions.srt", { type: "application/x-subrip" }),
+    );
+
+    await screen.findAllByText("Загружен");
+    expect(await screen.findAllByText("✓ Готово")).toHaveLength(2);
+    expect(videoInput).toBeDisabled();
+    expect(subtitleInput).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    expect(
+      await screen.findByText("Шаг 4. Проверка и отправка"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("32px")).toBeInTheDocument();
+  });
+
+  it("does not mark the joining upload block as complete after adding files", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Склейка/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const fileInput = await screen.findByLabelText(/Видео для склейки/i);
+    await user.upload(
+      fileInput,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+
+    await screen.findByText("Загружен");
+
+    expect(screen.queryByText("✓ Готово")).not.toBeInTheDocument();
+    expect(fileInput).not.toBeDisabled();
+  });
+
+  it("rejects non-srt subtitle files before upload", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const subtitleInput = screen
+      .getAllByText("Субтитры")
+      .find((element) => element.closest("label"))
+      ?.closest("label")
+      ?.querySelector("input");
+    expect(subtitleInput).not.toBeNull();
+
+    fireEvent.change(subtitleInput as HTMLInputElement, {
+      target: {
+        files: [new File(["subs"], "captions.txt", { type: "text/plain" })],
+      },
+    });
+
+    expect(
+      await screen.findByText(
+        "Загрузка не удалась. Выберите файл субтитров в формате .srt.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ошибка")).toBeInTheDocument();
+    expect(screen.getByText("Заменить файл")).toBeInTheDocument();
+    expect(uploadTaskFile).not.toHaveBeenCalled();
   });
 });
