@@ -12,12 +12,12 @@ import {
   updateTaskParams,
   uploadTaskFile,
 } from "@/features/tasks/api/tasks";
-import {
-  activeTaskTypes,
-  compressLevelOptions,
-  taskConfigs,
-  videoFormatOptions,
-} from "@/features/tasks/config/task-config";
+import { CuttingRangeStep } from "@/features/tasks/components/new-task/CuttingRangeStep";
+import { FilesStep } from "@/features/tasks/components/new-task/FilesStep";
+import { ReviewStep } from "@/features/tasks/components/new-task/ReviewStep";
+import { TaskParamsStep } from "@/features/tasks/components/new-task/TaskParamsStep";
+import { TaskTypeStep } from "@/features/tasks/components/new-task/TaskTypeStep";
+import { taskConfigs } from "@/features/tasks/config/task-config";
 import { useTaskFileAnalysis } from "@/features/tasks/hooks/useTaskFileAnalysis";
 import {
   buildTaskCreatePayload,
@@ -25,6 +25,14 @@ import {
   checkFileRules,
   describeFileRules,
 } from "@/features/tasks/lib/task-flow";
+import {
+  buildCuttingRange,
+  formatCuttingDurationLabel,
+  roundToMilliseconds,
+  type CuttingRange,
+  type CuttingRangeField,
+  validateCuttingRange,
+} from "@/features/tasks/lib/video-cutting";
 import {
   taskWizardSchema,
   type TaskWizardFormValues,
@@ -36,68 +44,16 @@ import type {
   UploadedTaskFile,
 } from "@/shared/api/contracts";
 import { isAPIError } from "@/shared/lib/errors";
-import {
-  formatDurationLabel,
-  formatTaskTypeLabel,
-  parseDurationInput,
-} from "@/shared/lib/format";
+import { parseDurationInput } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/Button";
-import { Card } from "@/shared/ui/Card";
 import { ErrorState } from "@/shared/ui/ErrorState";
-import { FieldError } from "@/shared/ui/FieldError";
-import {
-  FileDropzone,
-  type FileDropzoneStatus,
-} from "@/shared/ui/FileDropzone";
-import { Input } from "@/shared/ui/Input";
+import type { FileDropzoneStatus } from "@/shared/ui/FileDropzone";
 import { PageHeader } from "@/shared/ui/PageHeader";
-import { SectionPanel } from "@/shared/ui/SectionPanel";
 import { Stepper } from "@/shared/ui/Stepper";
-import { SummaryList } from "@/shared/ui/SummaryList";
 
 const defaultSteps = ["Тип задачи", "Параметры", "Файлы", "Проверка"];
 const cuttingSteps = ["Тип задачи", "Файлы", "Диапазон", "Проверка"];
-const cuttingInputStepSeconds = 1;
-const minimumCuttingDurationSeconds = 0.1;
 const subtitleFileExtension = ".srt";
-
-type CuttingRange = {
-  end: number;
-  start: number;
-};
-
-type CuttingRangeField = keyof CuttingRange;
-
-function roundToMilliseconds(value: number) {
-  return Math.round(value * 1000) / 1000;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function formatAnalysisDurationLabel(value: number) {
-  return formatDurationLabel(Math.round(value));
-}
-
-function validateCuttingRange(
-  range: CuttingRange | null,
-  durationSeconds: number | null,
-) {
-  if (range === null || durationSeconds === null) {
-    return "Диапазон пока недоступен.";
-  }
-  if (range.start < 0) {
-    return "Начало диапазона не может быть отрицательным.";
-  }
-  if (range.end <= range.start) {
-    return "Конец диапазона должен быть больше начала.";
-  }
-  if (range.end > durationSeconds) {
-    return "Диапазон выходит за пределы длительности видео.";
-  }
-  return null;
-}
 
 function isSubtitleFileAllowed(file: File) {
   return file.name.toLowerCase().endsWith(subtitleFileExtension);
@@ -225,11 +181,17 @@ export function NewTaskPage() {
       end:
         focusedCuttingField === "end" || cuttingInputErrors.end
           ? current.end
-          : formatDurationLabel(cuttingRange.end, cuttingTimeContextSeconds),
+          : formatCuttingDurationLabel(
+              cuttingRange.end,
+              cuttingTimeContextSeconds,
+            ),
       start:
         focusedCuttingField === "start" || cuttingInputErrors.start
           ? current.start
-          : formatDurationLabel(cuttingRange.start, cuttingTimeContextSeconds),
+          : formatCuttingDurationLabel(
+              cuttingRange.start,
+              cuttingTimeContextSeconds,
+            ),
     }));
   }, [
     cuttingInputErrors.end,
@@ -369,30 +331,7 @@ export function NewTaskPage() {
   }
 
   function formatCuttingTime(value: number) {
-    return formatDurationLabel(value, cuttingTimeContextSeconds);
-  }
-
-  function buildCuttingRange(
-    current: CuttingRange,
-    field: CuttingRangeField,
-    value: number,
-  ) {
-    const maxSeconds = analysisDurationSeconds ?? current.end;
-    const normalizedValue = roundToMilliseconds(value);
-
-    if (field === "start") {
-      const maxStart = Math.max(0, current.end - minimumCuttingDurationSeconds);
-      return {
-        ...current,
-        start: clamp(normalizedValue, 0, maxStart),
-      };
-    }
-
-    const minEnd = current.start + minimumCuttingDurationSeconds;
-    return {
-      ...current,
-      end: clamp(normalizedValue, minEnd, maxSeconds),
-    };
+    return formatCuttingDurationLabel(value, cuttingTimeContextSeconds);
   }
 
   function updateCuttingRange(field: CuttingRangeField, value: number) {
@@ -400,7 +339,12 @@ export function NewTaskPage() {
       if (current === null) {
         return current;
       }
-      return buildCuttingRange(current, field, value);
+      return buildCuttingRange(
+        current,
+        field,
+        value,
+        analysisDurationSeconds ?? current.end,
+      );
     });
   }
 
@@ -690,436 +634,60 @@ export function NewTaskPage() {
 
       <div className="space-y-6">
         {currentStep === 0 ? (
-          <SectionPanel
-            description="Выберите режим обработки. Недоступные сценарии помечены как «Скоро»."
-            title="Шаг 1. Тип задачи"
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              {activeTaskTypes.map((taskType) => {
-                const config = taskConfigs[taskType];
-                const isSelected = selectedTaskType === taskType;
-
-                return (
-                  <button
-                    className={[
-                      "rounded-3xl border p-5 text-left transition",
-                      config.disabled
-                        ? "cursor-not-allowed border-border bg-surface-elevated opacity-70"
-                        : "border-border bg-surface hover:border-accent/40",
-                      isSelected ? "border-accent ring-2 ring-accent/20" : "",
-                    ].join(" ")}
-                    disabled={config.disabled}
-                    key={taskType}
-                    onClick={() => handleTaskTypeSelect(taskType)}
-                    type="button"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <h2 className="text-lg font-semibold text-text-primary">
-                          {config.title}
-                        </h2>
-                        {config.disabled ? (
-                          <span className="rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-warning">
-                            Скоро
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="text-sm leading-6 text-text-secondary">
-                        {config.description}
-                      </p>
-                      {!config.disabled ? (
-                        <p className="text-sm font-medium text-text-muted">
-                          Требуется: {describeFileRules(taskType)}
-                        </p>
-                      ) : null}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </SectionPanel>
+          <TaskTypeStep
+            onSelect={handleTaskTypeSelect}
+            selectedTaskType={selectedTaskType}
+          />
         ) : null}
 
         {!isCuttingTask && currentStep === 1 ? (
-          <SectionPanel
-            description="Заполните параметры перед переходом к загрузке файлов."
-            title="Шаг 2. Параметры"
-          >
-            <div className="space-y-5">
-              <div className="rounded-2xl bg-surface-elevated p-4 text-sm text-text-secondary">
-                Выбрано:{" "}
-                <span className="font-medium">
-                  {formatTaskTypeLabel(selectedTaskType)}
-                </span>
-                {isLocked
-                  ? " · задача уже создана, параметры заблокированы"
-                  : ""}
-              </div>
-
-              {selectedTaskType === "SUBTITLING" ? (
-                <label className="block space-y-2">
-                  <span className="text-sm font-medium text-text-primary">
-                    Размер шрифта
-                  </span>
-                  <Input
-                    disabled={isLocked}
-                    type="number"
-                    {...form.register("font_size", { valueAsNumber: true })}
-                  />
-                  <FieldError
-                    message={form.formState.errors.font_size?.message}
-                  />
-                </label>
-              ) : null}
-
-              {selectedTaskType === "COMPRESSION" ? (
-                <label className="block space-y-2">
-                  <span className="text-sm font-medium text-text-primary">
-                    Профиль сжатия
-                  </span>
-                  <select
-                    className="h-11 w-full rounded-2xl border border-border bg-surface px-4 text-sm text-text-primary outline-none"
-                    disabled={isLocked}
-                    {...form.register("level")}
-                  >
-                    {compressLevelOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError message={form.formState.errors.level?.message} />
-                </label>
-              ) : null}
-
-              {selectedTaskType === "CONVERTATION" ? (
-                <label className="block space-y-2">
-                  <span className="text-sm font-medium text-text-primary">
-                    Формат результата
-                  </span>
-                  <select
-                    className="h-11 w-full rounded-2xl border border-border bg-surface px-4 text-sm text-text-primary outline-none"
-                    disabled={isLocked}
-                    {...form.register("to_format")}
-                  >
-                    {videoFormatOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option.toUpperCase()}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError
-                    message={form.formState.errors.to_format?.message}
-                  />
-                </label>
-              ) : null}
-
-              {selectedTaskType === "VIDEO_JOINING" ? (
-                <div className="rounded-2xl bg-surface-elevated p-4 text-sm leading-6 text-text-secondary">
-                  Дополнительные параметры не требуются. На следующем шаге
-                  загрузите минимум два видеофайла и соблюдайте нужный порядок.
-                </div>
-              ) : null}
-            </div>
-          </SectionPanel>
+          <TaskParamsStep
+            form={form}
+            isLocked={isLocked}
+            selectedTaskType={selectedTaskType}
+          />
         ) : null}
 
         {(!isCuttingTask && currentStep === 2) ||
         (isCuttingTask && currentStep === 1) ? (
-          <SectionPanel
-            description={
-              isCuttingTask
-                ? "Загрузите одно видео и дождитесь завершения анализа файла."
-                : "Загрузить по одному файлу к задаче."
-            }
-            title={isCuttingTask ? "Шаг 2. Файл и анализ" : "Шаг 3. Файлы"}
-          >
-            <div className="space-y-4">
-              {selectedTaskType === "SUBTITLING" ? (
-                <div className="grid gap-4 md:grid-cols-2">
-                  <FileDropzone
-                    description="Ровно один входной видеофайл."
-                    disabled={isUploadSlotLocked("VIDEO")}
-                    label="Видео"
-                    onFiles={(files) => queueFiles("VIDEO", files)}
-                    status={getUploadSlotStatus("VIDEO")}
-                    statusMessage={uploadSlotErrors.VIDEO}
-                  />
-                  <FileDropzone
-                    accept={subtitleFileExtension}
-                    description="Отдельный обязательный файл субтитров."
-                    disabled={isUploadSlotLocked("SUBTITLE")}
-                    label="Субтитры"
-                    onFiles={(files) => queueFiles("SUBTITLE", files)}
-                    status={getUploadSlotStatus("SUBTITLE")}
-                    statusMessage={uploadSlotErrors.SUBTITLE}
-                  />
-                </div>
-              ) : null}
-
-              {selectedTaskType === "COMPRESSION" ||
-              selectedTaskType === "CONVERTATION" ? (
-                <FileDropzone
-                  description="Ровно один входной видеофайл."
-                  disabled={isUploadSlotLocked("VIDEO")}
-                  label="Видео"
-                  onFiles={(files) => queueFiles("VIDEO", files)}
-                  status={getUploadSlotStatus("VIDEO")}
-                  statusMessage={uploadSlotErrors.VIDEO}
-                />
-              ) : null}
-
-              {selectedTaskType === "VIDEO_JOINING" ? (
-                <FileDropzone
-                  description="Выберите минимум два видеофайла. Порядок выбора влияет на итоговый результат."
-                  label="Видео для склейки"
-                  multiple
-                  onFiles={(files) => queueFiles("VIDEO", files)}
-                />
-              ) : null}
-
-              {selectedTaskType === "VIDEO_CUTTING" ? (
-                <div className="space-y-4">
-                  <FileDropzone
-                    description="Ровно один входной видеофайл. После загрузки анализ запускается автоматически."
-                    disabled={cuttingFileLocked || isUploadSlotLocked("VIDEO")}
-                    label="Видео"
-                    onFiles={(files) => queueFiles("VIDEO", files)}
-                    status={getUploadSlotStatus("VIDEO")}
-                    statusMessage={uploadSlotErrors.VIDEO}
-                  />
-                  {uploadedFiles.some((file) => file.status === "uploaded") ? (
-                    <Card className="p-4">
-                      <div className="space-y-2 text-sm">
-                        <div className="font-medium text-text-primary">
-                          Анализ файла
-                        </div>
-                        {startAnalysisMutation.isPending ? (
-                          <div className="text-warning">
-                            Запускаем анализ видео...
-                          </div>
-                        ) : null}
-                        {analysisQuery.isPending ? (
-                          <div className="text-warning">
-                            Ожидаем результаты анализа...
-                          </div>
-                        ) : null}
-                        {analysisQuery.data?.status === "READY_TO_QUEUE" ||
-                        analysisQuery.data?.status === "IN_QUEUE" ||
-                        analysisQuery.data?.status === "PROCESSING" ? (
-                          <div className="text-warning">
-                            Видео анализируется, это может занять несколько
-                            секунд.
-                          </div>
-                        ) : null}
-                        {analysisQuery.data?.status === "SUCCESS" ? (
-                          <div className="text-success">
-                            Анализ завершён. Длительность видео:{" "}
-                            {formatAnalysisDurationLabel(
-                              analysisDurationSeconds ?? 0,
-                            )}
-                          </div>
-                        ) : null}
-                        {analysisQuery.data?.status === "ERROR" ? (
-                          <div className="text-error">
-                            {analysisQuery.data.msg ??
-                              "Анализ видео завершился с ошибкой."}
-                          </div>
-                        ) : null}
-                      </div>
-                    </Card>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="space-y-3">
-                {uploadedFiles.length === 0 ? (
-                  <Card className="p-4 text-sm text-text-secondary">
-                    Загруженные файлы появятся здесь.
-                  </Card>
-                ) : (
-                  uploadedFiles.map((file) => (
-                    <Card className="p-4" key={file.id}>
-                      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                        <div>
-                          <div className="text-sm font-medium text-text-primary">
-                            {file.filename}
-                          </div>
-                          <div className="text-sm text-text-secondary">
-                            {file.typeof}
-                          </div>
-                        </div>
-                        <div className="text-sm">
-                          {file.status === "uploading" ? (
-                            <span className="text-warning">Загрузка...</span>
-                          ) : null}
-                          {file.status === "uploaded" ? (
-                            <span className="text-success">Загружен</span>
-                          ) : null}
-                          {file.status === "failed" ? (
-                            <span className="text-error">
-                              {file.error ?? "Ошибка загрузки"}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    </Card>
-                  ))
-                )}
-              </div>
-            </div>
-          </SectionPanel>
+          <FilesStep
+            analysisDurationSeconds={analysisDurationSeconds}
+            analysisQuery={analysisQuery}
+            cuttingFileLocked={cuttingFileLocked}
+            getUploadSlotStatus={getUploadSlotStatus}
+            isCuttingTask={isCuttingTask}
+            isUploadSlotLocked={isUploadSlotLocked}
+            onFiles={queueFiles}
+            selectedTaskType={selectedTaskType}
+            startAnalysisPending={startAnalysisMutation.isPending}
+            subtitleFileExtension={subtitleFileExtension}
+            uploadedFiles={uploadedFiles}
+            uploadSlotErrors={uploadSlotErrors}
+          />
         ) : null}
 
         {isCuttingTask && currentStep === 2 ? (
-          <SectionPanel
-            description="Выберите диапазон обрезки. При переходе на проверку диапазон будет сохранён автоматически."
-            title="Шаг 3. Диапазон"
-          >
-            <div className="space-y-6">
-              <Card className="space-y-4 p-5">
-                <div className="grid gap-4 md:grid-cols-4">
-                  <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
-                    <div className="text-text-secondary">
-                      Длительность видео
-                    </div>
-                    <div className="mt-2 font-medium text-text-primary">
-                      {analysisDurationSeconds === null
-                        ? "Недоступно"
-                        : formatDurationLabel(analysisDurationSeconds)}
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
-                    <div className="text-text-secondary">Начало</div>
-                    <div className="mt-2 font-medium text-text-primary">
-                      {cuttingRange === null
-                        ? "Недоступно"
-                        : formatCuttingTime(cuttingRange.start)}
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
-                    <div className="text-text-secondary">Конец</div>
-                    <div className="mt-2 font-medium text-text-primary">
-                      {cuttingRange === null
-                        ? "Недоступно"
-                        : formatCuttingTime(cuttingRange.end)}
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
-                    <div className="text-text-secondary">
-                      Длительность фрагмента
-                    </div>
-                    <div className="mt-2 font-medium text-text-primary">
-                      {cuttingRange === null
-                        ? "Недоступно"
-                        : formatCuttingTime(
-                            cuttingRange.end - cuttingRange.start,
-                          )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <label className="block space-y-2">
-                    <span className="text-sm font-medium text-text-primary">
-                      Начало диапазона
-                    </span>
-                    <input
-                      className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-elevated"
-                      max={analysisDurationSeconds ?? 0}
-                      min={0}
-                      onChange={(event) => {
-                        updateCuttingRange("start", Number(event.target.value));
-                      }}
-                      step={cuttingInputStepSeconds}
-                      type="range"
-                      value={cuttingRange?.start ?? 0}
-                    />
-                  </label>
-
-                  <label className="block space-y-2">
-                    <span className="text-sm font-medium text-text-primary">
-                      Конец диапазона
-                    </span>
-                    <input
-                      className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-elevated"
-                      max={analysisDurationSeconds ?? 0}
-                      min={0}
-                      onChange={(event) => {
-                        updateCuttingRange("end", Number(event.target.value));
-                      }}
-                      step={cuttingInputStepSeconds}
-                      type="range"
-                      value={cuttingRange?.end ?? 0}
-                    />
-                  </label>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <label className="block space-y-2">
-                    <span className="text-sm font-medium text-text-primary">
-                      Начало
-                    </span>
-                    <Input
-                      inputMode="decimal"
-                      onBlur={() => normalizeCuttingInput("start")}
-                      onChange={(event) =>
-                        handleCuttingInputChange("start", event.target.value)
-                      }
-                      onFocus={() => setFocusedCuttingField("start")}
-                      type="text"
-                      value={cuttingInputValues.start}
-                    />
-                    <FieldError message={cuttingInputErrors.start} />
-                  </label>
-                  <label className="block space-y-2">
-                    <span className="text-sm font-medium text-text-primary">
-                      Конец
-                    </span>
-                    <Input
-                      inputMode="decimal"
-                      onBlur={() => normalizeCuttingInput("end")}
-                      onChange={(event) =>
-                        handleCuttingInputChange("end", event.target.value)
-                      }
-                      onFocus={() => setFocusedCuttingField("end")}
-                      type="text"
-                      value={cuttingInputValues.end}
-                    />
-                    <FieldError message={cuttingInputErrors.end} />
-                  </label>
-                </div>
-              </Card>
-            </div>
-          </SectionPanel>
+          <CuttingRangeStep
+            analysisDurationSeconds={analysisDurationSeconds}
+            cuttingInputErrors={cuttingInputErrors}
+            cuttingInputValues={cuttingInputValues}
+            cuttingRange={cuttingRange}
+            formatCuttingTime={formatCuttingTime}
+            onInputBlur={normalizeCuttingInput}
+            onInputChange={handleCuttingInputChange}
+            onInputFocus={setFocusedCuttingField}
+            onRangeChange={updateCuttingRange}
+          />
         ) : null}
 
         {currentStep === 3 ? (
-          <SectionPanel
-            description="Проверьте итоговую конфигурацию перед отправкой в очередь."
-            title="Шаг 4. Проверка и отправка"
-          >
-            <div className="space-y-6">
-              <SummaryList items={reviewItems} />
-              <Button
-                disabled={readyMutation.isPending || !draftTaskId}
-                onClick={() => {
-                  if (draftTaskId) {
-                    readyMutation.mutate(draftTaskId);
-                  }
-                }}
-              >
-                {readyMutation.isPending
-                  ? "Отправляем..."
-                  : "Отправить в обработку"}
-              </Button>
-              {readyMutation.isError ? (
-                <div className="rounded-2xl bg-error/10 px-4 py-3 text-sm text-error">
-                  Не удалось отправить задачу в обработку.
-                </div>
-              ) : null}
-            </div>
-          </SectionPanel>
+          <ReviewStep
+            draftTaskId={draftTaskId}
+            isReadyError={readyMutation.isError}
+            isReadyPending={readyMutation.isPending}
+            onReady={(taskId) => readyMutation.mutate(taskId)}
+            reviewItems={reviewItems}
+          />
         ) : null}
         <div className="flex flex-wrap gap-3">
           <Button

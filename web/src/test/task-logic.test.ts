@@ -7,6 +7,11 @@ import {
   buildTaskSummary,
   checkFileRules,
 } from "@/features/tasks/lib/task-flow";
+import {
+  buildCuttingRange,
+  formatAnalysisDurationLabel,
+  validateCuttingRange,
+} from "@/features/tasks/lib/video-cutting";
 import { taskConfigs } from "@/features/tasks/config/task-config";
 import type { TaskListItem, UploadedTaskFile } from "@/shared/api/contracts";
 import { formatDurationLabel, parseDurationInput } from "@/shared/lib/format";
@@ -52,6 +57,39 @@ describe("task logic", () => {
       label: "Диапазон",
       value: "00:05 - 01:05",
     });
+  });
+
+  it("validates video cutting range boundaries", () => {
+    expect(validateCuttingRange(null, 65)).toBe("Диапазон пока недоступен.");
+    expect(validateCuttingRange({ end: 10, start: -1 }, 65)).toBe(
+      "Начало диапазона не может быть отрицательным.",
+    );
+    expect(validateCuttingRange({ end: 10, start: 10 }, 65)).toBe(
+      "Конец диапазона должен быть больше начала.",
+    );
+    expect(validateCuttingRange({ end: 70, start: 10 }, 65)).toBe(
+      "Диапазон выходит за пределы длительности видео.",
+    );
+    expect(validateCuttingRange({ end: 20, start: 10 }, 65)).toBeNull();
+  });
+
+  it("clamps video cutting range updates", () => {
+    expect(buildCuttingRange({ end: 10, start: 2 }, "start", 12, 65)).toEqual({
+      end: 10,
+      start: 9.9,
+    });
+    expect(buildCuttingRange({ end: 10, start: 2 }, "end", 100, 65)).toEqual({
+      end: 65,
+      start: 2,
+    });
+    expect(buildCuttingRange({ end: 10, start: 2 }, "end", 2, 65)).toEqual({
+      end: 2.1,
+      start: 2,
+    });
+  });
+
+  it("formats analyzed video duration as readable time", () => {
+    expect(formatAnalysisDurationLabel(3455.4)).toBe("57:35");
   });
 
   it("checks joining file rules", () => {
