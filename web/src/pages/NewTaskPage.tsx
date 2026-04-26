@@ -36,7 +36,11 @@ import type {
   UploadedTaskFile,
 } from "@/shared/api/contracts";
 import { isAPIError } from "@/shared/lib/errors";
-import { formatTaskTypeLabel } from "@/shared/lib/format";
+import {
+  formatDurationLabel,
+  formatTaskTypeLabel,
+  parseDurationInput,
+} from "@/shared/lib/format";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { ErrorState } from "@/shared/ui/ErrorState";
@@ -53,6 +57,8 @@ import { SummaryList } from "@/shared/ui/SummaryList";
 
 const defaultSteps = ["Тип задачи", "Параметры", "Файлы", "Проверка"];
 const cuttingSteps = ["Тип задачи", "Файлы", "Диапазон", "Проверка"];
+const cuttingInputStepSeconds = 1;
+const minimumCuttingDurationSeconds = 0.1;
 const subtitleFileExtension = ".srt";
 
 type CuttingRange = {
@@ -60,12 +66,18 @@ type CuttingRange = {
   start: number;
 };
 
-function roundToTenth(value: number) {
-  return Math.round(value * 10) / 10;
+type CuttingRangeField = keyof CuttingRange;
+
+function roundToMilliseconds(value: number) {
+  return Math.round(value * 1000) / 1000;
 }
 
-function formatSecondsLabel(value: number) {
-  return `${roundToTenth(value).toFixed(1)} c`;
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function formatAnalysisDurationLabel(value: number) {
+  return formatDurationLabel(Math.round(value));
 }
 
 function validateCuttingRange(
@@ -104,6 +116,17 @@ export function NewTaskPage() {
     string | null
   >(null);
   const [cuttingRange, setCuttingRange] = useState<CuttingRange | null>(null);
+  const [cuttingInputErrors, setCuttingInputErrors] = useState<
+    Partial<Record<CuttingRangeField, string>>
+  >({});
+  const [cuttingInputValues, setCuttingInputValues] = useState<
+    Record<CuttingRangeField, string>
+  >({
+    end: "",
+    start: "",
+  });
+  const [focusedCuttingField, setFocusedCuttingField] =
+    useState<CuttingRangeField | null>(null);
 
   const form = useForm<TaskWizardFormValues>({
     defaultValues: {
@@ -148,6 +171,8 @@ export function NewTaskPage() {
   );
   const analysisDurationSeconds =
     analysisQuery.data?.result?.duration_seconds ?? null;
+  const cuttingTimeContextSeconds =
+    analysisDurationSeconds ?? Math.max(cuttingRange?.end ?? 0, 0);
   const cuttingFileLocked =
     isCuttingTask &&
     uploadedFiles.some(
@@ -179,7 +204,7 @@ export function NewTaskPage() {
       return;
     }
     setCuttingRange({
-      end: roundToTenth(analysisDurationSeconds),
+      end: roundToMilliseconds(analysisDurationSeconds),
       start: 0,
     });
   }, [
@@ -187,6 +212,31 @@ export function NewTaskPage() {
     analysisQuery.data?.status,
     cuttingRange,
     isCuttingTask,
+  ]);
+
+  useEffect(() => {
+    if (cuttingRange === null) {
+      setCuttingInputValues({ end: "", start: "" });
+      setCuttingInputErrors({});
+      return;
+    }
+
+    setCuttingInputValues((current) => ({
+      end:
+        focusedCuttingField === "end" || cuttingInputErrors.end
+          ? current.end
+          : formatDurationLabel(cuttingRange.end, cuttingTimeContextSeconds),
+      start:
+        focusedCuttingField === "start" || cuttingInputErrors.start
+          ? current.start
+          : formatDurationLabel(cuttingRange.start, cuttingTimeContextSeconds),
+    }));
+  }, [
+    cuttingInputErrors.end,
+    cuttingInputErrors.start,
+    cuttingRange,
+    cuttingTimeContextSeconds,
+    focusedCuttingField,
   ]);
 
   const createTaskMutation = useMutation({
@@ -297,6 +347,9 @@ export function NewTaskPage() {
     setUploadSlotErrors({});
     setCuttingAnalysisFileId(null);
     setCuttingRange(null);
+    setCuttingInputErrors({});
+    setCuttingInputValues({ end: "", start: "" });
+    setFocusedCuttingField(null);
     createTaskMutation.reset();
     uploadMutation.reset();
     updateParamsMutation.reset();
@@ -313,6 +366,87 @@ export function NewTaskPage() {
     }
     form.setValue("taskType", taskType, { shouldValidate: true });
     setStepError(null);
+  }
+
+  function formatCuttingTime(value: number) {
+    return formatDurationLabel(value, cuttingTimeContextSeconds);
+  }
+
+  function buildCuttingRange(
+    current: CuttingRange,
+    field: CuttingRangeField,
+    value: number,
+  ) {
+    const maxSeconds = analysisDurationSeconds ?? current.end;
+    const normalizedValue = roundToMilliseconds(value);
+
+    if (field === "start") {
+      const maxStart = Math.max(0, current.end - minimumCuttingDurationSeconds);
+      return {
+        ...current,
+        start: clamp(normalizedValue, 0, maxStart),
+      };
+    }
+
+    const minEnd = current.start + minimumCuttingDurationSeconds;
+    return {
+      ...current,
+      end: clamp(normalizedValue, minEnd, maxSeconds),
+    };
+  }
+
+  function updateCuttingRange(field: CuttingRangeField, value: number) {
+    setCuttingRange((current) => {
+      if (current === null) {
+        return current;
+      }
+      return buildCuttingRange(current, field, value);
+    });
+  }
+
+  function handleCuttingInputChange(
+    field: CuttingRangeField,
+    rawValue: string,
+  ) {
+    setCuttingInputValues((current) => ({
+      ...current,
+      [field]: rawValue,
+    }));
+
+    const parsedValue = parseDurationInput(rawValue);
+    if (parsedValue === null) {
+      setCuttingInputErrors((current) => ({
+        ...current,
+        [field]: "Введите время в формате ss, mm:ss или hh:mm:ss.",
+      }));
+      return;
+    }
+
+    setCuttingInputErrors((current) => ({
+      ...current,
+      [field]: undefined,
+    }));
+    updateCuttingRange(field, parsedValue);
+  }
+
+  function normalizeCuttingInput(field: CuttingRangeField) {
+    setFocusedCuttingField(null);
+    if (cuttingInputErrors[field]) {
+      return;
+    }
+
+    setCuttingInputValues((current) => {
+      if (cuttingRange === null) {
+        return {
+          ...current,
+          [field]: "",
+        };
+      }
+      return {
+        ...current,
+        [field]: formatCuttingTime(cuttingRange[field]),
+      };
+    });
   }
 
   async function handleNext() {
@@ -375,6 +509,10 @@ export function NewTaskPage() {
       }
 
       if (currentStep === 2) {
+        if (cuttingInputErrors.start || cuttingInputErrors.end) {
+          setStepError("Исправьте время начала и конца диапазона.");
+          return;
+        }
         const validationError = validateCuttingRange(
           cuttingRange,
           analysisDurationSeconds,
@@ -777,7 +915,9 @@ export function NewTaskPage() {
                         {analysisQuery.data?.status === "SUCCESS" ? (
                           <div className="text-success">
                             Анализ завершён. Длительность видео:{" "}
-                            {formatSecondsLabel(analysisDurationSeconds ?? 0)}
+                            {formatAnalysisDurationLabel(
+                              analysisDurationSeconds ?? 0,
+                            )}
                           </div>
                         ) : null}
                         {analysisQuery.data?.status === "ERROR" ? (
@@ -838,7 +978,7 @@ export function NewTaskPage() {
           >
             <div className="space-y-6">
               <Card className="space-y-4 p-5">
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-4">
                   <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
                     <div className="text-text-secondary">
                       Длительность видео
@@ -846,7 +986,7 @@ export function NewTaskPage() {
                     <div className="mt-2 font-medium text-text-primary">
                       {analysisDurationSeconds === null
                         ? "Недоступно"
-                        : formatSecondsLabel(analysisDurationSeconds)}
+                        : formatDurationLabel(analysisDurationSeconds)}
                     </div>
                   </div>
                   <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
@@ -854,7 +994,15 @@ export function NewTaskPage() {
                     <div className="mt-2 font-medium text-text-primary">
                       {cuttingRange === null
                         ? "Недоступно"
-                        : formatSecondsLabel(cuttingRange.start)}
+                        : formatCuttingTime(cuttingRange.start)}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
+                    <div className="text-text-secondary">Конец</div>
+                    <div className="mt-2 font-medium text-text-primary">
+                      {cuttingRange === null
+                        ? "Недоступно"
+                        : formatCuttingTime(cuttingRange.end)}
                     </div>
                   </div>
                   <div className="rounded-2xl bg-surface-elevated p-4 text-sm">
@@ -864,7 +1012,7 @@ export function NewTaskPage() {
                     <div className="mt-2 font-medium text-text-primary">
                       {cuttingRange === null
                         ? "Недоступно"
-                        : formatSecondsLabel(
+                        : formatCuttingTime(
                             cuttingRange.end - cuttingRange.start,
                           )}
                     </div>
@@ -881,20 +1029,9 @@ export function NewTaskPage() {
                       max={analysisDurationSeconds ?? 0}
                       min={0}
                       onChange={(event) => {
-                        const nextStart = roundToTenth(
-                          Number(event.target.value),
-                        );
-                        setCuttingRange((current) => {
-                          if (current === null) {
-                            return current;
-                          }
-                          return {
-                            ...current,
-                            start: Math.min(nextStart, current.end - 0.1),
-                          };
-                        });
+                        updateCuttingRange("start", Number(event.target.value));
                       }}
-                      step={0.1}
+                      step={cuttingInputStepSeconds}
                       type="range"
                       value={cuttingRange?.start ?? 0}
                     />
@@ -909,20 +1046,9 @@ export function NewTaskPage() {
                       max={analysisDurationSeconds ?? 0}
                       min={0}
                       onChange={(event) => {
-                        const nextEnd = roundToTenth(
-                          Number(event.target.value),
-                        );
-                        setCuttingRange((current) => {
-                          if (current === null) {
-                            return current;
-                          }
-                          return {
-                            ...current,
-                            end: Math.max(nextEnd, current.start + 0.1),
-                          };
-                        });
+                        updateCuttingRange("end", Number(event.target.value));
                       }}
-                      step={0.1}
+                      step={cuttingInputStepSeconds}
                       type="range"
                       value={cuttingRange?.end ?? 0}
                     />
@@ -932,49 +1058,35 @@ export function NewTaskPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <label className="block space-y-2">
                     <span className="text-sm font-medium text-text-primary">
-                      Start
+                      Начало
                     </span>
                     <Input
-                      min={0}
-                      onChange={(event) => {
-                        const value = roundToTenth(Number(event.target.value));
-                        setCuttingRange((current) => {
-                          if (current === null) {
-                            return current;
-                          }
-                          return {
-                            ...current,
-                            start: Math.min(value, current.end - 0.1),
-                          };
-                        });
-                      }}
-                      step={0.1}
-                      type="number"
-                      value={cuttingRange?.start ?? 0}
+                      inputMode="decimal"
+                      onBlur={() => normalizeCuttingInput("start")}
+                      onChange={(event) =>
+                        handleCuttingInputChange("start", event.target.value)
+                      }
+                      onFocus={() => setFocusedCuttingField("start")}
+                      type="text"
+                      value={cuttingInputValues.start}
                     />
+                    <FieldError message={cuttingInputErrors.start} />
                   </label>
                   <label className="block space-y-2">
                     <span className="text-sm font-medium text-text-primary">
-                      End
+                      Конец
                     </span>
                     <Input
-                      min={0}
-                      onChange={(event) => {
-                        const value = roundToTenth(Number(event.target.value));
-                        setCuttingRange((current) => {
-                          if (current === null) {
-                            return current;
-                          }
-                          return {
-                            ...current,
-                            end: Math.max(value, current.start + 0.1),
-                          };
-                        });
-                      }}
-                      step={0.1}
-                      type="number"
-                      value={cuttingRange?.end ?? 0}
+                      inputMode="decimal"
+                      onBlur={() => normalizeCuttingInput("end")}
+                      onChange={(event) =>
+                        handleCuttingInputChange("end", event.target.value)
+                      }
+                      onFocus={() => setFocusedCuttingField("end")}
+                      type="text"
+                      value={cuttingInputValues.end}
                     />
+                    <FieldError message={cuttingInputErrors.end} />
                   </label>
                 </div>
               </Card>

@@ -4,7 +4,7 @@ import type {
   TaskType,
   UploadedTaskFile,
 } from "@/shared/api/contracts";
-import { formatTaskTypeLabel } from "@/shared/lib/format";
+import { formatDurationLabel, formatTaskTypeLabel } from "@/shared/lib/format";
 import { taskConfigs } from "@/features/tasks/config/task-config";
 
 export function buildTaskCreatePayload(
@@ -104,9 +104,13 @@ export function buildTaskSummary(params: TaskParams, taskType: TaskType) {
     typeof params.start_seconds === "number" &&
     typeof params.end_seconds === "number"
   ) {
+    const contextSeconds = Math.max(params.start_seconds, params.end_seconds);
     items.push({
       label: "Диапазон",
-      value: `${params.start_seconds.toFixed(1)} c - ${params.end_seconds.toFixed(1)} c`,
+      value: `${formatDurationLabel(
+        params.start_seconds,
+        contextSeconds,
+      )} - ${formatDurationLabel(params.end_seconds, contextSeconds)}`,
     });
   }
 

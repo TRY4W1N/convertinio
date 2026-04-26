@@ -1,7 +1,6 @@
 import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated
-from urllib.parse import quote
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, File, Query, Response, UploadFile
@@ -59,6 +58,7 @@ from manager.presentation.http.error_responses import (
     error_response,
     validation_error_response,
 )
+from manager.presentation.http.headers import build_content_disposition
 
 task_router = APIRouter(prefix="/task", tags=["task"], route_class=DishkaRoute)
 logger = get_logger()
@@ -286,11 +286,7 @@ async def task_result_download(
     )
     filename = result_data.filename
     media_type = result_data.stream.content_type or "application/octet-stream"
-    headers = {
-        "Content-Disposition": (
-            f"attachment; filename=\"{filename}\"; filename*=UTF-8''{quote(filename)}"
-        )
-    }
+    headers = {"Content-Disposition": build_content_disposition(filename)}
     if result_data.stream.content_length is not None:
         headers["Content-Length"] = str(result_data.stream.content_length)
 

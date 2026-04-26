@@ -45,17 +45,16 @@ function mockSuccessfulDraftUpload() {
   vi.mocked(createTask).mockResolvedValue({
     id: "task-1",
   } as never);
-  vi.mocked(uploadTaskFile).mockImplementation(
-    async (taskId, fileType, file) =>
-      ({
-        created_at: "2026-04-04T10:00:00Z",
-        filename: file.name,
-        id: `${fileType.toLowerCase()}-file-1`,
-        status: "uploaded",
-        task_id: taskId,
-        typeof: fileType,
-        updated_at: "2026-04-04T10:00:00Z",
-      }) as never,
+  vi.mocked(uploadTaskFile).mockImplementation((taskId, fileType, file) =>
+    Promise.resolve({
+      created_at: "2026-04-04T10:00:00Z",
+      filename: file.name,
+      id: `${fileType.toLowerCase()}-file-1`,
+      status: "uploaded",
+      task_id: taskId,
+      typeof: fileType,
+      updated_at: "2026-04-04T10:00:00Z",
+    } as never),
   );
   vi.mocked(markTaskReady).mockResolvedValue({} as never);
   vi.mocked(startTaskFileAnalysis).mockResolvedValue({} as never);
@@ -378,5 +377,140 @@ describe("new task page", () => {
     expect(screen.getByText("Ошибка")).toBeInTheDocument();
     expect(screen.getByText("Заменить файл")).toBeInTheDocument();
     expect(uploadTaskFile).not.toHaveBeenCalled();
+  });
+
+  it("lets users configure video cutting with readable time controls", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+    vi.mocked(startTaskFileAnalysis).mockResolvedValue({
+      file_id: "video-file-1",
+    } as never);
+    vi.mocked(getTaskFileAnalysis).mockResolvedValue({
+      msg: null,
+      result: {
+        duration_seconds: 65,
+        video_stream: null,
+      },
+      status: "SUCCESS",
+    } as never);
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Нарезка видео/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const fileInput = await screen.findByLabelText(/Видео/i);
+    await user.upload(
+      fileInput,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+
+    expect(
+      await screen.findByText(/Длительность видео: 01:05/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    expect(await screen.findByText("Шаг 3. Диапазон")).toBeInTheDocument();
+    expect(screen.getAllByText("01:05").length).toBeGreaterThan(0);
+
+    const startInput = screen.getByLabelText("Начало");
+    const endInput = screen.getByLabelText("Конец");
+    await user.clear(startInput);
+    await user.type(startInput, "00:10");
+    await user.clear(endInput);
+    await user.type(endInput, "00:10.1");
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    await waitFor(() => {
+      expect(updateTaskParams).toHaveBeenCalledWith("task-1", {
+        end_seconds: 10.1,
+        start_seconds: 10,
+      });
+    });
+
+    expect(
+      await screen.findByText("Шаг 4. Проверка и отправка"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("10 с - 10.1 с")).toBeInTheDocument();
+  });
+
+  it("blocks video cutting submit while time input is invalid", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+    vi.mocked(startTaskFileAnalysis).mockResolvedValue({
+      file_id: "video-file-1",
+    } as never);
+    vi.mocked(getTaskFileAnalysis).mockResolvedValue({
+      msg: null,
+      result: {
+        duration_seconds: 65,
+        video_stream: null,
+      },
+      status: "SUCCESS",
+    } as never);
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Нарезка видео/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const fileInput = await screen.findByLabelText(/Видео/i);
+    await user.upload(
+      fileInput,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+    await screen.findByText(/Длительность видео: 01:05/);
+
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const startInput = await screen.findByLabelText("Начало");
+    await user.clear(startInput);
+    await user.type(startInput, "abc");
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    expect(startInput).toHaveValue("abc");
+    expect(
+      screen.getByText("Введите время в формате ss, mm:ss или hh:mm:ss."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Исправьте время начала и конца диапазона."),
+    ).toBeInTheDocument();
+    expect(updateTaskParams).not.toHaveBeenCalled();
+  });
+
+  it("shows analyzed video duration as readable time", async () => {
+    const user = userEvent.setup();
+
+    mockSuccessfulDraftUpload();
+    vi.mocked(startTaskFileAnalysis).mockResolvedValue({
+      file_id: "video-file-1",
+    } as never);
+    vi.mocked(getTaskFileAnalysis).mockResolvedValue({
+      msg: null,
+      result: {
+        duration_seconds: 3455.4,
+        video_stream: null,
+      },
+      status: "SUCCESS",
+    } as never);
+
+    renderNewTaskPage();
+
+    await user.click(screen.getByRole("button", { name: /Нарезка видео/i }));
+    await user.click(screen.getByRole("button", { name: "Далее" }));
+
+    const fileInput = await screen.findByLabelText(/Видео/i);
+    await user.upload(
+      fileInput,
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+
+    expect(
+      await screen.findByText(/Длительность видео: 57:35/),
+    ).toBeInTheDocument();
   });
 });

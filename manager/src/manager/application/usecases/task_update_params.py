@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from common.domain import enums
 from pglib.txmanager.proto import TransactionManagerProto
 
@@ -28,7 +30,7 @@ class TaskUpdateParamsUsecase:
     async def execute(
         self,
         task_id: types.TaskID,
-        params: dict[str, object],
+        params: Mapping[str, object],
         user_identity: models.UserIdentity,
     ) -> models.Task:
         async with self.tm.begin() as tx:

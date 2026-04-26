@@ -36,6 +36,8 @@ def normalize_task_params(
 def _normalize_subtitling_params(params: Mapping[str, Any]) -> common_types.ParamMap:
     _ensure_keys(params, {"font_size"})
     font_size = params.get("font_size")
+    if isinstance(font_size, bool) or not isinstance(font_size, int):
+        raise errors.InvalidTaskParamsError("font_size must be an integer")
     try:
         result = common_dto.TaskSubtitlingParamsDTO(font_size=font_size)
     except (TypeError, ValueError) as exc:
@@ -82,10 +84,16 @@ def _normalize_joining_params(params: Mapping[str, Any]) -> common_types.ParamMa
 
 def _normalize_cutting_params(params: Mapping[str, Any]) -> common_types.ParamMap:
     _ensure_keys(params, {"start_seconds", "end_seconds"})
+    start_seconds = params.get("start_seconds")
+    end_seconds = params.get("end_seconds")
+    if isinstance(start_seconds, bool) or not isinstance(start_seconds, (int, float)):
+        raise errors.InvalidTaskParamsError("start_seconds must be a number")
+    if isinstance(end_seconds, bool) or not isinstance(end_seconds, (int, float)):
+        raise errors.InvalidTaskParamsError("end_seconds must be a number")
     try:
         result = common_dto.TaskVideoCuttingParamsDTO(
-            start_seconds=params.get("start_seconds"),
-            end_seconds=params.get("end_seconds"),
+            start_seconds=start_seconds,
+            end_seconds=end_seconds,
         )
     except (TypeError, ValueError) as exc:
         raise errors.InvalidTaskParamsError(str(exc)) from exc
