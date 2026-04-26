@@ -7,13 +7,14 @@ import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from dishka.integrations.fastapi import setup_dishka as fastapi_setup_dishka
-from dishka.integrations.faststream import setup_dishka as faststream_setup_dishka
+from dishka_faststream import setup_dishka as faststream_setup_dishka
 from fastapi import FastAPI
 from logs import configure_logging, configure_uvicorn, get_logger
 from rmqlib import RMQBroker
 from s3lib.proto import S3StorageProto
 
 from manager.application.usecases import (
+    FileAnalysisSendProcessingUsecase,
     TaskSendProcessingUsecase,
     TaskSendResultTelegramUsecase,
 )
@@ -50,11 +51,22 @@ def create_app() -> FastAPI:
 
         # Scheduler setup
         send_processing_usecase = await container.get(TaskSendProcessingUsecase)
+        send_file_analysis_usecase = await container.get(
+            FileAnalysisSendProcessingUsecase
+        )
         send_result_usecase = await container.get(TaskSendResultTelegramUsecase)
         scheduler.add_job(
             send_processing_usecase.execute,
             trigger=IntervalTrigger(
                 seconds=application_config.TASK_SEND_PROCESSING_INTERVAL_SECONDS
+            ),
+            max_instances=1,
+            next_run_time=datetime.now(),
+        )
+        scheduler.add_job(
+            send_file_analysis_usecase.execute,
+            trigger=IntervalTrigger(
+                seconds=application_config.FILE_ANALYSIS_SEND_PROCESSING_INTERVAL_SECONDS
             ),
             max_instances=1,
             next_run_time=datetime.now(),

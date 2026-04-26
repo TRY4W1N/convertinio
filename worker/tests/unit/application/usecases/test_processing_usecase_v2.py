@@ -8,6 +8,7 @@ from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
     TaskVideoJoiningParamsDTO,
 )
 from common.domain.enums import CompressLevel, VideoFormat
@@ -537,3 +538,81 @@ async def test_process_join_video_requires_at_least_two_files() -> None:
     assert second_message.msg == "At least two video files are required for joining task"
     file_storage.download.assert_not_called()
     video_processor.process_join.assert_not_called()
+
+
+async def test_process_video_cutting_success_notifies_and_processes() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    files = [
+        schemas.FileProcessingSchema(
+            id=uuid.uuid4(),
+            typeof=enums.FileType.VIDEO,
+            path="video.mp4",
+            created_at=datetime.now(),
+        )
+    ]
+    params = TaskVideoCuttingParamsDTO(start_seconds=1.0, end_seconds=3.0)
+    video_processor = MagicMock()
+    video_processor.process_cutting.return_value = VideoProcessingResultDTO(
+        content=b"cut",
+        fmt=VideoFormat.MP4,
+    )
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    file_storage.download = AsyncMock(return_value=b"video")
+    file_storage.upload = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
+    )
+
+    # Act
+    await usecase.process_video_cutting(task_id=task_id, files=files, params=params)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    first_message = task_notifier.notify.await_args_list[0].kwargs["message"]
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert first_message.status == enums.TaskStatus.PROCESSING
+    assert first_message.type == enums.TaskType.VIDEO_CUTTING
+    assert second_message.status == enums.TaskStatus.SUCCESS
+    assert second_message.type == enums.TaskType.VIDEO_CUTTING
+    assert second_message.result is not None
+    assert second_message.result.video_path.startswith(f"result/{task_id}/")
+    file_storage.download.assert_awaited_once_with("video.mp4")
+    video_processor.process_cutting.assert_called_once_with(
+        task_id=task_id,
+        video=b"video",
+        params=params,
+    )
+
+
+async def test_process_video_cutting_requires_exactly_one_video_file() -> None:
+    # Arrange
+    task_id = uuid.uuid4()
+    files: list[schemas.FileProcessingSchema] = []
+    params = TaskVideoCuttingParamsDTO(start_seconds=0, end_seconds=1)
+    video_processor = MagicMock()
+    task_notifier = AsyncMock()
+    file_storage = AsyncMock()
+    usecase = ProcessingUsecaseV2(
+        video_processor=video_processor,
+        task_notifier=task_notifier,
+        file_storage=file_storage,
+        upload_dir_name="result",
+        upload_file_ttl=172800,
+    )
+
+    # Act
+    await usecase.process_video_cutting(task_id=task_id, files=files, params=params)
+
+    # Assert
+    assert task_notifier.notify.await_count == 2
+    second_message = task_notifier.notify.await_args_list[1].kwargs["message"]
+    assert second_message.status == enums.TaskStatus.ERROR
+    assert second_message.msg == "VIDEO_CUTTING task requires exactly one video file"
+    file_storage.download.assert_not_called()
+    video_processor.process_cutting.assert_not_called()

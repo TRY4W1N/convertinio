@@ -5,6 +5,7 @@ from common.domain.enums.video_format import VideoFormat
 
 @dataclass(slots=True)
 class VideoStreamInfo:
+    codec: str | None = None
     width: int | None = None
     height: int | None = None
     pix_fmt: str | None = None
@@ -16,6 +17,7 @@ class VideoStreamInfo:
 
 @dataclass(slots=True)
 class AudioStreamInfo:
+    codec: str | None = None
     sample_rate: int | None = None
     channels: int | None = None
     channel_layout: str | None = None

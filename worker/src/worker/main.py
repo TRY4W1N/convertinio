@@ -1,7 +1,7 @@
 import logging
 
 import uvloop
-from dishka.integrations.faststream import setup_dishka
+from dishka_faststream import setup_dishka
 from faststream import FastStream
 from logs import configure_logging, get_logger
 from rmqlib import RMQBroker

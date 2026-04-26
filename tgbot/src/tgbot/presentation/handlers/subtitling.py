@@ -210,6 +210,8 @@ async def subtitling_confirm_send_handler(
         return
     video_file_id = data.get("video_file_id")
     subtitle_file_id = data.get("subtitle_file_id")
+    video_file_name = data.get("video_file_name")
+    subtitle_file_name = data.get("subtitle_file_name")
     if not isinstance(video_file_id, str) or not isinstance(subtitle_file_id, str):
         await message.answer(messages.TASK_STATUS_ERROR_TEXT)
         user_id_value = user_id(message)
@@ -227,6 +229,10 @@ async def subtitling_confirm_send_handler(
             user_id_value,
             video_file_id,
             subtitle_file_id,
+            video_filename=video_file_name if isinstance(video_file_name, str) else None,
+            subtitle_filename=(
+                subtitle_file_name if isinstance(subtitle_file_name, str) else None
+            ),
         )
     except ManagerClientUnauthorizedError:
         raise

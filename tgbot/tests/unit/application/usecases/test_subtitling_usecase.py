@@ -77,6 +77,8 @@ async def test_upload_telegram_files_sends_payload(
         user_id,
         video_file_id,
         subtitle_file_id,
+        video_filename="video.mp4",
+        subtitle_filename="captions.srt",
     )
 
     # Assert
@@ -92,4 +94,8 @@ async def test_upload_telegram_files_sends_payload(
     assert [item.file_id for item in payload.files] == [
         video_file_id,
         subtitle_file_id,
+    ]
+    assert [item.filename for item in payload.files] == [
+        "video.mp4",
+        "captions.srt",
     ]

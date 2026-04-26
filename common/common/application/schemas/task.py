@@ -57,3 +57,53 @@ class TaskNotifyResult(BaseModel):
     error: str | None = None
     msg: str | None = None
     result: TaskNotifyResultUnion | None = None
+
+
+class VideoFileAnalysisVideoStreamSchema(BaseModel):
+    codec: str | None = None
+    width: int | None = None
+    height: int | None = None
+    fps: float | None = None
+    pix_fmt: str | None = None
+    sample_aspect_ratio: str | None = None
+    display_aspect_ratio: str | None = None
+
+
+class VideoFileAnalysisAudioStreamSchema(BaseModel):
+    codec: str | None = None
+    sample_rate: int | None = None
+    channels: int | None = None
+    channel_layout: str | None = None
+    bit_rate: int | None = None
+    sample_fmt: str | None = None
+
+
+class VideoFileAnalysisResultSchema(BaseModel):
+    kind: enums.FileType = enums.FileType.VIDEO
+    duration_seconds: float | None = None
+    format_name: str | None = None
+    format_long_name: str | None = None
+    video_stream: VideoFileAnalysisVideoStreamSchema | None = None
+    audio_stream: VideoFileAnalysisAudioStreamSchema | None = None
+
+
+FileAnalysisResultUnion = VideoFileAnalysisResultSchema
+
+
+class FileAnalysisProcessingSchema(BaseModel):
+    task_id: uuid.UUID
+    file_id: uuid.UUID
+    file_type: enums.FileType
+    file_path: str
+    analysis_type: enums.FileAnalysisType
+
+
+class FileAnalysisNotifySchema(BaseModel):
+    task_id: uuid.UUID
+    file_id: uuid.UUID
+    file_type: enums.FileType
+    analysis_type: enums.FileAnalysisType
+    status: enums.FileAnalysisStatus
+    error: str | None = None
+    msg: str | None = None
+    result: FileAnalysisResultUnion | None = None

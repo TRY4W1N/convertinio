@@ -33,7 +33,7 @@ class BaseTaskFileUploadUsecase:
         tx: _Transaction,
         task_id: types.TaskID,
         user_identity: models.UserIdentity,
-    ) -> None:
+    ) -> models.Task:
         is_owner = await self.authorization_service.is_owner_task(
             tx=tx.to_type(), user_identity=user_identity, task_id=task_id
         )
@@ -42,6 +42,28 @@ class BaseTaskFileUploadUsecase:
         task_model = await self.task_repository.get_task(tx=tx.to_type(), id=task_id)
         if task_model.status != enums.TaskStatus.CREATED:
             raise errors.InvalidOperationError("task status must be `CREATED`")
+        return task_model
+
+    async def _ensure_file_can_be_uploaded(
+        self,
+        tx: _Transaction,
+        task: models.Task,
+        typeof: enums.FileType,
+    ) -> None:
+        if task.type != enums.TaskType.VIDEO_CUTTING:
+            return
+        if typeof != enums.FileType.VIDEO:
+            raise errors.InvalidOperationError(
+                "VIDEO_CUTTING task accepts only one video file"
+            )
+        existing_files = await self.task_repository.list_task_files_by_task(
+            tx=tx.to_type(),
+            task_id=task.id,
+        )
+        if existing_files:
+            raise errors.InvalidOperationError(
+                "VIDEO_CUTTING task accepts only one video file"
+            )
 
     async def _upload_and_store_file(
         self,
@@ -49,9 +71,11 @@ class BaseTaskFileUploadUsecase:
         task_id: types.TaskID,
         typeof: enums.FileType,
         content: bytes | FileStream,
+        filename: str | None,
     ) -> models.TaskFile:
         file_id = uuid7()
         file_path = f"{self.upload_dir_name}/{task_id}/{file_id}"
+        stored_filename = self._normalize_filename(filename, fallback=str(file_id))
         try:
             await self.file_storage.upload(
                 path=file_path,
@@ -71,7 +95,11 @@ class BaseTaskFileUploadUsecase:
             raise
 
         task_file_obj = dto.TaskFileCreateStorageDTO(
-            id=file_id, task_id=task_id, typeof=typeof, path=file_path
+            id=file_id,
+            task_id=task_id,
+            typeof=typeof,
+            path=file_path,
+            filename=stored_filename,
         )
         try:
             task_file_model = await self.task_repository.create_task_file(
@@ -96,3 +124,11 @@ class BaseTaskFileUploadUsecase:
                 )
             raise repository_err
         return task_file_model
+
+    @staticmethod
+    def _normalize_filename(filename: str | None, fallback: str) -> str:
+        if filename is None:
+            return fallback
+
+        normalized = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()
+        return normalized or fallback

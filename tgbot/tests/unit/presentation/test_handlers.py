@@ -555,6 +555,8 @@ async def test_subtitling_confirm_send_handler_success(
         task_id=task_id,
         video_file_id="video-1",
         subtitle_file_id="sub-1",
+        video_file_name="video.mp4",
+        subtitle_file_name="captions.srt",
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -572,6 +574,8 @@ async def test_subtitling_confirm_send_handler_success(
         123,
         "video-1",
         "sub-1",
+        video_filename="video.mp4",
+        subtitle_filename="captions.srt",
     )
     usecase.mark_ready.assert_awaited_once_with(task_id, 123)
     assert state.cleared is True
@@ -593,6 +597,8 @@ async def test_subtitling_confirm_send_handler_unavailable_on_upload(
         task_id=task_id,
         video_file_id="video-1",
         subtitle_file_id="sub-1",
+        video_file_name="video.mp4",
+        subtitle_file_name="captions.srt",
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -618,6 +624,8 @@ async def test_subtitling_confirm_send_handler_unavailable_on_upload(
         123,
         "video-1",
         "sub-1",
+        video_filename="video.mp4",
+        subtitle_filename="captions.srt",
     )
     usecase.mark_ready.assert_not_called()
     usecase.mark_reject.assert_awaited_once_with(task_id, 123)
@@ -743,6 +751,7 @@ async def test_join_confirm_cancel_handler_without_task_id_cancels_locally(
     await state.update_data(
         main_video_id="video-1",
         video_id_list=["video-1", "video-2"],
+        video_name_list=["first.mp4", "second.mp4"],
     )
     message = message_factory()
     usecase = SimpleNamespace(mark_reject=AsyncMock())
@@ -913,6 +922,7 @@ async def test_join_confirm_handler_success() -> None:
         task_id=task_id,
         user_id=123,
         video_files_id=["video-1", "video-2"],
+        video_filenames=[],
     )
     usecase.mark_ready.assert_awaited_once_with(task_id=task_id, user_id=123)
     assert state.cleared is True
@@ -933,6 +943,7 @@ async def test_join_confirm_handler_mark_ready_error_rejects_task(
     await state.update_data(
         main_video_id="video-1",
         video_id_list=["video-1", "video-2"],
+        video_name_list=["first.mp4", "second.mp4"],
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -958,6 +969,7 @@ async def test_join_confirm_handler_mark_ready_error_rejects_task(
         task_id=task_id,
         user_id=123,
         video_files_id=["video-1", "video-2"],
+        video_filenames=["first.mp4", "second.mp4"],
     )
     usecase.mark_ready.assert_awaited_once_with(task_id=task_id, user_id=123)
     usecase.mark_reject.assert_awaited_once_with(task_id, 123)
@@ -976,6 +988,7 @@ async def test_join_confirm_handler_upload_error_rejects_task(
     await state.update_data(
         main_video_id="video-1",
         video_id_list=["video-1", "video-2"],
+        video_name_list=["first.mp4", "second.mp4"],
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -994,6 +1007,7 @@ async def test_join_confirm_handler_upload_error_rejects_task(
         task_id=task_id,
         user_id=123,
         video_files_id=["video-1", "video-2"],
+        video_filenames=["first.mp4", "second.mp4"],
     )
     usecase.mark_ready.assert_not_called()
     usecase.mark_reject.assert_awaited_once_with(task_id, 123)
@@ -1204,6 +1218,7 @@ async def test_compression_confirm_send_handler_success(
     await state.update_data(
         task_id=task_id,
         video_file_id="video-1",
+        video_file_name="video.mp4",
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -1220,6 +1235,7 @@ async def test_compression_confirm_send_handler_success(
         task_id,
         123,
         "video-1",
+        video_filename="video.mp4",
     )
     usecase.mark_ready.assert_awaited_once_with(task_id, 123)
     assert state.cleared is True
@@ -1240,6 +1256,7 @@ async def test_compression_confirm_send_handler_unavailable_on_mark_ready(
     await state.update_data(
         task_id=task_id,
         video_file_id="video-1",
+        video_file_name="video.mp4",
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -1264,6 +1281,7 @@ async def test_compression_confirm_send_handler_unavailable_on_mark_ready(
         task_id,
         123,
         "video-1",
+        video_filename="video.mp4",
     )
     usecase.mark_ready.assert_awaited_once_with(task_id, 123)
     usecase.mark_reject.assert_awaited_once_with(task_id, 123)
@@ -1519,6 +1537,7 @@ async def test_convertation_confirm_send_handler_success(
     await state.update_data(
         task_id=task_id,
         video_file_id="video-1",
+        video_file_name="video.mov",
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -1535,6 +1554,7 @@ async def test_convertation_confirm_send_handler_success(
         task_id,
         123,
         "video-1",
+        video_filename="video.mov",
     )
     usecase.mark_ready.assert_awaited_once_with(task_id, 123)
     assert state.cleared is True
@@ -1555,6 +1575,7 @@ async def test_convertation_confirm_send_handler_unavailable_on_upload(
     await state.update_data(
         task_id=task_id,
         video_file_id="video-1",
+        video_file_name="video.mov",
     )
     message = message_factory()
     usecase = SimpleNamespace(
@@ -1579,6 +1600,7 @@ async def test_convertation_confirm_send_handler_unavailable_on_upload(
         task_id,
         123,
         "video-1",
+        video_filename="video.mov",
     )
     usecase.mark_ready.assert_not_called()
     usecase.mark_reject.assert_awaited_once_with(task_id, 123)

@@ -1,14 +1,24 @@
 services:
 
-  tgbot:
-    image: convertinio/tgbot
-    container_name: convertinio-tgbot
+  web:
+    image: convertinio/web
+    container_name: convertinio-web
     restart: unless-stopped
-    env_file:
-      - build/.env.tgbot
+    ports:
+      - "8080:80"
     depends_on:
       manager:
         condition: service_started
+
+  # tgbot:
+  #   image: convertinio/tgbot
+  #   container_name: convertinio-tgbot
+  #   restart: unless-stopped
+  #   env_file:
+  #     - build/.env.tgbot
+  #   depends_on:
+  #     manager:
+  #       condition: service_started
   worker:
     image: convertinio/worker
     container_name: convertinio-worker

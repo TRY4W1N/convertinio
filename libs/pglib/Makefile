@@ -1,4 +1,6 @@
 lint:
+	ruff check . --fix
+	ruff format .
 	mypy . --config-file=../../pyproject.toml --strict
 
 clean:

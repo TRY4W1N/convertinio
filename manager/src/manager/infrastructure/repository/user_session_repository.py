@@ -1,7 +1,7 @@
 import hashlib
 from datetime import datetime
 
-from pglib.txmanager import TransactionNoReturnError
+from pglib.txmanager import TransactionError, TransactionNoReturnError
 from pglib.txmanager.proto import TransactionProto
 from uuid_extensions import uuid7
 
@@ -54,6 +54,17 @@ class UserSessionRepositoryPostgres:
         except TransactionNoReturnError as e:
             raise errors.NotFoundError.from_id("session") from e
         return types.UserID(result.get("user_id"))
+
+    async def delete_by_token(self, tx: TransactionProto, token: str) -> None:
+        token_hash = _hash_token(token)
+        query = """
+        DELETE FROM user_sessions
+        WHERE token_hash = $1
+        """
+        try:
+            await tx.execute(query, token_hash)
+        except TransactionError as e:
+            raise errors.UserRepositoryError(f"User session delete error: {e}") from e
 
 
 def _hash_token(token: str) -> str:

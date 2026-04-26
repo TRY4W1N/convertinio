@@ -1,12 +1,12 @@
+import uuid
 from dataclasses import dataclass
 
-from common.domain import enums
 from logs import get_logger
 from pglib.txmanager.proto import TransactionManagerProto
 from s3lib.exception import S3Error
 
 from manager.application import dto, errors, ports
-from manager.domain.enums import TaskResultStatus
+from manager.domain import enums
 
 logger = get_logger()
 
@@ -33,28 +33,19 @@ class TaskSendResultTelegramUsecase:
         self.telegram_identity_repository = telegram_identity_repository
 
     async def execute(self) -> TaskSendResultTelegramResult:
-        result_success: list[dto.TaskResultKeyDTO] = []
-        result_failure: list[dto.TaskResultKeyDTO] = []
+        result_success: list[uuid.UUID] = []
+        result_failure: list[uuid.UUID] = []
         async with self.tm.begin() as tx:
-            task_ids = await self.task_repository.list_task_ids_by_status(
-                tx=tx.to_type(), status=enums.TaskStatus.SUCCESS
-            )
-            if len(task_ids) == 0:
-                logger.debug("Not found tasks with success status")
-                return TaskSendResultTelegramResult(success_cnt=0, failure_cnt=0)
-
-            results = await self.task_repository.list_task_results(
-                tx=tx.to_type(), task_ids=task_ids
+            results = await self.task_repository.list_task_result_deliveries(
+                tx=tx.to_type(),
+                channel=enums.TaskResultDeliveryChannel.TELEGRAM,
+                status=enums.TaskResultDeliveryStatus.PENDING,
             )
             if len(results) == 0:
                 logger.debug("Not found results for sending")
                 return TaskSendResultTelegramResult(success_cnt=0, failure_cnt=0)
 
             for result in results:
-                result_key = dto.TaskResultKeyDTO(
-                    task_id=result.task_id,
-                    path=result.path,
-                )
                 try:
                     telegram_identity = await (
                         self.telegram_identity_repository.get_by_user_id(
@@ -63,19 +54,19 @@ class TaskSendResultTelegramUsecase:
                     )
                 except errors.NotFoundError:
                     logger.warning(
-                        "Result sending for non-telegram user is not implemented",
+                        "Telegram identity not found for delivery",
                         task_id=str(result.task_id),
                         user_id=result.user_id,
                         file_path=result.path,
+                        delivery_id=str(result.delivery_id),
                     )
-                    result_failure.append(result_key)
+                    result_failure.append(result.delivery_id)
                     continue
                 try:
                     content = await self.file_storage.download(result.path)
-                    filename = self._extract_filename(result.path)
                     await self.telegram_file_storage.upload(
                         chat_id=telegram_identity.telegram_user_id,
-                        filename=filename,
+                        filename=result.filename,
                         content=content,
                         message="Задача была выполнена! 🚀",
                     )
@@ -86,8 +77,9 @@ class TaskSendResultTelegramUsecase:
                         task_id=str(result.task_id),
                         user_id=result.user_id,
                         file_path=result.path,
+                        delivery_id=str(result.delivery_id),
                     )
-                    result_failure.append(result_key)
+                    result_failure.append(result.delivery_id)
                     continue
                 else:
                     logger.info(
@@ -95,16 +87,24 @@ class TaskSendResultTelegramUsecase:
                         task_id=str(result.task_id),
                         user_id=result.user_id,
                         file_path=result.path,
+                        delivery_id=str(result.delivery_id),
                     )
-                result_success.append(result_key)
+                result_success.append(result.delivery_id)
 
-            update_obj = dto.TaskResultUpdateStatusDTO(
-                items=result_success,
-                status=TaskResultStatus.SENT,
-            )
             try:
-                await self.task_repository.set_task_results_status(
-                    tx=tx.to_type(), obj=update_obj
+                await self.task_repository.set_task_result_deliveries_status(
+                    tx=tx.to_type(),
+                    obj=dto.TaskResultDeliveryUpdateStatusDTO(
+                        ids=result_success,
+                        status=enums.TaskResultDeliveryStatus.SENT,
+                    ),
+                )
+                await self.task_repository.set_task_result_deliveries_status(
+                    tx=tx.to_type(),
+                    obj=dto.TaskResultDeliveryUpdateStatusDTO(
+                        ids=result_failure,
+                        status=enums.TaskResultDeliveryStatus.FAILED,
+                    ),
                 )
                 await tx.commit()
             except errors.TaskRepositoryError as e:
@@ -114,8 +114,3 @@ class TaskSendResultTelegramUsecase:
         return TaskSendResultTelegramResult(
             success_cnt=len(result_success), failure_cnt=len(result_failure)
         )
-
-    @staticmethod
-    def _extract_filename(path: str) -> str:
-        name = path.rsplit("/", 1)[-1]
-        return name or "result"

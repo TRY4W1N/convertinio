@@ -35,16 +35,22 @@ class TaskFileUploadUsecase(BaseTaskFileUploadUsecase):
         user_identity: models.UserIdentity,
     ) -> models.TaskFile:
         async with self.tm.begin() as tx:
-            await self._ensure_task_is_uploadable(
+            task = await self._ensure_task_is_uploadable(
                 tx=tx,
                 task_id=obj.task_id,
                 user_identity=user_identity,
+            )
+            await self._ensure_file_can_be_uploaded(
+                tx=tx,
+                task=task,
+                typeof=obj.typeof,
             )
             task_file_model = await self._upload_and_store_file(
                 tx=tx,
                 task_id=obj.task_id,
                 typeof=obj.typeof,
                 content=file,
+                filename=obj.filename,
             )
             logger.info(
                 "Task file uploaded",

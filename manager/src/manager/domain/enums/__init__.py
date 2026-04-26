@@ -1,3 +1,4 @@
-from manager.domain.enums.task_result_status import TaskResultStatus
+from manager.domain.enums.task_result_delivery_channel import TaskResultDeliveryChannel
+from manager.domain.enums.task_result_delivery_status import TaskResultDeliveryStatus
 
-__all__ = ["TaskResultStatus"]
+__all__ = ["TaskResultDeliveryChannel", "TaskResultDeliveryStatus"]

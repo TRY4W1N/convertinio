@@ -1,4 +1,7 @@
 from common.application.schemas.task import (
+    FileAnalysisNotifySchema,
+    FileAnalysisProcessingSchema,
+    FileAnalysisResultUnion,
     FileProcessingSchema,
     TaskCompressionResultSchema,
     TaskConvertationResultSchema,
@@ -8,6 +11,9 @@ from common.application.schemas.task import (
     TaskSubtitlingResultSchema,
     TaskVideoCuttingResultSchema,
     TaskVideoJoiningResultSchema,
+    VideoFileAnalysisAudioStreamSchema,
+    VideoFileAnalysisResultSchema,
+    VideoFileAnalysisVideoStreamSchema,
 )
 
 __all__ = [
@@ -20,4 +26,10 @@ __all__ = [
     "TaskConvertationResultSchema",
     "TaskVideoJoiningResultSchema",
     "TaskVideoCuttingResultSchema",
+    "FileAnalysisProcessingSchema",
+    "FileAnalysisNotifySchema",
+    "FileAnalysisResultUnion",
+    "VideoFileAnalysisResultSchema",
+    "VideoFileAnalysisVideoStreamSchema",
+    "VideoFileAnalysisAudioStreamSchema",
 ]

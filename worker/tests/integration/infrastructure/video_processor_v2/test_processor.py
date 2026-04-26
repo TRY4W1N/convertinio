@@ -6,6 +6,7 @@ from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
 )
 from common.domain.enums import CompressLevel, VideoFormat
 
@@ -203,3 +204,29 @@ def test_process_join_one_video_without_audio_ok(
     expected = float(main_info.duration) + float(join_info.duration)  # type: ignore[arg-type]
     assert abs(float(result_info.duration) - expected) < 0.1  # type: ignore[arg-type]
     assert result_info.audio_stream is not None
+
+
+def test_process_cutting(
+    tmp_path: Path,
+    video_processor: VideoProcessorFFmpegV2,
+) -> None:
+    # Arrange
+    video_path = ASSETS_DIR / "video" / "video_vertical_cat.mp4"
+    video_bytes = video_path.read_bytes()
+    params = TaskVideoCuttingParamsDTO(start_seconds=0.5, end_seconds=2.5)
+    task_id = uuid.uuid4()
+
+    # Act
+    result = video_processor.process_cutting(
+        task_id=task_id,
+        video=video_bytes,
+        params=params,
+    )
+
+    # Assert
+    assert isinstance(result.content, bytes)
+    assert result.content
+    output_path = tmp_path / "output.mp4"
+    output_path.write_bytes(result.content)
+    result_info = get_video_info(str(output_path))
+    assert abs(float(result_info.duration) - 2.0) < 0.5  # type: ignore[arg-type]

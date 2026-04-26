@@ -35,7 +35,7 @@ class TaskFileUploadTelegramUsecase(BaseTaskFileUploadUsecase):
         user_identity: models.UserIdentity,
     ) -> list[models.TaskFile]:
         async with self.tm.begin() as tx:
-            await self._ensure_task_is_uploadable(
+            task = await self._ensure_task_is_uploadable(
                 tx=tx,
                 task_id=obj.task_id,
                 user_identity=user_identity,
@@ -44,11 +44,17 @@ class TaskFileUploadTelegramUsecase(BaseTaskFileUploadUsecase):
         for item in obj.files:
             content = await self.telegram_file_storage.download(file_id=item.file_id)
             async with self.tm.begin() as tx:
+                await self._ensure_file_can_be_uploaded(
+                    tx=tx,
+                    task=task,
+                    typeof=item.typeof,
+                )
                 task_file = await self._upload_and_store_file(
                     tx=tx,
                     task_id=obj.task_id,
                     typeof=item.typeof,
                     content=content,
+                    filename=item.filename,
                 )
             results.append(task_file)
         logger.info(

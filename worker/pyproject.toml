@@ -19,6 +19,7 @@ ffmpeg-python = "^0.2.0"
 numpy = "^2.2.0"
 opencv-python = "^4.12.0.88"
 dishka = "^1.7.2"
+dishka-faststream = "^0.6.0"
 orjson = "^3.11.5"
 uvloop = "^0.22.1"
 

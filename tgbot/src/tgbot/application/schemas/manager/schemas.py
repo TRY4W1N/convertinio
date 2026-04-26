@@ -80,6 +80,7 @@ class TaskFileUploadResponseSchema(BaseModel):
 class TaskFileUploadTelegramItemSchema(BaseModel):
     file_type: FileType
     file_id: str
+    filename: str | None = None
 
 
 class TaskFileUploadTelegramRequestSchema(BaseModel):

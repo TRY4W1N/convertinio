@@ -8,6 +8,7 @@ from common.domain.dto import (
     TaskCompressionParamsDTO,
     TaskConvertationParamsDTO,
     TaskSubtitlingParamsDTO,
+    TaskVideoCuttingParamsDTO,
 )
 from common.domain.enums import CompressLevel, VideoFormat
 
@@ -135,4 +136,42 @@ async def test_handler_for_task_rejects_joining_params() -> None:
         task_id=obj.id,
         task_type=enums.TaskType.VIDEO_JOINING,
         msg="VIDEO_JOINING task does not accept params",
+    )
+
+
+async def test_handler_for_task_builds_cutting_params() -> None:
+    uc = AsyncMock()
+    obj = _build_processing_schema(
+        task_type=enums.TaskType.VIDEO_CUTTING,
+        params={"start_seconds": 1, "end_seconds": 3.26},
+    )
+
+    handler = _handler_for_task(uc, obj)
+
+    assert handler is not None
+    await handler()
+    uc.process_video_cutting.assert_awaited_once()
+    params = uc.process_video_cutting.await_args.kwargs["params"]
+    assert params == TaskVideoCuttingParamsDTO(
+        start_seconds=1.0,
+        end_seconds=3.3,
+    )
+    assert uc.process_video_cutting.await_args.kwargs["files"] == obj.files
+
+
+async def test_handler_for_task_rejects_invalid_cutting_params() -> None:
+    uc = AsyncMock()
+    obj = _build_processing_schema(
+        task_type=enums.TaskType.VIDEO_CUTTING,
+        params={"start_seconds": 2, "end_seconds": 1},
+    )
+
+    handler = _handler_for_task(uc, obj)
+
+    assert handler is not None
+    await handler()
+    uc.notify_invalid_task_params.assert_awaited_once_with(
+        task_id=obj.id,
+        task_type=enums.TaskType.VIDEO_CUTTING,
+        msg="end_seconds must be greater than start_seconds",
     )

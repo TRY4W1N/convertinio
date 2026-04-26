@@ -1,4 +1,4 @@
-from s3lib.proto import FileStream, S3StorageProto
+from s3lib import FileDownloadStreamProto, FileStream, S3StorageProto
 
 from manager.application import dto
 
@@ -9,6 +9,9 @@ class FileStorage:
 
     async def download(self, path: str) -> bytes:
         return await self._s3_storage.download(path)
+
+    async def download_stream(self, path: str) -> FileDownloadStreamProto:
+        return await self._s3_storage.download_stream(path)
 
     async def upload(
         self,

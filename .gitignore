@@ -13,6 +13,10 @@ __pycache__/
 .env
 config/config.yaml
 build/
+node_modules/
+.pnpm-store/
+dist/
+coverage/
 
 # Tools
 htmlcov/
