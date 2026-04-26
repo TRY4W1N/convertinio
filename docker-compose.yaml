@@ -79,7 +79,7 @@ services:
       timeout: 5s
       retries: 5
     volumes:
-      - convertinio_postgres_data:/var/lib/postgresql/data
+      - convertinio_postgres_data:/var/lib/postgresql
 
   rabbit:
     image: rabbitmq:4.2.1-management-alpine
