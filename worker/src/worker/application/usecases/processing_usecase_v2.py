@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 
 from common.application import schemas
@@ -13,6 +14,7 @@ from logs import get_logger
 from s3lib.proto import S3StorageProto
 
 from worker.application import ports
+from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 
 logger = get_logger()
 
@@ -38,15 +40,17 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
         params: TaskSubtitlingParamsDTO,
     ) -> None:
+        task_type = enums.TaskType.SUBTITLING
         logger.info(
-            "Start processing subtitling task",
+            "Start processing task",
             task_id=str(task_id),
+            task_type=task_type.name,
         )
         try:
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.SUBTITLING,
+                    type=task_type,
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
@@ -54,58 +58,69 @@ class ProcessingUsecaseV2:
             subtitle_file = self._get_file_by_type(files, enums.FileType.SUBTITLE)
             if video_file is None or subtitle_file is None:
                 logger.error(
-                    "Missing files for subtitling task",
+                    "Missing required files",
                     task_id=str(task_id),
-                    task_type=enums.TaskType.SUBTITLING.name,
+                    task_type=task_type.name,
                     has_video=video_file is not None,
                     has_subtitle=subtitle_file is not None,
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
                         id=task_id,
-                        type=enums.TaskType.SUBTITLING,
+                        type=task_type,
                         status=enums.TaskStatus.ERROR,
                         msg="Missing files for subtitling task",
                     )
                 )
                 return
-            video_bytes = await self.file_storage.download(video_file.path)
-            subtitle_bytes = await self.file_storage.download(subtitle_file.path)
-            result = self.video_processor.process_subtitling(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            subtitle_bytes = await self._download_input_file(
+                task_id,
+                task_type,
+                subtitle_file,
+            )
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_subtitling,
                 task_id=task_id,
                 video=video_bytes,
                 srt=subtitle_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
-            )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
             logger.info(
-                "Success processing subtitling task",
+                "Video processor finished",
                 task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
+            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
+            logger.info(
+                "Success processing task",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 result_size=len(result.content),
                 result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.SUBTITLING,
+                    type=task_type,
                     status=enums.TaskStatus.SUCCESS,
                     result=schemas.TaskSubtitlingResultSchema(video_path=result_path),
                 )
             )
         except Exception:
             logger.exception(
-                "Subtitling processing failed",
+                "Processing failed",
                 task_id=str(task_id),
+                task_type=task_type.name,
             )
-            await self._notify_processing_error(task_id, enums.TaskType.SUBTITLING)
+            await self._notify_processing_error(task_id, task_type)
 
     async def process_compression(
         self,
@@ -113,71 +128,80 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
         params: TaskCompressionParamsDTO,
     ) -> None:
+        task_type = enums.TaskType.COMPRESSION
         try:
             logger.info(
-                "Start processing compression task",
+                "Start processing task",
                 task_id=str(task_id),
+                task_type=task_type.name,
                 level=params.level.value,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.COMPRESSION,
+                    type=task_type,
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
             video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
             if video_file is None:
                 logger.error(
-                    "Missing files for compression task",
+                    "Missing required files",
                     task_id=str(task_id),
-                    task_type=enums.TaskType.COMPRESSION.name,
+                    task_type=task_type.name,
                     has_video=False,
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
                         id=task_id,
-                        type=enums.TaskType.COMPRESSION,
+                        type=task_type,
                         status=enums.TaskStatus.ERROR,
                         msg="Missing files for compression task",
                     )
                 )
                 return
-            video_bytes = await self.file_storage.download(video_file.path)
-            result = self.video_processor.process_compression(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_compression,
                 task_id=task_id,
                 video=video_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
-            )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
             logger.info(
-                "Success processing compression task",
+                "Video processor finished",
                 task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
+            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
+            logger.info(
+                "Success processing task",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 result_size=len(result.content),
                 result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.COMPRESSION,
+                    type=task_type,
                     status=enums.TaskStatus.SUCCESS,
                     result=schemas.TaskCompressionResultSchema(video_path=result_path),
                 )
             )
         except Exception:
             logger.exception(
-                "Compression processing failed",
+                "Processing failed",
                 task_id=str(task_id),
+                task_type=task_type.name,
             )
-            await self._notify_processing_error(task_id, enums.TaskType.COMPRESSION)
+            await self._notify_processing_error(task_id, task_type)
 
     async def process_convertation(
         self,
@@ -185,71 +209,80 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
         params: TaskConvertationParamsDTO,
     ) -> None:
+        task_type = enums.TaskType.CONVERTATION
         try:
             logger.info(
-                "Start processing convertation task",
+                "Start processing task",
                 task_id=str(task_id),
+                task_type=task_type.name,
                 to_format=params.to_format.value,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.CONVERTATION,
+                    type=task_type,
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
             video_file = self._get_file_by_type(files, enums.FileType.VIDEO)
             if video_file is None:
                 logger.error(
-                    "Missing files for convertation task",
+                    "Missing required files",
                     task_id=str(task_id),
-                    task_type=enums.TaskType.CONVERTATION.name,
+                    task_type=task_type.name,
                     has_video=False,
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
                         id=task_id,
-                        type=enums.TaskType.CONVERTATION,
+                        type=task_type,
                         status=enums.TaskStatus.ERROR,
                         msg="Missing files for convertation task",
                     )
                 )
                 return
-            video_bytes = await self.file_storage.download(video_file.path)
-            result = self.video_processor.process_convertation(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_convertation,
                 task_id=task_id,
                 video=video_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
-            )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
             logger.info(
-                "Success processing convertation task",
+                "Video processor finished",
                 task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
+            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
+            logger.info(
+                "Success processing task",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 result_size=len(result.content),
                 result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.CONVERTATION,
+                    type=task_type,
                     status=enums.TaskStatus.SUCCESS,
                     result=schemas.TaskConvertationResultSchema(video_path=result_path),
                 )
             )
         except Exception:
             logger.exception(
-                "Convertation processing failed",
+                "Processing failed",
                 task_id=str(task_id),
+                task_type=task_type.name,
             )
-            await self._notify_processing_error(task_id, enums.TaskType.CONVERTATION)
+            await self._notify_processing_error(task_id, task_type)
 
     async def process_video_joining(
         self,
@@ -257,31 +290,33 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
         params: TaskVideoJoiningParamsDTO,
     ) -> None:
+        task_type = enums.TaskType.VIDEO_JOINING
         _ = params
         files = sorted(files, key=lambda x: x.created_at)
         try:
             logger.info(
-                "Start processing join task",
+                "Start processing task",
                 task_id=str(task_id),
+                task_type=task_type.name,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.VIDEO_JOINING,
+                    type=task_type,
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
             if len(files) < 2:
                 logger.error(
-                    "Not enough files for join task",
+                    "Not enough files",
                     task_id=str(task_id),
-                    task_type=enums.TaskType.VIDEO_JOINING.name,
+                    task_type=task_type.name,
                     files_count=len(files),
                 )
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
                         id=task_id,
-                        type=enums.TaskType.VIDEO_JOINING,
+                        type=task_type,
                         status=enums.TaskStatus.ERROR,
                         msg="At least two video files are required for joining task",
                     )
@@ -293,12 +328,12 @@ class ProcessingUsecaseV2:
                         "File has wrong type",
                         file_id=file.id,
                         task_id=str(task_id),
-                        task_type=enums.TaskType.VIDEO_JOINING.name,
+                        task_type=task_type.name,
                     )
                     await self.task_notifier.notify(
                         message=schemas.TaskNotifyResult(
                             id=task_id,
-                            type=enums.TaskType.VIDEO_JOINING,
+                            type=task_type,
                             status=enums.TaskStatus.ERROR,
                             msg=f"{file} has wrong type",
                         )
@@ -306,45 +341,65 @@ class ProcessingUsecaseV2:
                     return
 
             main_video = files[0]
-            main_video_bytes = await self.file_storage.download(main_video.path)
+            main_video_bytes = await self._download_input_file(
+                task_id,
+                task_type,
+                main_video,
+            )
             videos_for_join = files[1:]
-            for video in videos_for_join:
-                video_join_bytes = await self.file_storage.download(video.path)
+            for index, video in enumerate(videos_for_join, start=1):
+                video_join_bytes = await self._download_input_file(
+                    task_id,
+                    task_type,
+                    video,
+                )
 
-                result = self.video_processor.process_join(
+                logger.info(
+                    "Run video processor",
+                    task_id=str(task_id),
+                    task_type=task_type.name,
+                    join_step=index,
+                    total_join_steps=len(videos_for_join),
+                )
+                result = await asyncio.to_thread(
+                    self.video_processor.process_join,
                     task_id=task_id,
                     main_video_bytes=main_video_bytes,
                     join_video_bytes=video_join_bytes,
                 )
+                logger.info(
+                    "Video processor finished",
+                    task_id=str(task_id),
+                    task_type=task_type.name,
+                    join_step=index,
+                    total_join_steps=len(videos_for_join),
+                    result_size=len(result.content),
+                    result_format=result.fmt.value,
+                )
                 main_video_bytes = result.content
-            fmt = result.fmt.value.lower()
-            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{fmt}"
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
             logger.info(
-                "Success processing join task",
+                "Success processing task",
                 task_id=str(task_id),
+                task_type=task_type.name,
                 result_size=len(result.content),
                 result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.VIDEO_JOINING,
+                    type=task_type,
                     status=enums.TaskStatus.SUCCESS,
                     result=schemas.TaskVideoJoiningResultSchema(video_path=result_path),
                 )
             )
         except Exception:
             logger.exception(
-                "Join processing failed",
+                "Processing failed",
                 task_id=str(task_id),
+                task_type=task_type.name,
             )
-            await self._notify_processing_error(task_id, enums.TaskType.VIDEO_JOINING)
+            await self._notify_processing_error(task_id, task_type)
 
     async def process_video_cutting(
         self,
@@ -352,17 +407,19 @@ class ProcessingUsecaseV2:
         files: list[schemas.FileProcessingSchema],
         params: TaskVideoCuttingParamsDTO,
     ) -> None:
+        task_type = enums.TaskType.VIDEO_CUTTING
         try:
             logger.info(
-                "Start processing cutting task",
+                "Start processing task",
                 task_id=str(task_id),
+                task_type=task_type.name,
                 start_seconds=params.start_seconds,
                 end_seconds=params.end_seconds,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.VIDEO_CUTTING,
+                    type=task_type,
                     status=enums.TaskStatus.PROCESSING,
                 )
             )
@@ -370,7 +427,7 @@ class ProcessingUsecaseV2:
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
                         id=task_id,
-                        type=enums.TaskType.VIDEO_CUTTING,
+                        type=task_type,
                         status=enums.TaskStatus.ERROR,
                         msg="VIDEO_CUTTING task requires exactly one video file",
                     )
@@ -381,42 +438,152 @@ class ProcessingUsecaseV2:
                 await self.task_notifier.notify(
                     message=schemas.TaskNotifyResult(
                         id=task_id,
-                        type=enums.TaskType.VIDEO_CUTTING,
+                        type=task_type,
                         status=enums.TaskStatus.ERROR,
                         msg="VIDEO_CUTTING task requires exactly one video file",
                     )
                 )
                 return
 
-            video_bytes = await self.file_storage.download(video_file.path)
-            result = self.video_processor.process_cutting(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_cutting,
                 task_id=task_id,
                 video=video_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            logger.info(
+                "Video processor finished",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
             )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
+            result_path = await self._upload_video_result(task_id, task_type, result)
+            logger.info(
+                "Success processing task",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
                     id=task_id,
-                    type=enums.TaskType.VIDEO_CUTTING,
+                    type=task_type,
                     status=enums.TaskStatus.SUCCESS,
                     result=schemas.TaskVideoCuttingResultSchema(video_path=result_path),
                 )
             )
         except Exception:
             logger.exception(
-                "Video cutting processing failed",
+                "Processing failed",
                 task_id=str(task_id),
+                task_type=task_type.name,
             )
-            await self._notify_processing_error(task_id, enums.TaskType.VIDEO_CUTTING)
+            await self._notify_processing_error(task_id, task_type)
+
+    async def _download_input_file(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        file: schemas.FileProcessingSchema,
+    ) -> bytes:
+        logger.info(
+            "Download input file",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            file_id=str(file.id),
+            file_type=file.typeof.value,
+            file_path=file.path,
+        )
+        try:
+            content = await self.file_storage.download(file.path)
+        except Exception:
+            logger.exception(
+                "Download input file failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                file_id=str(file.id),
+                file_type=file.typeof.value,
+                file_path=file.path,
+            )
+            raise
+        logger.info(
+            "Downloaded input file",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            file_id=str(file.id),
+            file_type=file.typeof.value,
+            file_path=file.path,
+            file_size=len(content),
+        )
+        return content
+
+    async def _upload_video_result(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        result: VideoProcessingResultDTO,
+    ) -> str:
+        result_path = (
+            f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+        )
+        result_size = len(result.content)
+        logger.info(
+            "Upload processing result",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            result_path=result_path,
+            result_size=result_size,
+            result_format=result.fmt.value,
+            ttl_seconds=self.upload_file_ttl,
+        )
+        try:
+            await self.file_storage.upload(
+                path=result_path,
+                content=result.content,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+        except asyncio.CancelledError:
+            logger.exception(
+                "Upload processing result cancelled",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_path=result_path,
+                result_size=result_size,
+                result_format=result.fmt.value,
+                ttl_seconds=self.upload_file_ttl,
+            )
+            raise
+        except Exception:
+            logger.exception(
+                "Upload processing result failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_path=result_path,
+                result_size=result_size,
+                result_format=result.fmt.value,
+                ttl_seconds=self.upload_file_ttl,
+            )
+            raise
+
+        logger.info(
+            "Uploaded processing result",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            result_path=result_path,
+            result_size=result_size,
+            result_format=result.fmt.value,
+            ttl_seconds=self.upload_file_ttl,
+        )
+        return result_path
 
     async def _notify_processing_error(
         self, task_id: uuid.UUID, task_type: enums.TaskType

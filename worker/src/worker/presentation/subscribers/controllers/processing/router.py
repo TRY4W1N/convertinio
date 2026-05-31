@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -24,7 +25,7 @@ processing_router = RabbitRouter()
 
 
 @processing_router.subscriber(
-    QUEUE_TASK_PROCESSING, ROOT_EXCHANGE, ack_policy=AckPolicy.REJECT_ON_ERROR
+    QUEUE_TASK_PROCESSING, ROOT_EXCHANGE, ack_policy=AckPolicy.ACK_FIRST
 )
 @inject
 async def processing_handler(
@@ -47,6 +48,13 @@ async def processing_handler(
         if handler is None:
             return
         await handler()
+    except asyncio.CancelledError:
+        logger.exception(
+            "Processing handler cancelled",
+            task_id=str(obj.id),
+            task_type=obj.type.name,
+        )
+        raise
     finally:
         clear_log_context("task_id")
 

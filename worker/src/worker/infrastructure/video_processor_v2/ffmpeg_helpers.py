@@ -1,7 +1,11 @@
+import shlex
+import subprocess
+import uuid
 from typing import TypeVar
 
 import ffmpeg
 from common.domain.enums import VideoFormat
+from logs import get_logger
 
 from worker.infrastructure.video_processor_v2.dto.video import (
     AudioStreamInfo,
@@ -10,6 +14,7 @@ from worker.infrastructure.video_processor_v2.dto.video import (
 )
 
 T = TypeVar("T")
+logger = get_logger()
 
 
 def int_or_default(v: int | None = None, default: int = 0) -> int:
@@ -281,10 +286,68 @@ def get_video_type(input_path: str) -> VideoFormat:
     raise ValueError(f"Format is not allowed: {format_names}")
 
 
-def run_ffmpeg(stmt: ffmpeg.nodes.OutputStream) -> None:
+def _build_ffmpeg_log_context(
+    *,
+    task_id: uuid.UUID | None = None,
+    task_type: str | None = None,
+) -> dict[str, str]:
+    context: dict[str, str] = {}
+    if task_id is not None:
+        context["task_id"] = str(task_id)
+    if task_type is not None:
+        context["task_type"] = task_type
+    return context
+
+
+def _log_ffmpeg_progress(message: str, log_context: dict[str, str]) -> None:
+    message = message.strip()
+    if not message:
+        return
+    logger.debug("FFmpeg progress", ffmpeg_message=message, **log_context)
+
+
+def run_ffmpeg(
+    stmt: ffmpeg.nodes.OutputStream,
+    *,
+    task_id: uuid.UUID | None = None,
+    task_type: str | None = None,
+) -> None:
+    log_context = _build_ffmpeg_log_context(task_id=task_id, task_type=task_type)
+    command = [str(part) for part in ffmpeg.compile(stmt)]
+    logger.debug("Running ffmpeg command", command=shlex.join(command), **log_context)
+
     try:
-        stmt.run(capture_stdout=True, capture_stderr=True)
-    except ffmpeg.Error as e:
-        stderr = getattr(e, "stderr", None)
-        msg = stderr.decode(errors="ignore") if stderr else str(e)
-        raise RuntimeError(f"ffmpeg failed: {msg}") from e
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+    except OSError as e:
+        raise RuntimeError(f"ffmpeg failed to start: {e}") from e
+
+    assert process.stderr is not None
+    stderr_parts: list[str] = []
+    message_parts: list[str] = []
+
+    while True:
+        char = process.stderr.read(1)
+        if char == "" and process.poll() is not None:
+            break
+        if char == "":
+            continue
+
+        stderr_parts.append(char)
+        if char in {"\n", "\r"}:
+            _log_ffmpeg_progress("".join(message_parts), log_context)
+            message_parts.clear()
+        else:
+            message_parts.append(char)
+
+    _log_ffmpeg_progress("".join(message_parts), log_context)
+
+    return_code = process.wait()
+    if return_code != 0:
+        stderr = "".join(stderr_parts).strip()
+        raise RuntimeError(f"ffmpeg failed with exit code {return_code}: {stderr}")

@@ -10,6 +10,15 @@ from rmqlib.config import RMQConfig
 logger = logging.getLogger(__name__)
 
 
+class RMQConnectionLifecycleProto(Protocol):
+    is_closed: bool
+    close_called: bool
+
+
+class RMQChannelLifecycleProto(Protocol):
+    is_closed: bool
+
+
 class RMQPublisher(Protocol):
     async def publish(self, message: AioPikaSendableMessage) -> None: ...
 
@@ -25,6 +34,7 @@ class RMQBroker:
         self._config = config
         self._exchange = exchange
         self._queues = queues
+        self._lifecycle_logging_installed = False
         self._broker = RabbitBroker(
             config.connection_url,
             reconnect_interval=config.reconnect_timeout,
@@ -43,6 +53,7 @@ class RMQBroker:
         self._broker.include_routers(*routes)
 
     async def setup(self) -> None:
+        self._install_lifecycle_logging()
         logger.debug("Declare exchange", extra={"exchange": self._exchange.name})
         await self._broker.declare_exchange(self._exchange)
         for input_queue in self._queues:
@@ -69,9 +80,84 @@ class RMQBroker:
             },
         )
         await self._broker.start()
+        self._install_lifecycle_logging()
         logger.info("RMQ broker started")
 
     async def stop(self) -> None:
         logger.info("RMQ broker stop event received")
         await self._broker.stop()
         logger.info("Stopped RMQ broker")
+
+    def _install_lifecycle_logging(self) -> None:
+        if self._lifecycle_logging_installed:
+            return
+
+        broker = self._broker
+        connection = getattr(broker, "_connection", None)
+        channel = getattr(broker, "_channel", None)
+        if connection is None or channel is None:
+            return
+
+        connection.close_callbacks.add(_log_connection_close)
+        connection.reconnect_callbacks.add(_log_connection_reconnect)
+        channel.close_callbacks.add(_log_channel_close)
+        channel.reopen_callbacks.add(_log_channel_reopen)
+        self._lifecycle_logging_installed = True
+        logger.info(
+            "Installed RMQ lifecycle logging",
+            extra={
+                "connection_is_closed": connection.is_closed,
+                "connection_close_called": connection.close_called,
+                "channel_is_closed": channel.is_closed,
+            },
+        )
+
+
+async def _log_connection_close(
+    connection: RMQConnectionLifecycleProto,
+    exc: BaseException | None = None,
+) -> None:
+    logger.warning(
+        "RMQ connection closed",
+        extra={
+            "connection_is_closed": connection.is_closed,
+            "connection_close_called": connection.close_called,
+            "exception_type": type(exc).__name__ if exc is not None else None,
+            "exception": str(exc) if exc is not None else None,
+        },
+    )
+
+
+async def _log_connection_reconnect(
+    connection: RMQConnectionLifecycleProto,
+) -> None:
+    logger.warning(
+        "RMQ connection reconnected",
+        extra={
+            "connection_is_closed": connection.is_closed,
+            "connection_close_called": connection.close_called,
+        },
+    )
+
+
+async def _log_channel_close(
+    channel: RMQChannelLifecycleProto,
+    exc: BaseException | None = None,
+) -> None:
+    logger.warning(
+        "RMQ channel closed",
+        extra={
+            "channel_is_closed": channel.is_closed,
+            "exception_type": type(exc).__name__ if exc is not None else None,
+            "exception": str(exc) if exc is not None else None,
+        },
+    )
+
+
+async def _log_channel_reopen(channel: RMQChannelLifecycleProto) -> None:
+    logger.warning(
+        "RMQ channel reopened",
+        extra={
+            "channel_is_closed": channel.is_closed,
+        },
+    )

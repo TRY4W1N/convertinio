@@ -54,9 +54,20 @@ import { Stepper } from "@/shared/ui/Stepper";
 const defaultSteps = ["Тип задачи", "Параметры", "Файлы", "Проверка"];
 const cuttingSteps = ["Тип задачи", "Файлы", "Диапазон", "Проверка"];
 const subtitleFileExtension = ".srt";
+let localFileIdCounter = 0;
 
 function isSubtitleFileAllowed(file: File) {
   return file.name.toLowerCase().endsWith(subtitleFileExtension);
+}
+
+function createLocalFileId() {
+  const browserRandomId = globalThis.crypto?.randomUUID?.();
+  if (browserRandomId) {
+    return browserRandomId;
+  }
+
+  localFileIdCounter += 1;
+  return `local-file-${Date.now()}-${localFileIdCounter}`;
 }
 
 export function NewTaskPage() {
@@ -582,7 +593,7 @@ export function NewTaskPage() {
     setStepError(null);
 
     files.forEach((file) => {
-      const localId = crypto.randomUUID();
+      const localId = createLocalFileId();
       setUploadedFiles((current) => [
         ...current,
         {

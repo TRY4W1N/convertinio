@@ -194,6 +194,40 @@ describe("new task page", () => {
     );
   });
 
+  it("uploads files when browser randomUUID is unavailable", async () => {
+    const user = userEvent.setup();
+    const originalCrypto = globalThis.crypto;
+
+    vi.stubGlobal("crypto", {});
+    mockSuccessfulDraftUpload();
+
+    try {
+      renderNewTaskPage();
+
+      await user.click(screen.getByRole("button", { name: /Конвертация/i }));
+      await user.click(screen.getByRole("button", { name: "Далее" }));
+      await user.click(screen.getByRole("button", { name: "Далее" }));
+
+      const fileInput = await screen.findByLabelText(/Видео/i);
+      await user.upload(
+        fileInput,
+        new File(["video"], "clip.mp4", { type: "video/mp4" }),
+      );
+
+      await screen.findByText("Загружен");
+
+      expect(uploadTaskFile).toHaveBeenCalledWith(
+        "task-1",
+        "VIDEO",
+        expect.objectContaining({
+          name: "clip.mp4",
+        }),
+      );
+    } finally {
+      vi.stubGlobal("crypto", originalCrypto);
+    }
+  });
+
   it("allows changing task type after returning to the first step", async () => {
     const user = userEvent.setup();
 

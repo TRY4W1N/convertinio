@@ -11,7 +11,7 @@ from common.domain.const.task_params import DEFAULT_BLUR_STRENGTH
 from dishka import Provider, Scope, provide
 from logs import get_logger
 from rmqlib import RMQBroker, RMQConfig
-from s3lib import MinioClient, S3Config
+from s3lib import RustFSClient, S3Config
 from s3lib.proto import S3StorageProto
 
 from worker.application import ports
@@ -52,7 +52,7 @@ class InfrastructureProvider(Provider):
 
     @provide(scope=Scope.APP)
     async def file_storage(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
-        client = MinioClient(config=s3_config)
+        client = RustFSClient(config=s3_config)
         try:
             yield client
         finally:

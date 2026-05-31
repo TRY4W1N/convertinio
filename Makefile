@@ -6,7 +6,7 @@ build:
 
 run:
 	docker compose -f docker-compose.yaml stop
-	docker compose -f docker-compose.yaml up
+	docker compose -f docker-compose.yaml up -d
 
 stop:
 	docker compose -f docker-compose.yaml stop

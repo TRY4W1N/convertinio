@@ -10,7 +10,7 @@ from common.domain.dto import (
     TaskSubtitlingParamsDTO,
     TaskVideoCuttingParamsDTO,
 )
-from common.domain.enums import CompressLevel
+from common.domain.enums import CompressLevel, TaskType
 from logs import get_logger
 
 from worker.domain.dto.task_v2 import VideoProcessingResultDTO
@@ -47,37 +47,60 @@ class VideoProcessorFFmpegV2:
         srt: bytes,
         params: TaskSubtitlingParamsDTO,
     ) -> VideoProcessingResultDTO:
+        task_type = TaskType.SUBTITLING
         logger.debug(
-            "Starting subtitle burn-in",
+            "Starting video processing",
             task_id=str(task_id),
+            task_type=task_type.name,
             font_size=params.font_size,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", tmpdir=tmpdir)
+        logger.debug(
+            "Temporary directory created",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
 
         input_path = os.path.join(tmpdir, "input")
         subtitle_path = os.path.join(tmpdir, "subtitles.srt")
-        logger.debug("Input/output paths prepared")
+        logger.debug(
+            "Input/output paths prepared",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
 
         try:
-            logger.debug("Writing input video file")
+            logger.debug(
+                "Writing input video file",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
             with open(input_path, "wb") as video_file:
                 video_file.write(video)
 
-            logger.debug("Writing subtitles file")
+            logger.debug(
+                "Writing subtitles file",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
             with open(subtitle_path, "wb") as subtitle_file:
                 subtitle_file.write(srt)
 
             video_format = get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 video_format=video_format.value,
             )
 
             output_path = os.path.join(tmpdir, f"output.{video_format.value}")
 
             logger.info(
-                "Running ffmpeg to burn subtitles",
+                "Running ffmpeg for video processing",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 input_path=input_path,
                 subtitle_path=subtitle_path,
             )
@@ -93,22 +116,41 @@ class VideoProcessorFFmpegV2:
                 vcodec="libx264",
                 acodec="copy",
             ).overwrite_output()
-            run_ffmpeg(stmt)
+            run_ffmpeg(stmt, task_id=task_id, task_type=task_type.name)
 
-            logger.debug("Reading processed output", output_path=output_path)
+            logger.debug(
+                "Reading processed output",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                output_path=output_path,
+            )
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
         except Exception:
-            logger.error("Subtitling failed", tmpdir=tmpdir)
+            logger.error(
+                "Video processing failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                tmpdir=tmpdir,
+            )
             raise
 
-        logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+        logger.debug(
+            "Cleaning up temporary directory",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
         try:
             shutil.rmtree(tmpdir)
         except OSError as e:
             raise OSError("Deleting directory error") from e
 
-        logger.debug("Subtitle burn-in completed")
+        logger.debug(
+            "Video processing completed",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
         return VideoProcessingResultDTO(content=content, fmt=video_format)
 
     def process_compression(
@@ -117,32 +159,51 @@ class VideoProcessorFFmpegV2:
         video: bytes,
         params: TaskCompressionParamsDTO,
     ) -> VideoProcessingResultDTO:
+        task_type = TaskType.COMPRESSION
         logger.debug(
-            "Starting video compression",
+            "Starting video processing",
             task_id=str(task_id),
+            task_type=task_type.name,
             level=params.level.value,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", tmpdir=tmpdir)
+        logger.debug(
+            "Temporary directory created",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
 
         input_path = os.path.join(tmpdir, "input")
-        logger.debug("Input/output paths prepared")
+        logger.debug(
+            "Input/output paths prepared",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
 
         try:
-            logger.debug("Writing input video file")
+            logger.debug(
+                "Writing input video file",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
             with open(input_path, "wb") as video_file:
                 video_file.write(video)
 
             video_format = get_video_type(input_path=input_path)
             logger.debug(
                 "Detected video format",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 video_format=video_format.value,
             )
 
             output_path = os.path.join(tmpdir, f"output.{video_format.value}")
             preset = _COMPRESS_PRESETS[params.level]
             logger.info(
-                "Running ffmpeg to compress video",
+                "Running ffmpeg for video processing",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 input_path=input_path,
                 level=params.level.value,
             )
@@ -157,22 +218,41 @@ class VideoProcessorFFmpegV2:
                 )
                 .overwrite_output()
             )
-            run_ffmpeg(stmt)
+            run_ffmpeg(stmt, task_id=task_id, task_type=task_type.name)
 
-            logger.debug("Reading processed output", output_path=output_path)
+            logger.debug(
+                "Reading processed output",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                output_path=output_path,
+            )
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
         except Exception:
-            logger.error("Compression failed", tmpdir=tmpdir)
+            logger.error(
+                "Video processing failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                tmpdir=tmpdir,
+            )
             raise
 
-        logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+        logger.debug(
+            "Cleaning up temporary directory",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
         try:
             shutil.rmtree(tmpdir)
         except OSError as e:
             raise OSError("Deleting directory error") from e
 
-        logger.debug("Video compression completed")
+        logger.debug(
+            "Video processing completed",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
         return VideoProcessingResultDTO(content=content, fmt=video_format)
 
     def process_convertation(
@@ -181,45 +261,81 @@ class VideoProcessorFFmpegV2:
         video: bytes,
         params: TaskConvertationParamsDTO,
     ) -> VideoProcessingResultDTO:
+        task_type = TaskType.CONVERTATION
         logger.debug(
-            "Starting video convertation",
+            "Starting video processing",
             task_id=str(task_id),
+            task_type=task_type.name,
             to_format=params.to_format.value,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", tmpdir=tmpdir)
+        logger.debug(
+            "Temporary directory created",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
 
         input_path = os.path.join(tmpdir, "input")
-        logger.debug("Input/output paths prepared")
+        logger.debug(
+            "Input/output paths prepared",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
 
         try:
-            logger.debug("Writing input video file")
+            logger.debug(
+                "Writing input video file",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
             with open(input_path, "wb") as video_file:
                 video_file.write(video)
 
             output_path = os.path.join(tmpdir, f"output.{params.to_format.value}")
             logger.info(
-                "Running ffmpeg to convert video",
+                "Running ffmpeg for video processing",
+                task_id=str(task_id),
+                task_type=task_type.name,
                 input_path=input_path,
                 to_format=params.to_format.value,
             )
             stmt = ffmpeg.input(input_path).output(output_path).overwrite_output()
-            run_ffmpeg(stmt)
+            run_ffmpeg(stmt, task_id=task_id, task_type=task_type.name)
 
-            logger.debug("Reading processed output", output_path=output_path)
+            logger.debug(
+                "Reading processed output",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                output_path=output_path,
+            )
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
         except Exception:
-            logger.error("Convertation failed", tmpdir=tmpdir)
+            logger.error(
+                "Video processing failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                tmpdir=tmpdir,
+            )
             raise
 
-        logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+        logger.debug(
+            "Cleaning up temporary directory",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
         try:
             shutil.rmtree(tmpdir)
         except OSError as e:
             raise OSError("Deleting directory error") from e
 
-        logger.debug("Video convertation completed")
+        logger.debug(
+            "Video processing completed",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
         return VideoProcessingResultDTO(content=content, fmt=params.to_format)
 
     def process_join(
@@ -228,16 +344,27 @@ class VideoProcessorFFmpegV2:
         main_video_bytes: bytes,
         join_video_bytes: bytes,
     ) -> VideoProcessingResultDTO:
+        task_type = TaskType.VIDEO_JOINING
         logger.debug(
-            "Starting video joining",
+            "Starting video processing",
             task_id=str(task_id),
+            task_type=task_type.name,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", tmpdir=tmpdir)
+        logger.debug(
+            "Temporary directory created",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
 
         main_video_path = os.path.join(tmpdir, "main_input")
         join_video_path = os.path.join(tmpdir, "join_input")
-        logger.debug("Input/output paths prepared")
+        logger.debug(
+            "Input/output paths prepared",
+            task_id=str(task_id),
+            task_type=task_type.name,
+        )
         processing_error: Exception | None = None
 
         try:
@@ -276,12 +403,19 @@ class VideoProcessorFFmpegV2:
             processing_error = err
             raise ValueError(f"Join video execute error {err=}") from err
         finally:
-            logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+            logger.debug(
+                "Cleaning up temporary directory",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                tmpdir=tmpdir,
+            )
             try:
                 shutil.rmtree(tmpdir)
             except OSError as e:
                 logger.exception(
                     "Failed to cleanup temporary directory after join",
+                    task_id=str(task_id),
+                    task_type=task_type.name,
                     tmpdir=tmpdir,
                 )
                 if processing_error is None:
@@ -296,14 +430,21 @@ class VideoProcessorFFmpegV2:
         video: bytes,
         params: TaskVideoCuttingParamsDTO,
     ) -> VideoProcessingResultDTO:
+        task_type = TaskType.VIDEO_CUTTING
         logger.debug(
-            "Starting video cutting",
+            "Starting video processing",
             task_id=str(task_id),
+            task_type=task_type.name,
             start_seconds=params.start_seconds,
             end_seconds=params.end_seconds,
         )
         tmpdir = tempfile.mkdtemp(prefix=f"{task_id}-")
-        logger.debug("Temporary directory created", tmpdir=tmpdir)
+        logger.debug(
+            "Temporary directory created",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            tmpdir=tmpdir,
+        )
 
         input_path = os.path.join(tmpdir, "input")
         processing_error: Exception | None = None
@@ -340,7 +481,7 @@ class VideoProcessorFFmpegV2:
                     vcodec=video_codec,
                     acodec=audio_codec,
                 ).overwrite_output()
-            run_ffmpeg(stmt)
+            run_ffmpeg(stmt, task_id=task_id, task_type=task_type.name)
 
             with open(output_path, "rb") as out_file:
                 content = out_file.read()
@@ -348,12 +489,19 @@ class VideoProcessorFFmpegV2:
             processing_error = err
             raise
         finally:
-            logger.debug("Cleaning up temporary directory", tmpdir=tmpdir)
+            logger.debug(
+                "Cleaning up temporary directory",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                tmpdir=tmpdir,
+            )
             try:
                 shutil.rmtree(tmpdir)
             except OSError as e:
                 logger.exception(
                     "Failed to cleanup temporary directory after cutting",
+                    task_id=str(task_id),
+                    task_type=task_type.name,
                     tmpdir=tmpdir,
                 )
                 if processing_error is None:
