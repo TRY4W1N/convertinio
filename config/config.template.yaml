@@ -30,8 +30,11 @@ common:
   S3_SECRET_KEY: "defaultPassword"
   S3_DEFAULT_REGION: "us-east-1"
   S3_BUCKET_NAME: "convertinio"
-  S3_URL_DEFAULT_TTL: 3600
   S3_FILE_DEFAULT_TTL: 3600
+  S3_MULTIPART_THRESHOLD_BYTES: 20971520
+  S3_MULTIPART_PART_SIZE_BYTES: 5242880
+  S3_TRANSFER_MAX_CONCURRENCY: 10
+  S3_TRANSFER_USE_THREADS: true
 
   API_TOKEN: "secret_token"
   BOT_TOKEN: "bot_token"
@@ -90,9 +93,12 @@ infrastructure:
     RABBITMQ_DEFAULT_USER: "default"
     RABBITMQ_DEFAULT_PASS: "default"
     RABBITMQ_LOG_LEVEL: "error"
-  minio:
-    MINIO_ROOT_USER: "defaultUser"
-    MINIO_ROOT_PASSWORD: "defaultPassword"
-    MINIO_LOG_LEVEL: "ERROR"
+  rustfs:
+    RUSTFS_ADDRESS: ":9000"
+    RUSTFS_CONSOLE_ENABLE: true
+    RUSTFS_CONSOLE_ADDRESS: ":9001"
+    RUSTFS_ACCESS_KEY: "{{common.S3_ACCESS_KEY}}"
+    RUSTFS_SECRET_KEY: "{{common.S3_SECRET_KEY}}"
+    RUSTFS_REGION: "{{common.S3_DEFAULT_REGION}}"
   cadvisor:
     CADVISOR_LOG_VERBOSITY: "0"

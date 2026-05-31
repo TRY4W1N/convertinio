@@ -11,7 +11,7 @@ from common.broker import (
 from dishka import Provider, Scope, provide
 from logs import get_logger
 from rmqlib import RMQBroker, RMQConfig
-from s3lib import MinioClient, S3Config
+from s3lib import RustFSClient, S3Config
 from s3lib.proto import S3StorageProto
 
 from manager.application import ports
@@ -61,7 +61,7 @@ class InfrastructureProvider(Provider):
 
     @provide(scope=Scope.APP)
     async def s3_client(self, s3_config: S3Config) -> AsyncIterable[S3StorageProto]:
-        client = MinioClient(config=s3_config)
+        client = RustFSClient(config=s3_config)
         try:
             yield client
         finally:

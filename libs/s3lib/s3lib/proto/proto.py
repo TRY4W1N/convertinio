@@ -1,5 +1,7 @@
+import io
 import uuid
 from collections.abc import Mapping
+from os import PathLike
 from typing import Any, Protocol, Self
 
 from s3lib.const import MB5
@@ -40,7 +42,7 @@ class S3StorageProto(Protocol):
     async def upload(
         self,
         path: str | uuid.UUID,
-        content: bytes | FileStream,
+        content: bytes | io.BytesIO | FileStream,
         content_type: str | None = None,
         ttl_seconds: int | None = None,
         metadata: Mapping[str, Any] | None = None,
@@ -48,8 +50,27 @@ class S3StorageProto(Protocol):
         """Upload file"""
         ...
 
+    async def upload_file(
+        self,
+        path: str | uuid.UUID,
+        file_path: str | PathLike[str],
+        content_type: str | None = None,
+        ttl_seconds: int | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Upload local file"""
+        ...
+
     async def download(self, path: str) -> bytes:
         """Download file"""
+
+    async def download_to_file(
+        self,
+        path: str,
+        file_path: str | PathLike[str],
+    ) -> None:
+        """Download file to local path"""
+        ...
 
     async def download_stream(
         self,
@@ -66,6 +87,6 @@ class S3StorageProto(Protocol):
         """Get file metadata"""
         ...
 
-    async def is_expired(self, path: str) -> bool:
-        """Check file ttl"""
+    async def close(self) -> None:
+        """Close client session"""
         ...

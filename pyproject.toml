@@ -26,7 +26,6 @@ pydantic = "^2.12.5"
 pytest = "^9.0.2"
 aiogram = "^3.23.0"
 fastapi = "^0.123.10"
-miniopy-async = "^1.23.4"
 common = {path="common", develop = true}
 rmqlib = {path="libs/rmqlib", develop = true}
 logs = { path = "libs/logs", develop = true}

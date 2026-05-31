@@ -29,6 +29,9 @@ services:
       rabbit:
         condition: service_healthy
         restart: true
+      rustfs:
+        condition: service_healthy
+        restart: true
 
   manager:
     image: convertinio/manager
@@ -44,20 +47,32 @@ services:
       rabbit:
         condition: service_healthy
         restart: true
+      rustfs:
+        condition: service_healthy
+        restart: true
 
-  minio:
-    image: minio/minio:RELEASE.2024-12-13T22-19-12Z
-    container_name: convertinio-infra-minio
+  rustfs:
+    image: rustfs/rustfs:1.0.0-beta.5
+    container_name: convertinio-infra-rustfs
     restart: unless-stopped
     env_file:
-      - build/.env.minio
-    command: server /data --console-address ":9001"
+      - build/.env.rustfs
+    command: /data
     ports:
       - "9000:9000"
       - "9001:9001"
     volumes:
-      - convertinio_minio_data:/data
-      - convertinio_minio_config:/config
+      - convertinio_rustfs_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:9000/rustfs/health/live || curl -fsS http://localhost:9000/health"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   postgres:
     image: postgres:18-alpine
@@ -190,8 +205,7 @@ services:
 
 
 volumes:
-  convertinio_minio_data:
-  convertinio_minio_config:
+  convertinio_rustfs_data:
   convertinio_postgres_data:
   convertinio_loki_data:
   convertinio_grafana_data:

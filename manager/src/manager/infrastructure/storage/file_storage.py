@@ -1,3 +1,5 @@
+from os import PathLike
+
 from s3lib import FileDownloadStreamProto, FileStream, S3StorageProto
 
 from manager.application import dto
@@ -26,6 +28,27 @@ class FileStorage:
             ttl_seconds=metadata.ttl_seconds,
             metadata={"file_type": metadata.file_type.value},
         )
+
+    async def upload_file(
+        self,
+        path: str,
+        file_path: str | PathLike[str],
+        metadata: dto.FileUploadMetadataDTO,
+    ) -> None:
+        await self._s3_storage.upload_file(
+            path=path,
+            file_path=file_path,
+            content_type=metadata.content_type,
+            ttl_seconds=metadata.ttl_seconds,
+            metadata={"file_type": metadata.file_type.value},
+        )
+
+    async def download_to_file(
+        self,
+        path: str,
+        file_path: str | PathLike[str],
+    ) -> None:
+        await self._s3_storage.download_to_file(path=path, file_path=file_path)
 
     async def delete(self, *paths: str) -> None:
         await self._s3_storage.delete(*paths)
