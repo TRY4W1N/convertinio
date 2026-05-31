@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 
 from common.application import schemas
@@ -13,6 +14,7 @@ from logs import get_logger
 from s3lib.proto import S3StorageProto
 
 from worker.application import ports
+from worker.domain.dto.task_v2 import VideoProcessingResultDTO
 
 logger = get_logger()
 
@@ -71,23 +73,32 @@ class ProcessingUsecaseV2:
                     )
                 )
                 return
-            video_bytes = await self.file_storage.download(video_file.path)
-            subtitle_bytes = await self.file_storage.download(subtitle_file.path)
-            result = self.video_processor.process_subtitling(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            subtitle_bytes = await self._download_input_file(
+                task_id,
+                task_type,
+                subtitle_file,
+            )
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_subtitling,
                 task_id=task_id,
                 video=video_bytes,
                 srt=subtitle_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            logger.info(
+                "Video processor finished",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
             )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
             logger.info(
                 "Success processing task",
                 task_id=str(task_id),
@@ -149,21 +160,26 @@ class ProcessingUsecaseV2:
                     )
                 )
                 return
-            video_bytes = await self.file_storage.download(video_file.path)
-            result = self.video_processor.process_compression(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_compression,
                 task_id=task_id,
                 video=video_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            logger.info(
+                "Video processor finished",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
             )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
             logger.info(
                 "Success processing task",
                 task_id=str(task_id),
@@ -225,21 +241,26 @@ class ProcessingUsecaseV2:
                     )
                 )
                 return
-            video_bytes = await self.file_storage.download(video_file.path)
-            result = self.video_processor.process_convertation(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_convertation,
                 task_id=task_id,
                 video=video_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            logger.info(
+                "Video processor finished",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
             )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
             logger.info(
                 "Success processing task",
                 task_id=str(task_id),
@@ -320,25 +341,43 @@ class ProcessingUsecaseV2:
                     return
 
             main_video = files[0]
-            main_video_bytes = await self.file_storage.download(main_video.path)
+            main_video_bytes = await self._download_input_file(
+                task_id,
+                task_type,
+                main_video,
+            )
             videos_for_join = files[1:]
-            for video in videos_for_join:
-                video_join_bytes = await self.file_storage.download(video.path)
+            for index, video in enumerate(videos_for_join, start=1):
+                video_join_bytes = await self._download_input_file(
+                    task_id,
+                    task_type,
+                    video,
+                )
 
-                result = self.video_processor.process_join(
+                logger.info(
+                    "Run video processor",
+                    task_id=str(task_id),
+                    task_type=task_type.name,
+                    join_step=index,
+                    total_join_steps=len(videos_for_join),
+                )
+                result = await asyncio.to_thread(
+                    self.video_processor.process_join,
                     task_id=task_id,
                     main_video_bytes=main_video_bytes,
                     join_video_bytes=video_join_bytes,
                 )
+                logger.info(
+                    "Video processor finished",
+                    task_id=str(task_id),
+                    task_type=task_type.name,
+                    join_step=index,
+                    total_join_steps=len(videos_for_join),
+                    result_size=len(result.content),
+                    result_format=result.fmt.value,
+                )
                 main_video_bytes = result.content
-            fmt = result.fmt.value.lower()
-            result_path = f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{fmt}"
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
-            )
+            result_path = await self._upload_video_result(task_id, task_type, result)
             logger.info(
                 "Success processing task",
                 task_id=str(task_id),
@@ -406,20 +445,32 @@ class ProcessingUsecaseV2:
                 )
                 return
 
-            video_bytes = await self.file_storage.download(video_file.path)
-            result = self.video_processor.process_cutting(
+            video_bytes = await self._download_input_file(task_id, task_type, video_file)
+            logger.info(
+                "Run video processor",
+                task_id=str(task_id),
+                task_type=task_type.name,
+            )
+            result = await asyncio.to_thread(
+                self.video_processor.process_cutting,
                 task_id=task_id,
                 video=video_bytes,
                 params=params,
             )
-            result_path = (
-                f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+            logger.info(
+                "Video processor finished",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_format=result.fmt.value,
             )
-            await self.file_storage.upload(
-                path=result_path,
-                content=result.content,
-                ttl_seconds=self.upload_file_ttl,
-                metadata={"file_type": enums.FileType.VIDEO.value},
+            result_path = await self._upload_video_result(task_id, task_type, result)
+            logger.info(
+                "Success processing task",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_size=len(result.content),
+                result_path=result_path,
             )
             await self.task_notifier.notify(
                 message=schemas.TaskNotifyResult(
@@ -436,6 +487,103 @@ class ProcessingUsecaseV2:
                 task_type=task_type.name,
             )
             await self._notify_processing_error(task_id, task_type)
+
+    async def _download_input_file(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        file: schemas.FileProcessingSchema,
+    ) -> bytes:
+        logger.info(
+            "Download input file",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            file_id=str(file.id),
+            file_type=file.typeof.value,
+            file_path=file.path,
+        )
+        try:
+            content = await self.file_storage.download(file.path)
+        except Exception:
+            logger.exception(
+                "Download input file failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                file_id=str(file.id),
+                file_type=file.typeof.value,
+                file_path=file.path,
+            )
+            raise
+        logger.info(
+            "Downloaded input file",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            file_id=str(file.id),
+            file_type=file.typeof.value,
+            file_path=file.path,
+            file_size=len(content),
+        )
+        return content
+
+    async def _upload_video_result(
+        self,
+        task_id: uuid.UUID,
+        task_type: enums.TaskType,
+        result: VideoProcessingResultDTO,
+    ) -> str:
+        result_path = (
+            f"{self.upload_dir_name}/{task_id}/{uuid.uuid4()}.{result.fmt.value}"
+        )
+        result_size = len(result.content)
+        logger.info(
+            "Upload processing result",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            result_path=result_path,
+            result_size=result_size,
+            result_format=result.fmt.value,
+            ttl_seconds=self.upload_file_ttl,
+        )
+        try:
+            await self.file_storage.upload(
+                path=result_path,
+                content=result.content,
+                ttl_seconds=self.upload_file_ttl,
+                metadata={"file_type": enums.FileType.VIDEO.value},
+            )
+        except asyncio.CancelledError:
+            logger.exception(
+                "Upload processing result cancelled",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_path=result_path,
+                result_size=result_size,
+                result_format=result.fmt.value,
+                ttl_seconds=self.upload_file_ttl,
+            )
+            raise
+        except Exception:
+            logger.exception(
+                "Upload processing result failed",
+                task_id=str(task_id),
+                task_type=task_type.name,
+                result_path=result_path,
+                result_size=result_size,
+                result_format=result.fmt.value,
+                ttl_seconds=self.upload_file_ttl,
+            )
+            raise
+
+        logger.info(
+            "Uploaded processing result",
+            task_id=str(task_id),
+            task_type=task_type.name,
+            result_path=result_path,
+            result_size=result_size,
+            result_format=result.fmt.value,
+            ttl_seconds=self.upload_file_ttl,
+        )
+        return result_path
 
     async def _notify_processing_error(
         self, task_id: uuid.UUID, task_type: enums.TaskType

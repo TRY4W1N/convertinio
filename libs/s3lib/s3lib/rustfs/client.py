@@ -1,3 +1,4 @@
+import asyncio
 import io
 import logging
 import uuid
@@ -12,7 +13,7 @@ from boto3.s3.transfer import TransferConfig  # type: ignore[import-untyped]
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
 from s3lib.config import S3Config
-from s3lib.const import DEFAULT_CONTENT_TYPE, MB5
+from s3lib.const import DEFAULT_CONTENT_TYPE, GB5, MB5
 from s3lib.exception import S3DeleteError, S3Error
 from s3lib.objects import FileDownloadStream
 from s3lib.proto.proto import FileStream
@@ -77,28 +78,28 @@ class RustFSClient:
         }
         prepared_metadata["expires_at"] = str(expires_at)
 
-        logger.debug(
+        logger.info(
             "Upload file",
             extra={
                 "bucket_name": self.config.bucket,
                 "bucket_filepath": path,
+                "content_kind": _content_kind(content),
                 "file_content_type": content_type,
                 "file_metadata": prepared_metadata,
             },
         )
 
         if isinstance(content, bytes):
-            await self._upload_fileobj(
+            await self._upload_bytes(
                 path=path,
-                fileobj=io.BytesIO(content),
-                file_size=len(content),
+                content=content,
                 content_type=content_type,
                 metadata=prepared_metadata,
             )
             return
 
         if isinstance(content, io.BytesIO):
-            await self._upload_bytesio_fileobj(
+            await self._upload_bytesio(
                 path=path,
                 content=content,
                 content_type=content_type,
@@ -137,12 +138,14 @@ class RustFSClient:
         }
         prepared_metadata["expires_at"] = str(expires_at)
 
-        logger.debug(
-            "Upload, file",
+        logger.info(
+            "Upload local file",
             extra={
                 "bucket_name": self.config.bucket,
                 "bucket_filepath": path,
                 "local_file_path": str(file_path),
+                "file_content_type": content_type,
+                "file_metadata": prepared_metadata,
             },
         )
         client = await self._get_client()
@@ -158,11 +161,65 @@ class RustFSClient:
                 Config=self._transfer_config,
             )
         except Exception as e:
+            logger.exception(
+                "RustFS local file upload failed",
+                extra={
+                    "bucket_name": self.config.bucket,
+                    "bucket_filepath": path,
+                    "local_file_path": str(file_path),
+                },
+            )
             raise S3Error(
                 f"Error on upload local file `{file_path}` to `{path}`: {e}"
             ) from e
+        logger.info(
+            "Uploaded local file",
+            extra={
+                "bucket_name": self.config.bucket,
+                "bucket_filepath": path,
+                "local_file_path": str(file_path),
+            },
+        )
 
-    async def _upload_bytesio_fileobj(
+    async def _upload_bytes(
+        self,
+        *,
+        path: str,
+        content: bytes,
+        content_type: str,
+        metadata: dict[str, str],
+    ) -> None:
+        file_size = len(content)
+        logger.info(
+            "Upload bytes object",
+            extra={
+                "bucket_name": self.config.bucket,
+                "bucket_filepath": path,
+                "file_size": file_size,
+            },
+        )
+
+        if file_size > GB5:
+            await self._upload_multipart(
+                path=path,
+                chunks=_iter_bytes_chunks(
+                    content,
+                    self.config.multipart_part_size_bytes,
+                ),
+                content_type=content_type,
+                metadata=metadata,
+            )
+            return
+
+        await self._upload_put_object(
+            path=path,
+            content=content,
+            file_size=file_size,
+            content_type=content_type,
+            metadata=metadata,
+        )
+
+    async def _upload_bytesio(
         self,
         *,
         path: str,
@@ -175,20 +232,81 @@ class RustFSClient:
         content_size = content.tell() - start_position
         content.seek(start_position)
 
-        logger.debug(
-            "Upload, bytesio",
+        logger.info(
+            "Upload bytesio object",
             extra={
                 "bucket_name": self.config.bucket,
                 "bucket_filepath": path,
                 "file_size": content_size,
             },
         )
-        await self._upload_fileobj(
+
+        if content_size > GB5:
+            await self._upload_multipart(
+                path=path,
+                chunks=_iter_bytesio_chunks(
+                    content,
+                    self.config.multipart_part_size_bytes,
+                    content_size,
+                ),
+                content_type=content_type,
+                metadata=metadata,
+            )
+            return
+
+        await self._upload_put_object(
             path=path,
-            fileobj=content,
+            content=content.read(content_size),
             file_size=content_size,
             content_type=content_type,
             metadata=metadata,
+        )
+
+    async def _upload_put_object(
+        self,
+        *,
+        path: str,
+        content: bytes,
+        file_size: int,
+        content_type: str,
+        metadata: dict[str, str],
+    ) -> None:
+        client = await self._get_client()
+        try:
+            await client.put_object(
+                Bucket=self.config.bucket,
+                Key=path,
+                Body=content,
+                ContentType=content_type,
+                Metadata=metadata,
+            )
+        except asyncio.CancelledError:
+            logger.exception(
+                "RustFS put object upload cancelled",
+                extra={
+                    "bucket_name": self.config.bucket,
+                    "bucket_filepath": path,
+                    "file_size": file_size,
+                },
+            )
+            raise
+        except Exception as e:
+            logger.exception(
+                "RustFS put object upload failed",
+                extra={
+                    "bucket_name": self.config.bucket,
+                    "bucket_filepath": path,
+                    "file_size": file_size,
+                },
+            )
+            raise S3Error(f"Error on upload file `{path}`: {e}") from e
+        logger.info(
+            "Uploaded put object",
+            extra={
+                "bucket_name": self.config.bucket,
+                "bucket_filepath": path,
+                "file_size": file_size,
+            },
         )
 
     async def _upload_stream(
@@ -218,8 +336,8 @@ class RustFSClient:
         content_type: str,
         metadata: dict[str, str],
     ) -> None:
-        logger.debug(
-            "Upload, managed file object",
+        logger.info(
+            "Upload managed file object",
             extra={
                 "bucket_name": self.config.bucket,
                 "bucket_filepath": path,
@@ -239,7 +357,23 @@ class RustFSClient:
                 Config=self._transfer_config,
             )
         except Exception as e:
+            logger.exception(
+                "RustFS managed file object upload failed",
+                extra={
+                    "bucket_name": self.config.bucket,
+                    "bucket_filepath": path,
+                    "file_size": file_size,
+                },
+            )
             raise S3Error(f"Error on upload file `{path}`: {e}") from e
+        logger.info(
+            "Uploaded managed file object",
+            extra={
+                "bucket_name": self.config.bucket,
+                "bucket_filepath": path,
+                "file_size": file_size,
+            },
+        )
 
     async def _upload_multipart(
         self,
@@ -256,6 +390,15 @@ class RustFSClient:
             part_number = 1
             async for chunk in chunks:
                 if upload_id is None:
+                    logger.info(
+                        "Start multipart upload",
+                        extra={
+                            "bucket_name": self.config.bucket,
+                            "bucket_filepath": path,
+                            "file_content_type": content_type,
+                            "file_metadata": metadata,
+                        },
+                    )
                     response = await client.create_multipart_upload(
                         Bucket=self.config.bucket,
                         Key=path,
@@ -263,8 +406,8 @@ class RustFSClient:
                         Metadata=metadata,
                     )
                     upload_id = str(response["UploadId"])
-                logger.debug(
-                    "Upload, multipart chunk",
+                logger.info(
+                    "Upload multipart chunk",
                     extra={
                         "bucket_name": self.config.bucket,
                         "bucket_filepath": path,
@@ -303,10 +446,39 @@ class RustFSClient:
                 UploadId=upload_id,
                 MultipartUpload={"Parts": parts},
             )
+        except asyncio.CancelledError:
+            logger.exception(
+                "RustFS multipart upload cancelled",
+                extra={
+                    "bucket_name": self.config.bucket,
+                    "bucket_filepath": path,
+                    "file_upload_id": upload_id,
+                },
+            )
+            if upload_id is not None:
+                await self._abort_multipart_upload(path=path, upload_id=upload_id)
+            raise
         except Exception as e:
+            logger.exception(
+                "RustFS multipart upload failed",
+                extra={
+                    "bucket_name": self.config.bucket,
+                    "bucket_filepath": path,
+                    "file_upload_id": upload_id,
+                },
+            )
             if upload_id is not None:
                 await self._abort_multipart_upload(path=path, upload_id=upload_id)
             raise S3Error(f"Error on upload multipart file `{path}`: {e}") from e
+        logger.info(
+            "Completed multipart upload",
+            extra={
+                "bucket_name": self.config.bucket,
+                "bucket_filepath": path,
+                "file_upload_id": upload_id,
+                "file_upload_parts": len(parts),
+            },
+        )
 
     async def _abort_multipart_upload(self, *, path: str, upload_id: str) -> None:
         client = await self._get_client()
@@ -500,12 +672,39 @@ async def _coalesce_chunks(
         yield bytes(buffer)
 
 
+async def _iter_bytes_chunks(content: bytes, chunk_size: int) -> AsyncIterator[bytes]:
+    for index in range(0, len(content), chunk_size):
+        yield content[index : index + chunk_size]
+
+
+async def _iter_bytesio_chunks(
+    content: io.BytesIO,
+    chunk_size: int,
+    content_size: int,
+) -> AsyncIterator[bytes]:
+    remaining_size = content_size
+    while remaining_size > 0:
+        chunk = content.read(min(chunk_size, remaining_size))
+        if not chunk:
+            return
+        remaining_size -= len(chunk)
+        yield chunk
+
+
 def _upload_extra_args(
     *,
     content_type: str,
     metadata: dict[str, str],
 ) -> dict[str, object]:
     return {"ContentType": content_type, "Metadata": metadata}
+
+
+def _content_kind(content: bytes | io.BytesIO | FileStream) -> str:
+    if isinstance(content, bytes):
+        return "bytes"
+    if isinstance(content, io.BytesIO):
+        return "bytesio"
+    return "stream"
 
 
 def _iter_chunks(items: list[str], chunk_size: int) -> list[list[str]]:

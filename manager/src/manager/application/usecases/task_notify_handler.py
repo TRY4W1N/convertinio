@@ -23,12 +23,16 @@ class TaskNotifyHandleUsecase:
         self.telegram_identity_repository = telegram_identity_repository
 
     async def execute(self, obj: schemas.TaskNotifyResult) -> None:
-        logger.debug(
+        result_path = self._extract_result_path(obj.result)
+        logger.info(
             "Handle notify message",
             task_id=str(obj.id),
+            task_type=obj.type.name,
             status=obj.status.name,
             error=obj.error,
             msg=obj.msg,
+            result_path=result_path,
+            has_result=obj.result is not None,
         )
         update_obj = dto.TaskUpdateStatusDTO(
             id=types.TaskID(obj.id),
@@ -36,13 +40,17 @@ class TaskNotifyHandleUsecase:
             error=obj.error,
             msg=obj.msg,
         )
-        result_path = self._extract_result_path(obj.result)
 
         async with self.tm.begin() as tx:
             update_result = await self.task_repository.set_task_status(
                 tx=tx.to_type(), obj=update_obj
             )
             if result_path is not None:
+                logger.info(
+                    "Create task result from notify",
+                    task_id=str(obj.id),
+                    result_path=result_path,
+                )
                 files = await self.task_repository.list_task_files_by_task(
                     tx=tx.to_type(),
                     task_id=types.TaskID(obj.id),
@@ -57,6 +65,13 @@ class TaskNotifyHandleUsecase:
                             result_path=result_path,
                         ),
                     ),
+                )
+                logger.info(
+                    "Created task result from notify",
+                    task_id=str(obj.id),
+                    task_result_id=str(task_result.id),
+                    result_path=result_path,
+                    result_filename=task_result.filename,
                 )
                 try:
                     await self.telegram_identity_repository.get_by_user_id(

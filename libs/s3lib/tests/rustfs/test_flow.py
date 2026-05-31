@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 import uuid
 from pathlib import Path
@@ -69,6 +70,37 @@ async def test_rustfs_upload_download_and_metadata(
         assert "expires_at" in metadata
     finally:
         await client_rustfs.delete(path)
+
+
+async def test_rustfs_upload_bytes_above_configured_threshold_uses_put_object(
+    client_rustfs: RustFSClient,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    path = _object_name("threshold-bytes.bin")
+    content = os.urandom(MB5 + 1)
+    client = RustFSClient(
+        config=client_rustfs.config.model_copy(
+            update={
+                "multipart_threshold_bytes": MB5,
+                "multipart_part_size_bytes": MB5,
+            },
+        ),
+    )
+
+    with caplog.at_level(logging.INFO, logger="s3lib.rustfs.client"):
+        await client.upload(
+            path=path,
+            content=content,
+            content_type="application/octet-stream",
+        )
+
+    try:
+        assert await client.download(path) == content
+        assert "Uploaded put object" in caplog.messages
+        assert "Completed multipart upload" not in caplog.messages
+    finally:
+        await client.delete(path)
+        await client.close()
 
 
 async def test_rustfs_create_bucket_creates_missing_bucket(
