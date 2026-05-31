@@ -303,7 +303,7 @@ def _log_ffmpeg_progress(message: str, log_context: dict[str, str]) -> None:
     message = message.strip()
     if not message:
         return
-    logger.debug("FFmpeg progress", message=message, **log_context)
+    logger.debug("FFmpeg progress", ffmpeg_message=message, **log_context)
 
 
 def run_ffmpeg(
