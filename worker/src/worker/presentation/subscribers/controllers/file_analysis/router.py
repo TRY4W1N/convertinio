@@ -17,7 +17,7 @@ file_analysis_router = RabbitRouter()
 @file_analysis_router.subscriber(
     QUEUE_FILE_ANALYSIS_PROCESSING,
     ROOT_EXCHANGE,
-    ack_policy=AckPolicy.REJECT_ON_ERROR,
+    ack_policy=AckPolicy.ACK_FIRST,
 )
 @inject
 async def file_analysis_handler(

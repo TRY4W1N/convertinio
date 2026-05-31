@@ -24,7 +24,7 @@ processing_router = RabbitRouter()
 
 
 @processing_router.subscriber(
-    QUEUE_TASK_PROCESSING, ROOT_EXCHANGE, ack_policy=AckPolicy.REJECT_ON_ERROR
+    QUEUE_TASK_PROCESSING, ROOT_EXCHANGE, ack_policy=AckPolicy.ACK_FIRST
 )
 @inject
 async def processing_handler(
